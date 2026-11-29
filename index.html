@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#a3122a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Filmy F&amp;V">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<title>Filip a Verča filmy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: náš filmový večer – kamarádská, hravá, rychlá, nic navíc
+   IDEA: kino pro dva: plakáty, vstupenky, opona; shoda = vstupenka pro oba
+   PICTURE: velký plakát filmu, který se swipuje palcem, a balíček karet pod ním
+   COLOUR and TYPE: sametová rudá opona + tyrkys lístku + zlato hvězd; Anton titulky, Archivo text
+   LAYOUT: jeden sloupec do 560px, spodní lišta pro palec, velké terče, bottom sheet s detailem */
+:root{color-scheme:light dark;
+--bg:light-dark(#fbf6f2,#140a0f);--bg2:light-dark(#f2e7e1,#1f1117);--ink:light-dark(#1d1216,#f8eee9);--soft:light-dark(#79646c,#b9a3ab);
+--panel:light-dark(#ffffff,#24141b);--line:light-dark(#eadbd4,#3b2630);
+--red:#a3122a;--red2:light-dark(#c4183a,#e8334f);--teal:#0e8a8c;--tealbg:light-dark(#dff2f1,#0f2e2d);--gold:#f2b134;--goldbg:light-dark(#fdf1d6,#33270c);
+--sh:0 14px 34px -16px rgba(40,0,12,.45)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.hdr{position:sticky;top:0;z-index:20;background:var(--red);color:#fff;padding:calc(10px + env(safe-area-inset-top)) max(4vw,16px) 10px;display:flex;align-items:center;gap:10px}
+.logo{flex:1;display:flex;align-items:baseline;gap:8px;background:none;border:0;padding:0;color:#fff;text-align:left}
+.logo b{font:400 23px/1 Anton,Impact,sans-serif;letter-spacing:.02em;white-space:nowrap}
+.logo span{font-size:13px;opacity:.8;font-weight:600}
+.me{background:rgba(255,255,255,.16);border:0;border-radius:999px;height:36px;padding:0 12px 0 4px;color:#fff;font-weight:700;font-size:14px;display:flex;align-items:center;gap:6px}
+.av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:800;color:#fff;flex:none}
+main{max-width:560px;margin:0 auto;padding:16px max(4vw,16px) calc(110px + env(safe-area-inset-bottom))}
+.view{animation:in .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+h2{font:400 clamp(32px,9vw,44px)/1.02 Anton,Impact,sans-serif;margin:6px 0 8px;text-wrap:balance}
+h3{font:800 13px/1.3 Archivo,sans-serif;margin:24px 0 10px;color:var(--soft);text-transform:none;letter-spacing:.01em}
+.sub{color:var(--soft);margin:0 0 16px}
+.small{font-size:14px;color:var(--soft)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.hs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 calc(-1*max(4vw,16px));padding:0 max(4vw,16px) 4px}.hs::-webkit-scrollbar{display:none}.hs>*{flex:none}
+.chip{border:1.5px solid var(--line);background:var(--panel);border-radius:999px;padding:0 16px;min-height:44px;font-weight:600;font-size:15px;transition:transform .12s,background .15s}
+.chip:active{transform:scale(.96)}
+.chip.on{background:var(--red2);border-color:var(--red2);color:#fff}
+.chip.tl.on{background:var(--teal);border-color:var(--teal)}
+.chip.no{background:var(--ink);border-color:var(--ink);color:var(--bg);text-decoration:line-through}
+.opts{display:grid;gap:10px}
+.opt{display:flex;align-items:center;gap:14px;text-align:left;border:1.5px solid var(--line);background:var(--panel);border-radius:16px;padding:14px 16px;min-height:60px;font-weight:700;font-size:17px;transition:transform .12s,border-color .15s}
+.opt small{display:block;font-weight:500;font-size:14px;color:var(--soft)}
+.opt:active{transform:scale(.98)}
+.opt.on{border-color:var(--red2);box-shadow:inset 0 0 0 1.5px var(--red2)}
+.moods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.mood{position:relative;border:0;border-radius:18px;min-height:86px;padding:14px;color:#fff;text-align:left;font:400 22px/1.05 Anton,sans-serif;display:flex;align-items:flex-end;overflow:hidden;transition:transform .12s;box-shadow:var(--sh)}
+.mood::after{content:"";position:absolute;inset:0;border-radius:18px;border:3px solid transparent;transition:border-color .15s}
+.mood.on::after{border-color:#fff}.mood.on{transform:scale(.97)}
+.mood .ck{position:absolute;top:10px;right:10px;width:26px;height:26px;border-radius:50%;background:#fff;color:var(--red2);display:none;place-items:center;font:800 15px Archivo}
+.mood.on .ck{display:grid}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:0;border-radius:16px;min-height:56px;font-weight:800;font-size:17px;background:var(--red2);color:#fff;margin-top:12px;transition:transform .12s,opacity .2s}
+.btn:active{transform:scale(.98)}
+.btn.alt{background:var(--panel);color:var(--ink);border:1.5px solid var(--line)}
+.btn.teal{background:var(--teal)}
+.btn.sm{min-height:44px;font-size:15px;margin-top:0;width:auto;padding:0 16px}
+.btn:disabled{opacity:.4}
+.link{background:none;border:0;color:var(--soft);font-weight:600;text-decoration:underline;padding:10px;min-height:44px}
+input[type=search],input[type=text]{width:100%;font:16px Archivo,sans-serif;padding:13px 16px;border-radius:14px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink)}
+.prog{display:flex;gap:5px;margin:6px 0 14px}.prog i{flex:1;height:5px;border-radius:3px;background:var(--line);transition:background .2s}.prog i.on{background:var(--red2)}
+.who{display:inline-flex;align-items:center;gap:6px;background:var(--tealbg);color:var(--teal);font-weight:800;border-radius:999px;padding:3px 12px 3px 3px;font-size:14px}
+.who .av{width:24px;height:24px;font-size:12px}
+.hero{background:var(--red);color:#fff;border-radius:24px;padding:22px 22px 20px;position:relative;overflow:hidden;box-shadow:var(--sh)}
+.hero::before,.hero::after{content:"";position:absolute;top:0;bottom:0;width:20px;background:repeating-linear-gradient(90deg,rgba(0,0,0,.2) 0 6px,rgba(255,255,255,.07) 6px 11px)}
+.hero::before{left:0}.hero::after{right:0}
+.hero small{opacity:.8;font-weight:600}
+.hero h2{margin:2px 0 14px;font-size:clamp(34px,10vw,48px)}
+.hero .btn{background:#fff;color:var(--red);margin-top:0}
+.hero .row2{display:flex;gap:10px;margin-top:10px}
+.hero .row2 button{flex:1;background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:14px;min-height:46px;font-weight:700;font-size:15px}
+.banner{display:flex;align-items:center;gap:12px;background:var(--teal);color:#fff;border-radius:18px;padding:14px 16px;margin-bottom:12px;border:0;width:100%;text-align:left;font-weight:700}
+.dot{width:10px;height:10px;border-radius:50%;background:#fff;animation:pulse 1.2s infinite;flex:none}
+@keyframes pulse{50%{opacity:.25}}
+.prog-card{display:flex;gap:12px;align-items:center;background:var(--goldbg);border-radius:18px;padding:12px;margin-top:12px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.stat{background:var(--panel);border:1.5px solid var(--line);border-radius:16px;padding:12px}.stat b{font:400 30px/1 Anton,sans-serif;display:block}.stat span{font-size:13px;color:var(--soft)}
+.shelf{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;margin:0 calc(-1*max(4vw,16px));padding:2px max(4vw,16px) 8px}.shelf::-webkit-scrollbar{display:none}
+.mini{flex:none;width:112px;background:none;border:0;padding:0;text-align:left}
+.mini .ps{width:112px;aspect-ratio:2/3;border-radius:12px;box-shadow:var(--sh)}
+.mini b{display:block;font-size:13px;line-height:1.25;margin-top:6px}.mini span{font-size:12px;color:var(--soft)}
+.ps{position:relative;overflow:hidden;background:var(--red);color:#fff;display:flex;flex-direction:column;justify-content:flex-end;padding:8px}
+.ps img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ps .pt{position:relative;font:400 15px/1.05 Anton,sans-serif;text-wrap:balance}
+.ps .py{position:absolute;top:6px;right:8px;font:400 18px Anton,sans-serif;opacity:.3}
+.ps.has .pt,.ps.has .py{display:none}
+.stack{position:relative}
+.card{position:relative;background:var(--panel);border-radius:24px;overflow:hidden;border:1.5px solid var(--line);touch-action:pan-y;user-select:none;box-shadow:var(--sh);will-change:transform;z-index:2}
+.behind{position:absolute;left:0;right:0;top:0;height:120px;border-radius:24px;background:var(--panel);border:1.5px solid var(--line);transform:translateY(-10px) scale(.94);opacity:.7;z-index:1}
+.big-ps{display:flex;gap:14px;padding:14px}
+.big-ps .ps{width:42%;max-width:190px;aspect-ratio:2/3;border-radius:14px;flex:none;padding:10px}
+.big-ps .ps .pt{font-size:22px}.big-ps .ps .py{font-size:26px}
+.bp-info{flex:1;display:flex;flex-direction:column;gap:6px;padding-top:2px}
+.bp-info h4{margin:0;font:400 clamp(24px,6.6vw,32px)/1.04 Anton,sans-serif;text-wrap:balance}
+.bp-info .ot{font-size:13px;color:var(--soft);margin-top:-2px}
+.rate{font-weight:800;color:var(--teal);font-size:15px}
+.tags{display:flex;flex-wrap:wrap;gap:5px}
+.tag{display:inline-block;background:var(--bg2);font-size:12.5px;font-weight:700;border-radius:8px;padding:3px 8px}
+.tag.t{background:var(--tealbg);color:var(--teal)}.tag.g{background:var(--goldbg);color:light-dark(#7a5200,#f2c36b)}.tag.r{background:var(--red2);color:#fff}
+.meta{padding:0 16px 16px;font-size:15px}
+.meta p{margin:8px 0 0}
+.more{background:none;border:0;padding:0;color:var(--teal);font-weight:700;font-size:14px}
+.stamp{position:absolute;top:22px;z-index:5;font:400 34px Anton,sans-serif;padding:2px 14px;border:4px solid;border-radius:10px;opacity:0;pointer-events:none;background:var(--panel)}
+.stamp.yes{right:18px;color:#13a86f;transform:rotate(10deg)}.stamp.nope{left:18px;color:#e23b57;transform:rotate(-10deg)}
+.swbar{position:fixed;left:0;right:0;bottom:0;z-index:15;padding:12px max(4vw,16px) calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 35%);display:flex;gap:10px;justify-content:center;align-items:center}
+.swbar button{min-height:62px;border-radius:18px;border:0;font-weight:800;font-size:19px;display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .1s}
+.swbar .n,.swbar .y{flex:1;max-width:220px}
+.swbar button:active{transform:scale(.95)}
+.swbar .n{background:var(--panel);border:1.5px solid var(--line)}.swbar .y{background:var(--teal);color:#fff}
+.swbar .u{width:52px;min-height:52px;background:var(--panel);border:1.5px solid var(--line);border-radius:50%;flex:none}
+.swbar svg{width:22px;height:22px}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:14;background:var(--panel);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{flex:1;background:none;border:0;min-height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:700;color:var(--soft)}
+.tabs button.on{color:var(--red2)}
+.tabs svg{width:24px;height:24px}
+.row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);width:100%;background:none;border-left:0;border-right:0;border-top:0;text-align:left}
+.row .ps{width:48px;height:72px;border-radius:8px;flex:none;padding:4px}.row .ps .pt{font-size:9px}.row .ps .py{display:none}
+.row .tx{flex:1}.row .tx b{display:block;font-size:15px;line-height:1.25}.row .tx span{font-size:13px;color:var(--soft)}
+.marks{display:flex;gap:4px;margin-top:4px}
+.mk{font-size:11px;font-weight:800;border-radius:6px;padding:1px 6px;background:var(--bg2);color:var(--soft)}
+.mk.on{background:var(--ink);color:var(--bg)}.mk.both{background:var(--red2);color:#fff}.mk.w{background:var(--gold);color:#3a2300}
+.tg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.tgb{display:flex;align-items:center;gap:10px;border:1.5px solid var(--line);background:var(--bg);border-radius:14px;min-height:52px;padding:0 12px;font-weight:700;font-size:15px;text-align:left}
+.tgb .bx{width:24px;height:24px;border-radius:7px;border:2px solid var(--line);display:grid;place-items:center;flex:none;font-size:14px}
+.tgb.on{border-color:var(--ink)}.tgb.on .bx{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.tgb.both.on{border-color:var(--red2)}.tgb.both.on .bx{background:var(--red2);border-color:var(--red2);color:#fff}
+.tgb.w.on{border-color:var(--gold)}.tgb.w.on .bx{background:var(--gold);border-color:var(--gold);color:#3a2300}
+.stars{display:flex}.stars button{background:none;border:0;font-size:28px;min-width:40px;min-height:44px;color:var(--line);padding:0;transition:transform .1s}.stars button.on{color:var(--gold)}.stars button:active{transform:scale(1.3)}
+.ticket{background:var(--panel);border:1.5px solid var(--line);border-radius:20px;padding:16px;margin:12px 0;position:relative}
+.ticket.punch::before,.ticket.punch::after{content:"";position:absolute;top:50%;width:22px;height:22px;margin-top:-11px;border-radius:50%;background:var(--bg);border:1.5px solid var(--line)}
+.ticket.punch::before{left:-12px;clip-path:inset(0 0 0 50%)}.ticket.punch::after{right:-12px;clip-path:inset(0 50% 0 0)}
+.big{font:400 clamp(60px,19vw,90px)/.95 Anton,sans-serif;color:var(--red2);margin:4px 0}
+.burst{animation:pop .6s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(.4);opacity:0}}
+.conf{position:fixed;inset:0;pointer-events:none;z-index:50;overflow:hidden}
+.conf i{position:absolute;top:-20px;width:10px;height:16px;border-radius:2px;animation:fall 2.2s ease-in forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg);opacity:.6}}
+.why{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.wait{display:grid;gap:10px;margin:18px 0}
+.wait div{display:flex;align-items:center;gap:12px;background:var(--panel);border:1.5px solid var(--line);border-radius:16px;padding:12px 16px;font-weight:700}
+.wait .st{margin-left:auto;font-size:14px;color:var(--soft);font-weight:600}.wait .ok{color:var(--teal)}
+.sugg{display:grid;gap:6px;margin-top:8px}
+.sugg button{text-align:left;background:var(--panel);border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;min-height:44px;font-weight:600}
+.ban{display:flex;justify-content:space-between;align-items:center;background:var(--ink);color:var(--bg);border-radius:12px;padding:6px 6px 6px 14px;margin:6px 0;font-weight:700}
+.ban button{background:transparent;color:var(--bg);border:0;min-width:44px;min-height:38px;font-size:18px}
+.note{background:var(--tealbg);border-radius:14px;padding:12px 14px;font-size:14px;margin:12px 0}
+.seg{display:flex;background:var(--bg2);border-radius:14px;padding:4px;gap:4px;margin:10px 0}
+.seg button{flex:1;border:0;background:none;border-radius:10px;min-height:42px;font-weight:700;font-size:14px;color:var(--soft)}
+.seg button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:700;font-size:14px;z-index:60;animation:in .2s;white-space:nowrap}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}
+.pick button{background:var(--panel);border:1.5px solid var(--line);border-radius:22px;padding:26px 10px;font:400 30px Anton,sans-serif;box-shadow:var(--sh)}
+.pick .av{width:64px;height:64px;margin:0 auto 10px;font:400 28px Anton,sans-serif}
+.sheet-bg{position:fixed;inset:0;background:rgba(10,2,6,.55);z-index:40;animation:fade .2s}
+@keyframes fade{from{opacity:0}}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;max-height:88vh;overflow:auto;background:var(--panel);border-radius:24px 24px 0 0;padding:8px max(4vw,16px) calc(24px + env(safe-area-inset-bottom));animation:up .28s cubic-bezier(.2,.8,.2,1);max-width:640px;margin:0 auto}
+@keyframes up{from{transform:translateY(100%)}}
+.grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 8px}
+.sheet .big-ps{padding:6px 0 0}
+.pb{display:flex;align-items:center;gap:10px;margin:8px 0}
+.pb .bar{flex:1;height:8px;border-radius:4px;background:var(--bg2);overflow:hidden}.pb .bar i{display:block;height:100%;border-radius:4px}
+.empty{text-align:center;padding:30px 10px;color:var(--soft)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="hdr"><button class="logo" id="logo"><b>FILIP &amp; VERČA</b><span>filmy</span></button><button class="me" id="meBtn" aria-label="Profil a nastavení"></button></header>
+<main id="app"><div class="view"><h2>Chystám kino…</h2><p class="sub">Načítám filmy.</p></div></main>
+<nav class="tabs" id="tabs">
+ <button data-t="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M8 5v4M16 5v4"/></svg>Dnes</button>
+ <button data-t="lib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Knihovna</button>
+ <button data-t="ours"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/></svg>Naše filmy</button>
+</nav>
+<script>
+{
+// ================= config =================
+const CFG={
+ tmdbKey:"__TMDB_KEY__",
+ firebase:__FIREBASE_CONFIG__
+};
+const IMG="https://image.tmdb.org/t/p/";
+// ================= constants =================
+const NAMES={filip:"Filip",verca:"Verča"},COUPLE=["filip","verca"],INI={filip:"F",verca:"V"},PCOL={filip:"#0e8a8c",verca:"#c4183a"},AKU={filip:"Filipa",verca:"Verču"};
+const GCZ=["Akční","Dobrodružný","Animovaný","Komedie","Krimi","Dokument","Drama","Rodinný","Fantasy","Historický","Horor","Hudební","Mysteriózní","Romantický","Sci-fi","Thriller","Válečný","Western"];
+const GCOL=[["#c4183a","#4b0716"],["#e07a1f","#5a2408"],["#f2a71b","#9b3d12"],["#f0a020","#c4183a"],["#3a3a48","#0d0d14"],["#2f7d6d","#0d2f2a"],["#6a3d9a","#22103a"],["#3fa9f5","#1b4e9b"],["#7b4fd6","#1d0f4a"],["#8a6a3b","#2e2312"],["#4b0a10","#050203"],["#d6338a","#4a0b2e"],["#23395b","#070d1a"],["#e8506e","#7a1030"],["#1f6feb","#071a3d"],["#5a1222","#0b0306"],["#556b2f","#1a2109"],["#a0522d","#3a1a0a"]];
+const MOODS=[["smich","Zasmát se",{3:2,2:1,7:.8},["#f2a71b","#c4183a"]],["napeti","Napětí",{15:2,4:1.5,12:1.5,0:1},["#3a3a48","#0d0d14"]],["strach","Bát se",{10:2.5,15:1,12:.8},["#4b0a10","#050203"]],["mysl","Přemýšlet",{6:1.5,14:1.5,12:1.2,9:1},["#23395b","#0b1630"]],["dojmout","Dojmout se",{6:2,13:1,16:.8},["#6a3d9a","#22103a"]],["romant","Romantika",{13:2.2,3:1},["#e8506e","#7a1030"]],["vypnout","Vypnout hlavu",{0:2,1:1.5,8:1,14:.8,3:.6},["#e07a1f","#5a2408"]],["fantaz","Jiný světy",{8:2,14:1.6,1:1.5,2:1},["#1f6feb","#1d0f4a"]],["real","Skutečný příběhy",{5:2,9:1.8,16:1.4},["#2f7d6d","#0d2f2a"]],["anim","Animák",{2:2.5,7:1.2},["#3fa9f5","#1b4e9b"]]];
+const Q=[
+ {k:"mood",t:"Na co máš dneska náladu?",s:"Klidně dvě věci.",mood:1,max:2},
+ {k:"hate",t:"Co ti dneska nejde?",s:"Ťukni, co nechceš. Spadne to dolů. Natvrdo vyřazuješ až bany.",chips:GCZ.map((g,i)=>[i,g]),multi:1,neg:1},
+ {k:"era",t:"Starší, nebo novější?",opts:[["old","Klasika","do roku 1990"],["mid","90. a 2000. léta",""],["new","Novější","od roku 2010"],["fresh","Úplná novinka","poslední 2 roky"],["any","Je mi to jedno",""]]},
+ {k:"weight",t:"Jak moc to může bejt náročný?",opts:[["light","Oddechovka","nic těžkýho"],["any","Cokoliv",""],["heavy","Klidně těžká věc","drama, co tě rozsekne"]]},
+ {k:"fame",t:"Jistota, nebo objev?",opts:[["hit","Jistota","známý, oblíbený filmy"],["any","Je mi to jedno",""],["hidden","Objev","méně známý kousky"]]},
+ {k:"bans",t:"Tvoje bany",s:"Až 3. Herec, režisér nebo žánr. Film s banem vypadne úplně.",ban:1}];
+const TIMES=[["100","Do 1 h 40"],["125","Do 2 h"],["155","Do 2,5 h"],["any","Je to jedno"]];
+const SEENM=[["fresh","Nic, co někdo z nás viděl","oba to uvidíme poprvé"],["one","Nevadí, když to jeden zná","jen ne to, co jsme viděli spolu"],["re","Něco, co známe a máme rádi","na jistotu, znova"]];
+const IC={x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+ ok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>',
+ undo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>'};
+
+// ================= utils =================
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=s=>document.querySelector(s),app=$("#app");
+const LS={get(k,d){try{const v=localStorage.getItem("fv_"+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem("fv_"+k,JSON.stringify(v))}catch(e){}}};
+const gl=m=>{const a=[];for(let i=0;i<18;i++)if(m&(1<<i))a.push(i);return a};
+const mins=r=>r?(r>=60?Math.floor(r/60)+" h"+(r%60?" "+r%60+" min":""):r+" min"):"";
+const today=()=>new Date().toISOString().slice(0,10);
+const buzz=n=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
+const fold=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+const days=d=>d?Math.floor((Date.now()-Date.parse(d))/864e5):9999;
+function toast(t){const d=document.createElement("div");d.className="toast";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),1900)}
+function grad(f){const g=gl(f.g)[0]??6,c=GCOL[g];return`linear-gradient(${150+(f.id*37)%40-20}deg,${c[0]},${c[1]})`}
+const av=k=>`<span class="av" style="background:${PCOL[k]||"#777"}">${INI[k]||esc((nm(k)||"?")[0])}</span>`;
+
+// ================= state =================
+const GTMDB=[28,12,16,35,80,99,18,10751,14,36,27,10402,9648,10749,878,53,10752,37],EXTRA=new Map();
+let DB=[],BYID=new Map(),PEOPLE=[],PROV=[],PNAME={},ME=LS.get("me",null);
+const D={seen:LS.get("seen",{}),prof:LS.get("prof",{})};
+let PAIR=null,db=null,canWrite=true,live={now:null,p:{filip:null,verca:null}},view="boot",S={};
+const nm=k=>NAMES[k]||(S.guests||{})[k]||k;
+
+// ================= storage =================
+const queues={};
+function q(path,fn){queues[path]=(queues[path]||Promise.resolve()).then(fn).catch(e=>{console.warn(path,e);if(e&&e.code==="invalid_argument")canWrite=false})}
+function saveSeen(id,patch){
+ const cur=D.seen[id]||{},f=BYID.get(id)||EXTRA.get(id);D.seen[id]={...cur,...patch,tt:cur.tt||(f&&f.t)||""};LS.set("seen",D.seen);
+ if(!db)return;const ref=db.doc("app/seen"),body={films:{[id]:D.seen[id]}};
+ q("app/seen",async()=>{try{await ref.update(body)}catch(e){if(e.code==="invalid_argument")await ref.set({films:D.seen});else throw e}})}
+function saveSeenAll(){LS.set("seen",D.seen);if(db)q("app/seen",()=>db.doc("app/seen").set({films:D.seen}))}
+function saveProf(k){LS.set("prof",D.prof);if(!db)return;const ref=db.doc("app/prof"),body={[k]:D.prof[k]};
+ q("app/prof",async()=>{try{await ref.update(body)}catch(e){if(e.code==="invalid_argument")await ref.set(D.prof);else throw e}})}
+function writeLive(path,data,merge){if(!db)return Promise.resolve();return new Promise(res=>q(path,async()=>{try{const r=db.doc(path);if(merge){try{await r.update(data)}catch(e){await r.set(data)}}else await r.set(data)}finally{res()}}))}
+let migrated=false;
+async function initDb(){
+ if(!PAIR||!CFG.firebase.projectId)return;
+ try{
+  if(!firebase.apps.length)firebase.initializeApp(CFG.firebase);
+  const fs=firebase.firestore();try{fs.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
+  const wrap=s=>({exists:s.exists,data:()=>s.data()});
+  db={doc(path){const r=fs.doc("pairs/"+PAIR+"/"+path);return{get:async()=>wrap(await r.get()),set:d=>r.set(d),update:d=>r.set(d,{merge:true}),onSnapshot:(n,e)=>r.onSnapshot(x=>n(wrap(x)),e||(()=>{}))}}};
+ }catch(e){console.warn(e);db=null;return}
+ db.doc("app/seen").onSnapshot(s=>{if(s.exists){D.seen={...((s.data()||{}).films||{})};LS.set("seen",D.seen);migrate();softRender()}},()=>{});
+ db.doc("app/prof").onSnapshot(s=>{if(s.exists){D.prof={...(s.data()||{})};LS.set("prof",D.prof)}},()=>{});
+ db.doc("live/now").onSnapshot(s=>{live.now=s.exists?{...s.data()}:null;onLive()},()=>{});
+ COUPLE.forEach(k=>db.doc("live/p_"+k).onSnapshot(s=>{live.p[k]=s.exists?{...s.data()}:null;onLive()},()=>{}));
+}
+// older versions stored films under other ids: match by stored title
+function migrate(){
+ if(!DB.length)return;let ch=false;
+ for(const k of Object.keys(D.seen)){if(BYID.has(+k))continue;const x=D.seen[k];const t=fold(x.tt);if(!t)continue;
+  const f=DB.find(f=>fold(f.ot)===t||fold(f.t)===t);if(f){D.seen[f.id]={...x,...(D.seen[f.id]||{})};delete D.seen[k];ch=true}}
+ if(ch&&!migrated){migrated=true;saveSeenAll()}}
+function softRender(){if(document.querySelector(".sheet"))return;if(view==="lib"&&!document.activeElement?.matches("input"))lib(true);else if(view==="ours")ours();else if(view==="home")home()}
+
+// ================= seen helpers =================
+const sk=k=>k==="filip"?"f":"v";
+const seenBy=(id,k)=>{const s=D.seen[id];return!!(s&&(s.t||s[sk(k)]))};
+const together=id=>!!(D.seen[id]&&D.seen[id].t);
+const wants=(id,k)=>!!(D.seen[id]&&D.seen[id]["w"+sk(k)]);
+const prof=k=>(D.prof[k]&&D.prof[k].aff)||{};
+function learn(k,f,delta,people){if(!NAMES[k])return;const P=D.prof[k]=D.prof[k]||{aff:{}};P.aff=P.aff||{};gl(f.g).forEach(g=>{P.aff[g]=Math.max(-2,Math.min(2,(P.aff[g]||0)+delta))});
+ if(people){P.act=P.act||{};P.dir=P.dir||{};const cl=(o,n,d)=>{if(!n)return;const key=n.replace(/[.\/#$\[\]]/g," ");o[key]=Math.max(-2,Math.min(2,(o[key]||0)+d));if(Math.abs(o[key])<.05)o[key]=0};
+  f.c.slice(0,3).forEach(n=>cl(P.act,n,delta*.8));f.dr.forEach(n=>cl(P.dir,n,delta*1.2));
+  const prune=o=>{const e=Object.entries(o).filter(x=>x[1]).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,150);for(const k2 in o)delete o[k2];e.forEach(([a,b])=>o[a]=b)};prune(P.act);prune(P.dir)}}
+const pkey=n=>n.replace(/[.\/#$\[\]]/g," ");
+const inCinema=f=>!!f.k;
+const atHome=f=>!f.k||f.pv.length>0||f.rb;
+
+// ================= scoring =================
+function score(f,k,ctx){
+ const a=ctx.ans[k]||{},gs=gl(f.g);if(!gs.length)return -9;let s=0;const M={};
+ (a.mood||[]).forEach(id=>{const m=MOODS.find(x=>x[0]===id);if(m)for(const g in m[2])M[g]=Math.max(M[g]||0,m[2][g])});
+ s+=gs.reduce((t,g)=>t+(M[g]||0),0)/Math.sqrt(gs.length);if(!(a.mood||[]).length)s+=1;
+ gs.forEach(g=>{if((a.hate||[]).includes(g))s-=2.6});
+ if(NAMES[k]){const af=prof(k),P=D.prof[k]||{};s+=gs.reduce((t,g)=>t+(af[g]||0),0)/gs.length*1.4;if(wants(f.id,k))s+=1.8;
+  if(P.act)s+=Math.max(-1.5,Math.min(1.5,f.c.slice(0,4).reduce((t,n)=>t+(P.act[pkey(n)]||0),0)*.45));if(P.dir)s+=Math.max(-1.5,Math.min(1.8,f.dr.reduce((t,n)=>t+(P.dir[pkey(n)]||0),0)*.7))}
+ s+=(f.vb-6.3)*.9;if((a.mood||[]).includes("mysl"))s+=(f.vb-6.6)*.6;
+ const ln=Math.log10(f.n+1);if(a.fame==="hit")s+=(ln-3)*.9;else if(a.fame==="hidden")s-=(ln-3.3)*.7;else s+=(ln-3)*.3;
+ const y=f.y;if(a.era==="old")s+=y<1990?1.2:-1;if(a.era==="mid")s+=(y>=1990&&y<2010)?1.2:-.6;if(a.era==="new")s+=y>=2010?1.2:-1;if(a.era==="fresh")s+=days(f.d)<800?2:-1.2;
+ if(a.weight==="light"){if(f.r>140)s-=1.5;if(gs.some(g=>[5,9,16].includes(g)))s-=1.2;if(gs.some(g=>[3,2,7].includes(g)))s+=.6}
+ if(a.weight==="heavy"&&f.vb>=7.3)s+=1;
+ if(ctx.setup.seen==="re"){const r=D.seen[f.id]||{};const rs=[r.rf,r.rv].filter(Boolean);if(rs.length)s+=(rs.reduce((x,y)=>x+y)/rs.length-3)*1.2}
+ return s}
+function pool(ctx){
+ const bans=Object.values(ctx.bans||{}).flat(),bg=bans.filter(b=>b.g!=null).map(b=>b.g),bp=bans.filter(b=>b.p).map(b=>fold(b.p));
+ const cp=ctx.players.filter(k=>NAMES[k]),st=ctx.setup,skip=new Set(ctx.skip||[]),plat=st.plat||[];
+ return DB.filter(f=>{
+  if(skip.has(f.id))return false;
+  if(st.where==="kino"){if(!inCinema(f))return false}
+  else{if(!atHome(f))return false;if(plat.length&&!st.rent&&!f.pv.some(p=>plat.includes(p)))return false}
+  if(st.time!=="any"&&f.r&&f.r>+st.time)return false;
+  if(gl(f.g).some(g=>bg.includes(g)))return false;
+  if(bp.length&&[...f.c,...f.dr].some(n=>n&&bp.includes(fold(n))))return false;
+  const any=cp.some(k=>seenBy(f.id,k)),all=cp.length&&cp.every(k=>seenBy(f.id,k));
+  if(st.seen==="fresh")return!any;if(st.seen==="one")return!together(f.id)&&!all;if(st.seen==="re")return any;return true})}
+function candidates(ctx,n=10){
+ const sc=pool(ctx).map(f=>{const ps=ctx.players.map(k=>score(f,k,ctx));return{f,s:Math.min(...ps)+.25*ps.reduce((a,b)=>a+b,0)/ps.length}}).sort((a,b)=>b.s-a.s).slice(0,n*4+5);
+ const out=[];while(out.length<n&&sc.length){const w=sc.map((x,i)=>Math.exp(-i/(n*.9))),t=w.reduce((a,b)=>a+b);let r=Math.random()*t,i=0;while((r-=w[i])>0&&i<w.length-1)i++;out.push(sc.splice(i,1)[0].f.id)}
+ return out}
+function reasons(f,ctx){
+ const r=[],cp=(ctx?ctx.players:COUPLE).filter(k=>NAMES[k]);
+ const w=cp.filter(k=>wants(f.id,k));if(w.length===2)r.push(["g","Oba chcete vidět"]);else if(w.length)r.push(["g",nm(w[0])+" chce vidět"]);
+ if(ctx){const ms=new Set();ctx.players.forEach(k=>(ctx.ans[k]?.mood||[]).forEach(m=>ms.add(m)));
+  ms.forEach(id=>{const m=MOODS.find(x=>x[0]===id);if(m&&gl(f.g).some(g=>(m[2][g]||0)>=1.5))r.push(["t","Sedí na: "+m[1]])})}
+ cp.forEach(k=>{const af=prof(k);const g=gl(f.g).find(g=>(af[g]||0)>.6);if(g!=null)r.push(["t",nm(k)+" má rád"+(k==="verca"?"a":"")+" "+GCZ[g].toLowerCase()])});
+ cp.forEach(k=>{const P=D.prof[k]||{};const d=f.dr.find(n=>(P.dir||{})[pkey(n)]>.5);if(d)r.push(["t",nm(k)+" má rád"+(k==="verca"?"a":"")+" "+d]);else{const a=f.c.slice(0,4).find(n=>(P.act||{})[pkey(n)]>.5);if(a)r.push(["t",nm(k)+" ❤ "+a])}});
+ if(f.vb>=7.3)r.push(["t","★ "+f.v.toFixed(1)+" hodnocení"]);
+ if(f.pv.length)r.push(["",f.pv.slice(0,2).map(p=>PNAME[p]).filter(Boolean).join(", ")]);
+ if(inCinema(f))r.push(["r","Teď v kinech"]);
+ return r.slice(0,5)}
+
+// ================= render helpers =================
+function setTab(t){view=t;document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));$("#tabs").style.display=["home","lib","ours"].includes(t)?"flex":"none"}
+function render(html,t){setTab(t);app.innerHTML=`<div class="view">${html}</div>`;scrollTo(0,0);bindPs()}
+function spr(f,big){return`background:url(${IMG}${big?"w342":"w185"}${f.p}) center/cover no-repeat,${grad(f)}`}
+function ps(f,cls="",st="",big){return`<div class="ps ${cls} ${f.p?"has":""}" style="${f.p?spr(f,big):"background:"+grad(f)};${st}"><span class="py">${f.y||""}</span><span class="pt">${esc(f.t)}</span></div>`}
+function bindPs(){}
+function gtxt(f){return gl(f.g).slice(0,3).map(g=>GCZ[g]).join(" · ")}
+function marks(f){const s=D.seen[f.id]||{};if(!f.pv)f.pv=[];return`<div class="marks">${s.t?'<span class="mk both">Spolu</span>':`${s.f?'<span class="mk on">F</span>':""}${s.v?'<span class="mk on">V</span>':""}`}${s.wf||s.wv?'<span class="mk w">♥ '+[s.wf?"F":"",s.wv?"V":""].filter(Boolean).join("+")+"</span>":""}${inCinema(f)?'<span class="mk both">Kino</span>':""}</div>`}
+function bigCard(f,ctx,stamps){
+ const tg=[];COUPLE.forEach(p=>{if(seenBy(f.id,p)&&!together(f.id))tg.push(["",nm(p)+" už viděl"+(p==="verca"?"a":"")])});
+ return`${stamps?'<span class="stamp yes">JO</span><span class="stamp nope">NE</span>':""}<div class="big-ps">${ps(f,"","",1)}<div class="bp-info"><h4>${esc(f.t)}</h4>${f.ot&&fold(f.ot)!==fold(f.t)?`<div class="ot">${esc(f.ot)}</div>`:""}
+ <div><span class="rate">★ ${f.v.toFixed(1)}</span> <span class="small">${f.n>=1000?Math.round(f.n/1000)+" tis.":f.n} hodnocení</span></div>
+ <div class="small">${f.y||""}${f.r?" · "+mins(f.r):""}</div><div class="small">${esc(gtxt(f))}</div></div></div>
+ <div class="meta"><div class="tags">${[...reasons(f,ctx),...tg].map(r=>`<span class="tag ${r[0]}">${esc(r[1])}</span>`).join("")}</div>
+ ${f.o?`<p class="ov">${esc(f.o.length>170?f.o.slice(0,170).replace(/\s\S*$/,"")+"…":f.o)}${f.o.length>170?` <button class="more" data-more="${f.id}">víc</button>`:""}</p>`:""}
+ ${f.dr.length?`<p class="small"><b>Režie:</b> ${esc(f.dr.join(", "))}</p>`:""}${f.c.length?`<p class="small"><b>Hrají:</b> ${esc(f.c.slice(0,4).join(", "))}</p>`:""}</div>`}
+function on(sel,ev,fn,root=app){root.querySelectorAll(sel).forEach(e=>e.addEventListener(ev,fn))}
+function bindMore(root=app){on("[data-more]","click",e=>{e.stopPropagation();const f=BYID.get(+e.currentTarget.dataset.more);e.currentTarget.parentElement.textContent=f.o},root)}
+function confetti(){const c=document.createElement("div");c.className="conf";const cols=["#c4183a","#0e8a8c","#f2b134","#fff"];
+ c.innerHTML=Array.from({length:60},(_,i)=>`<i style="left:${Math.random()*100}%;background:${cols[i%4]};animation-delay:${Math.random()*.6}s;animation-duration:${1.6+Math.random()*1.4}s"></i>`).join("");document.body.appendChild(c);setTimeout(()=>c.remove(),3500)}
+
+// ================= film detail sheet =================
+function sheet(id){
+ const f=BYID.get(id)||EXTRA.get(id);if(!f)return;closeSheet();
+ const bg=document.createElement("div");bg.className="sheet-bg";const sh=document.createElement("div");sh.className="sheet";
+ const draw=()=>{const s=D.seen[id]||{};const tb=(key,label,cls)=>`<button class="tgb ${cls||""} ${s[key]?"on":""}" data-k="${key}"><span class="bx">${s[key]?"✓":""}</span>${label}</button>`;
+  sh.innerHTML=`<div class="grab"></div><div class="card" style="box-shadow:none;border:0">${bigCard(f)}</div>
+  <div class="tg">${tb("f","Filip viděl")}${tb("v","Verča viděla")}${tb("t","Viděli jsme spolu","both")}${tb(ME?"w"+sk(ME):"wf",ME?"Chci vidět ("+nm(ME)+")":"Chci vidět","w")}</div>
+  ${COUPLE.some(k=>seenBy(id,k))?`<h3 style="margin-top:16px">Hodnocení</h3><div>${COUPLE.filter(k=>seenBy(id,k)).map(k=>`<div style="display:flex;align-items:center;justify-content:space-between"><span style="font-weight:700;display:flex;gap:8px;align-items:center">${av(k)}${nm(k)}</span><span class="stars" data-k="${k}">${[1,2,3,4,5].map(n=>`<button data-s="${n}" class="${(s["r"+sk(k)]||0)>=n?"on":""}" aria-label="${n} z 5">★</button>`).join("")}</span></div>`).join("")}</div>`:""}
+  <div id="xtra">${X?xtra(X):`<p class="small" style="margin-top:12px">Načítám trailer a podobný filmy…</p>`}</div>
+  ${f.pv.length?`<p class="small" style="margin-top:12px"><b>Kde to běží:</b> ${esc(f.pv.map(p=>PNAME[p]).filter(Boolean).join(", "))}${f.rb?" · půjčovna":""}</p>`:f.rb?`<p class="small" style="margin-top:12px">K půjčení online</p>`:""}
+  <button class="btn alt" id="shClose">Zavřít</button>`;
+  bindMore(sh);sh.querySelectorAll("[data-sim]").forEach(b=>b.onclick=()=>sheet(+b.dataset.sim));
+  sh.querySelectorAll(".tgb").forEach(b=>b.onclick=()=>{const key=b.dataset.k,cur=(D.seen[id]||{})[key]?1:0,p={[key]:cur?0:1};if(key==="t"&&!cur){p.f=1;p.v=1;if(!(D.seen[id]||{}).d)p.d=today()}saveSeen(id,p);buzz(8);draw()});
+  sh.querySelectorAll(".stars button").forEach(b=>b.onclick=()=>{const k=b.parentElement.dataset.k,n=+b.dataset.s,key="r"+sk(k),old=(D.seen[id]||{})[key]||3;learn(k,f,(n-old)*.25,1);saveProf(k);saveSeen(id,{[key]:n});buzz(10);draw()});
+  sh.querySelector("#shClose").onclick=closeSheet};
+ let X=null;
+ draw();bg.onclick=closeSheet;document.body.append(bg,sh);
+ tmdb("/movie/"+id,{append_to_response:"videos,recommendations",include_video_language:"cs,en"}).then(d=>{if(!d||!sh.isConnected)return;X=d;
+  if(d.overview&&(!f.o||d.overview.length>f.o.length))f.o=d.overview;draw()}).catch(()=>{const x=sh.querySelector("#xtra");if(x)x.innerHTML=""})}
+function xtra(d){
+ const v=(d.videos?.results||[]).filter(v=>v.site==="YouTube"&&/Trailer|Teaser/.test(v.type)).sort((a,b)=>(b.iso_639_1==="cs")-(a.iso_639_1==="cs"))[0];
+ const rec=(d.recommendations?.results||[]).filter(x=>x.poster_path).slice(0,12).map(fromApi);
+ rec.forEach(f=>{if(!BYID.has(f.id))EXTRA.set(f.id,f)});
+ return`${v?`<a class="btn alt" style="text-decoration:none" href="https://www.youtube.com/watch?v=${encodeURIComponent(v.key)}" target="_blank" rel="noopener">▶ Pustit trailer${v.iso_639_1==="cs"?" (CZ)":""}</a>`:""}
+ ${rec.length?`<h3>Podobný filmy</h3><div class="shelf">${rec.map(f=>`<button class="mini" data-sim="${f.id}">${ps(f)}<b>${esc(f.t)}</b><span>${f.y||""} · ★ ${f.v.toFixed(1)}</span></button>`).join("")}</div>`:""}`}
+function fromApi(x){let g=0;(x.genre_ids||(x.genres||[]).map(y=>y.id)).forEach(id=>{const i=GTMDB.indexOf(id);if(i>=0)g|=1<<i});
+ return{id:x.id,t:x.title,ot:x.original_title!==x.title?x.original_title:"",y:+(x.release_date||"0").slice(0,4),d:x.release_date||"",r:x.runtime||0,v:x.vote_average||0,n:x.vote_count||0,vb:((x.vote_count||0)*(x.vote_average||0)+600*6.4)/((x.vote_count||0)+600),g,c:[],dr:[],pv:[],rb:0,o:x.overview||"",k:0,p:x.poster_path||""}}
+async function tmdb(path,params={}){const u=new URL("https://api.themoviedb.org/3"+path);u.searchParams.set("api_key",CFG.tmdbKey);u.searchParams.set("language","cs-CZ");for(const[a,b]of Object.entries(params))u.searchParams.set(a,b);const r=await fetch(u);if(!r.ok)throw new Error(r.status);return r.json()}
+function closeSheet(){const had=document.querySelector(".sheet");document.querySelectorAll(".sheet,.sheet-bg").forEach(e=>e.remove());if(had)softRender()}
+
+// ================= pair =================
+function newPair(){const a=new Uint8Array(20);crypto.getRandomValues(a);return Array.from(a,b=>"abcdefghijkmnopqrstuvwxyz23456789"[b%33]).join("")}
+function readPair(){const m=location.hash.match(/p=([a-z0-9]{16,})/);if(m){LS.set("pair",m[1]);return m[1]}return LS.get("pair",null)}
+function pairScreen(){
+ render(`<div class="hero" style="margin-top:8px"><small>Vítej</small><h2>Filip a Verča filmy</h2><p style="opacity:.85;margin:0 0 14px">Appka na výběr filmu pro vás dva. Kvíz, swipe a shoda.</p>
+ <button class="btn" id="np">Založit náš pár</button></div>
+ <p class="small" style="margin-top:16px">Dostal(a) jsi odkaz od partnera? Otevři přímo ten odkaz, appka se připojí sama.</p>`,"who");
+ $("#np").onclick=()=>{PAIR=newPair();LS.set("pair",PAIR);history.replaceState(null,"","#p="+PAIR);boot2()}}
+// ================= who am I =================
+function whoAmI(){
+ render(`<h2>Kdo jsi?</h2><p class="sub">Ať appka ví, čí je tenhle mobil. Jde to kdykoliv změnit nahoře vpravo.</p>
+ <div class="pick">${COUPLE.map(k=>`<button data-k="${k}"><span class="av" style="background:${PCOL[k]}">${INI[k]}</span>${nm(k)}</button>`).join("")}</div>`,"who");
+ on(".pick button","click",e=>{ME=e.currentTarget.dataset.k;LS.set("me",ME);meBtn();home();if(!LS.get("invited",0)&&ME==="filip"){LS.set("invited",1);setTimeout(()=>toast("Tip: v Profilu (vpravo nahoře) pošli odkaz Verče"),800)}})}
+function meBtn(){$("#meBtn").innerHTML=ME?`${av(ME)}${nm(ME)}`:`<span style="padding-left:8px">Kdo jsi?</span>`}
+
+// ================= home =================
+function home(){
+ S={};const ln=liveActive(),hr=new Date().getHours();
+ const greet=(hr<10?"Dobré ráno":hr<18?"Ahoj":"Dobrej večer")+(ME?", "+(ME==="filip"?"Filipe":"Verčo"):"");
+ const all=Object.entries(D.seen),tog=all.filter(([,x])=>x.t),wl=all.filter(([,x])=>x.wf||x.wv).map(([id])=>BYID.get(+id)).filter(Boolean);
+ const both=wl.filter(f=>wants(f.id,"filip")&&wants(f.id,"verca")),rest=wl.filter(f=>!both.includes(f));
+ const pend=tog.filter(([,x])=>(!x.rf||!x.rv)&&x.d&&days(x.d)<=7).sort((a,b)=>b[1].d.localeCompare(a[1].d))[0];
+ const kino=DB.filter(f=>inCinema(f)).sort((a,b)=>b.n-a.n).slice(0,12);
+ render(`${ln?`<button class="banner" id="joinL"><span class="dot"></span><span style="flex:1">${ln.status==="done"?"Máte vybráno! Ukázat film":esc(nm(ln.host))+" spustil"+(ln.host==="verca"?"a":"")+" výběr. Připoj se"}</span>›</button>`:""}
+ <div class="hero"><small>${esc(greet)}</small><h2>Co dneska pustíme?</h2>
+  <button class="btn" id="start">Vybrat film spolu</button>
+  <div class="row2"><button id="quick">Překvap nás</button><button id="kino">Jdeme do kina</button></div></div>
+ ${pend?(()=>{const f=BYID.get(+pend[0]);return f?`<button class="prog-card" id="pend" style="width:100%;border:0;text-align:left">${ps(f,"","width:46px;height:68px;border-radius:8px;flex:none;padding:3px")}<span style="flex:1"><b>Jak se vám líbil ${esc(f.t)}?</b><br><span class="small">Ohodnoťte ho, ať appka ví, co máte rádi</span></span>›</button>`:""})():""}
+ ${both.length||rest.length?`<h3>Chceme vidět${both.length?" · "+both.length+" chcete oba":""}</h3><div class="shelf">${[...both,...rest].slice(0,15).map(f=>`<button class="mini" data-id="${f.id}">${ps(f)}<b>${esc(f.t)}</b><span>${both.includes(f)?"oba":wants(f.id,"filip")?"Filip":"Verča"}</span></button>`).join("")}</div>`:""}
+ ${kino.length?`<h3>Teď v kinech</h3><div class="shelf">${kino.map(f=>`<button class="mini" data-id="${f.id}">${ps(f)}<b>${esc(f.t)}</b><span>★ ${f.v.toFixed(1)}</span></button>`).join("")}</div>`:""}
+ <div class="stats"><div class="stat"><b>${tog.length}</b><span>spolu viděno</span></div><div class="stat"><b>${ME?all.filter(([,x])=>x[sk(ME)]||x.t).length:all.length}</b><span>${ME?"viděl"+(ME==="verca"?"a":"")+" jsem":"viděno"}</span></div><div class="stat"><b>${wl.length}</b><span>chceme vidět</span></div></div>
+ ${all.length<5?`<div class="note">Tip: v <b>Knihovně</b> si odklikejte, co jste už viděli. Appka vám to pak nebude nabízet.</div>`:""}
+ ${!db?`<p class="small">Data jsou jen v tomhle mobilu. Sdílení mezi vámi funguje v appce otevřený přes Claude.</p>`:!canWrite?`<p class="small">Tady můžeš jen koukat. Ať tě Filip v Claude pozve jako Editora.</p>`:""}`,"home");
+ $("#start").onclick=()=>setup();$("#quick").onclick=quick;$("#kino").onclick=()=>setup({where:"kino"});
+ on(".mini","click",e=>sheet(+e.currentTarget.dataset.id));
+ if($("#pend"))$("#pend").onclick=()=>sheet(+pend[0]);
+ if($("#joinL"))$("#joinL").onclick=()=>{S.liveSid=ln.sid;routeLive()}}
+function liveActive(){const n=live.now;if(!n||!n.sid)return null;if(Date.now()-(n.ts||0)>6*3600e3)return null;return n}
+
+// ================= quick pick =================
+function quick(){
+ const st=LS.get("lastSetup",{});
+ S={mode:"quick",players:[...COUPLE],ans:{},bans:{},setup:{where:"home",time:"any",seen:"fresh",plat:st.plat||[],rent:!!st.rent}};
+ const draw=()=>{S.cand=candidates(S,3);
+  render(`<span class="who" style="padding-left:12px">Rychlej tip</span><h2>Tohle by se vám mohlo líbit</h2><p class="sub">Podle toho, co máte oba rádi${S.setup.plat.length?" a co máte na streamingu":""}. Bez kvízu.</p>
+  ${S.cand.map(id=>{const f=BYID.get(id);return`<div class="card" style="margin:12px 0">${bigCard(f,S)}<div style="padding:0 16px 16px;display:flex;gap:8px"><button class="btn teal" data-go="${id}" style="margin:0">Pouštíme tohle</button><button class="btn alt sm" data-det="${id}">Detail</button></div></div>`}).join("")||`<div class="empty">Nic nevyšlo. Zkuste kvíz.</div>`}
+  <button class="btn alt" id="again">Jiný tipy</button><button class="btn alt" id="bk">Zpět</button>`,"flow");
+  bindMore();on("[data-go]","click",e=>chosen(+e.currentTarget.dataset.go));on("[data-det]","click",e=>sheet(+e.currentTarget.dataset.det));
+  $("#again").onclick=()=>{S.skip=[...(S.skip||[]),...S.cand];draw()};$("#bk").onclick=home};
+ draw()}
+
+// ================= setup =================
+function setup(pre={}){
+ const st=LS.get("lastSetup",{});
+ S={mode:db?"live":"one",setup:{where:pre.where||"home",time:"any",seen:"fresh",plat:st.plat||[],rent:!!st.rent},players:[...COUPLE],guests:{},ans:{},bans:{},pi:0,qi:0};
+ drawSetup()}
+function drawSetup(){
+ const s=S.setup,top=PROV.slice(0,9);
+ render(`<h2>${s.where==="kino"?"Jdeme do kina":"Než začnete"}</h2>
+ <h3>Jak budete vybírat</h3><div class="seg" id="md"><button data-v="live" class="${S.mode==="live"?"on":""}">Každej na svým mobilu</button><button data-v="one" class="${S.mode==="one"?"on":""}">Na jednom mobilu</button></div>
+ ${S.mode==="one"?`<div class="chips" id="pl">${COUPLE.map(k=>`<button class="chip ${S.players.includes(k)?"on":""}" data-k="${k}">${nm(k)}</button>`).join("")}${Object.entries(S.guests).map(([k,v])=>`<button class="chip on" data-g="${k}">${esc(v)} ✕</button>`).join("")}<button class="chip" id="addG">+ host</button></div><div id="gIn" hidden style="margin-top:8px"><input type="text" id="gName" placeholder="Jméno hosta a Enter" maxlength="16"></div>`:`<p class="small" style="margin:0">Druhýmu naskočí upozornění, ať se připojí.</p>`}
+ <h3>Kde koukáte</h3><div class="seg" id="wh"><button data-v="home" class="${s.where==="home"?"on":""}">Doma</button><button data-v="kino" class="${s.where==="kino"?"on":""}">V kině</button></div>
+ ${s.where==="home"?`<h3>Co máte za streaming</h3><div class="chips" id="pf">${top.map(p=>`<button class="chip tl ${s.plat.includes(p[0])?"on":""}" data-v="${p[0]}">${esc(p[1])}</button>`).join("")}<button class="chip tl ${s.rent?"on":""}" id="rent">I filmy mimo streaming</button></div><p class="small">${s.rent||!s.plat.length?"Nabídnu cokoliv, ať to běží kdekoliv.":"Jen filmy, co na tom běží."} Pamatuju si to.</p>
+ <h3>Kolik máte času</h3><div class="chips" id="tm">${TIMES.map(t=>`<button class="chip ${s.time===t[0]?"on":""}" data-v="${t[0]}">${t[1]}</button>`).join("")}</div>`:`<p class="small">Jen filmy, co se teď hrajou v českých kinech.</p>`}
+ <h3>Co už jste viděli</h3><div class="opts" id="sm">${SEENM.map(m=>`<button class="opt ${s.seen===m[0]?"on":""}" data-v="${m[0]}"><span>${m[1]}<small>${m[2]}</small></span></button>`).join("")}</div>
+ <p class="small" style="margin-top:14px">Vyhovuje tomu <b id="cnt">${pool({...S,players:S.mode==="one"?S.players:COUPLE}).length.toLocaleString("cs")}</b> filmů.</p>
+ <button class="btn" id="go">${S.mode==="live"?"Spustit pro oba":"Začít kvíz"}</button><button class="btn alt" id="bk">Zpět</button>`,"setup");
+ const re=()=>{LS.set("lastSetup",{plat:s.plat,rent:s.rent});drawSetup()};
+ on("#md button","click",e=>{const v=e.currentTarget.dataset.v;if(v==="live"&&!db)return toast("Funguje jen ve sdílený appce v Claude");S.mode=v;re()});
+ on("#wh button","click",e=>{s.where=e.currentTarget.dataset.v;re()});
+ on("#pf .chip[data-v]","click",e=>{const v=+e.currentTarget.dataset.v;s.plat=s.plat.includes(v)?s.plat.filter(x=>x!==v):[...s.plat,v];re()});
+ if($("#rent"))$("#rent").onclick=()=>{s.rent=!s.rent;re()};
+ on("#tm .chip","click",e=>{s.time=e.currentTarget.dataset.v;re()});
+ on("#sm .opt","click",e=>{s.seen=e.currentTarget.dataset.v;re()});
+ if(S.mode==="one"){
+  on("#pl .chip[data-k]","click",e=>{const k=e.currentTarget.dataset.k;if(S.players.includes(k)){if(S.players.length>1)S.players=S.players.filter(x=>x!==k)}else S.players.unshift(k);re()});
+  on("#pl .chip[data-g]","click",e=>{const k=e.currentTarget.dataset.g;delete S.guests[k];S.players=S.players.filter(x=>x!==k);re()});
+  $("#addG").onclick=()=>{$("#gIn").hidden=false;$("#gName").focus()};
+  $("#gName").onkeydown=e=>{if(e.key==="Enter"){const v=e.target.value.trim();if(v&&S.players.length<8){const k="g"+Date.now();S.guests[k]=v;S.players.push(k)}re()}}}
+ $("#bk").onclick=home;
+ $("#go").onclick=async()=>{
+  if(S.mode==="live"){if(!ME)return whoAmI();const ln=liveActive();if(ln&&ln.status!=="done"&&ln.host!==ME){toast("Připojuju tě k běžícímu výběru");S.liveSid=ln.sid;return routeLive()}
+   S.players=[...COUPLE];const sid="s"+Date.now();S.liveSid=sid;S.inQuiz=sid;
+   await writeLive("live/now",{sid,host:ME,status:"quiz",setup:S.setup,ts:Date.now(),cand:[],pick:null,skip:[],round:1});S.qi=0;S.ans={};S.bans={};quiz()}
+  else{S.pi=0;S.qi=0;handoff(quiz)}}}
+
+// ================= quiz =================
+function curKey(){return S.mode==="live"?ME:S.players[S.pi]}
+function handoff(next){
+ if(S.mode==="live"||S.players.length===1)return next();
+ const k=curKey();
+ render(`<div class="ticket punch" style="text-align:center;padding:40px 20px;margin-top:24px"><p class="sub" style="margin:0">Předej mobil</p><div class="big" style="color:var(--ink)">${esc(nm(k))}</div>
+ <p class="small">Ostatní nekoukat, odpovědi jsou tajný.</p><button class="btn teal" id="go">Jsem ${esc(nm(k))}, jedeme</button></div>`,"flow");
+ $("#go").onclick=next}
+function quiz(){
+ const k=curKey(),q=Q[S.qi];S.ans[k]=S.ans[k]||{};S.bans[k]=S.bans[k]||[];const a=S.ans[k];
+ const head=`<span class="who">${av(k)}${esc(nm(k))}</span><div class="prog">${Q.map((_,i)=>`<i class="${i<=S.qi?"on":""}"></i>`).join("")}</div><h2>${q.t}</h2>${q.s?`<p class="sub">${q.s}</p>`:""}`;
+ const last=S.mode==="live"||S.pi===S.players.length-1,back=`<button class="btn alt" id="bk">Zpět</button>`;
+ if(q.ban){
+  render(head+`<div id="bl"></div><input type="search" id="bi" placeholder="Jméno herce nebo režiséra" autocomplete="off"><div class="sugg" id="sg"></div>
+  <h3>Nebo celej žánr</h3><div class="chips" id="bg">${GCZ.map((g,i)=>`<button class="chip" data-g="${i}">${g}</button>`).join("")}</div>
+  <button class="btn" id="nx">${last?"Hotovo":"Hotovo, předat dál"}</button>${back}`,"flow");
+  const draw=()=>{$("#bl").innerHTML=S.bans[k].map((b,i)=>`<div class="ban"><span>✕ ${esc(b.p||GCZ[b.g])}</span><button data-i="${i}" aria-label="Zrušit">↺</button></div>`).join("")||`<p class="small">Zatím žádnej ban. Klidně to přeskoč.</p>`;
+   $("#bl").querySelectorAll("button").forEach(b=>b.onclick=()=>{S.bans[k].splice(+b.dataset.i,1);draw()});
+   $("#bg").querySelectorAll(".chip").forEach(c=>c.classList.toggle("no",S.bans[k].some(b=>b.g===+c.dataset.g)))};draw();
+  const add=v=>{if(!v)return;if(S.bans[k].length>=3)return toast("Max 3 bany");S.bans[k].push({p:v});$("#bi").value="";$("#sg").innerHTML="";draw();buzz(10)};
+  $("#bi").oninput=e=>{const v=fold(e.target.value);if(v.length<2){$("#sg").innerHTML="";return}
+   $("#sg").innerHTML=PEOPLE.filter(p=>fold(p).includes(v)).slice(0,6).map(p=>`<button data-p="${esc(p)}">${esc(p)}</button>`).join("");
+   $("#sg").querySelectorAll("button").forEach(b=>b.onclick=()=>add(b.dataset.p))};
+  $("#bi").onkeydown=e=>{if(e.key==="Enter")add(e.target.value.trim())};
+  on("#bg .chip","click",e=>{const g=+e.currentTarget.dataset.g;const i=S.bans[k].findIndex(b=>b.g===g);if(i>=0)S.bans[k].splice(i,1);else if(S.bans[k].length<3)S.bans[k].push({g});else toast("Max 3 bany");draw()});
+ }else if(q.mood){
+  render(head+`<div class="moods" id="op">${MOODS.map(m=>`<button class="mood ${(a.mood||[]).includes(m[0])?"on":""}" data-v="${m[0]}" style="background:linear-gradient(140deg,${m[3][0]},${m[3][1]})"><span class="ck">✓</span>${m[1]}</button>`).join("")}</div><button class="btn" id="nx">Další</button>`,"flow");
+  on("#op .mood","click",e=>{const v=e.currentTarget.dataset.v;let L=a.mood||[];L=L.includes(v)?L.filter(x=>x!==v):[...L,v];if(L.length>2)L.shift();a.mood=L;buzz(8);app.querySelectorAll("#op .mood").forEach(c=>c.classList.toggle("on",L.includes(c.dataset.v)))});
+ }else if(q.chips){
+  render(head+`<div class="chips" id="op">${q.chips.map(o=>`<button class="chip ${(a[q.k]||[]).includes(o[0])?"no":""}" data-v="${o[0]}">${o[1]}</button>`).join("")}</div><button class="btn" id="nx">Další</button>${back}`,"flow");
+  on("#op .chip","click",e=>{const v=+e.currentTarget.dataset.v;let L=a[q.k]||[];L=L.includes(v)?L.filter(x=>x!==v):[...L,v];a[q.k]=L;buzz(8);e.currentTarget.classList.toggle("no",L.includes(v))});
+ }else{
+  render(head+`<div class="opts" id="op">${q.opts.map(o=>`<button class="opt ${a[q.k]===o[0]?"on":""}" data-v="${o[0]}"><span>${o[1]}${o[2]?`<small>${o[2]}</small>`:""}</span></button>`).join("")}</div>${back}`,"flow");
+  on("#op .opt","click",e=>{a[q.k]=e.currentTarget.dataset.v;app.querySelectorAll("#op .opt").forEach(o=>o.classList.remove("on"));e.currentTarget.classList.add("on");buzz(8);setTimeout(()=>{S.qi++;quiz()},150)});
+ }
+ if($("#nx"))$("#nx").onclick=()=>{if(S.qi<Q.length-1){S.qi++;quiz()}else quizDone()};
+ if($("#bk"))$("#bk").onclick=()=>{S.qi--;quiz()}}
+async function quizDone(){
+ if(S.mode==="live"){
+  const p={sid:S.liveSid,ans:S.ans[ME],bans:S.bans[ME],quizDone:true,sw:{},swipeDone:false,round:1,ts:Date.now()};
+  await writeLive("live/p_"+ME,p);live.p[ME]=p;routeLive();return}
+ if(S.pi<S.players.length-1){S.pi++;S.qi=0;handoff(quiz);return}
+ S.cand=candidates(S);S.sw={};S.pi=0;S.ci=0;
+ if(!S.cand.length)return empty();handoff(swipe)}
+function empty(){render(`<h2>Nic nevyšlo</h2><p class="sub">Moc přísný bany, málo času, úzkej výběr streamingu, nebo jste už všechno viděli. Zkuste to volnějc.</p><button class="btn" id="b">Domů</button>`,"flow");$("#b").onclick=home}
+
+// ================= swipe =================
+function swipe(){
+ const k=curKey(),id=S.cand[S.ci],f=BYID.get(id);S.sw[k]=S.sw[k]||{};S.hist=S.hist||[];
+ if(!f){S.ci++;return S.ci<S.cand.length?swipe():swipeDone()}
+ render(`<div style="display:flex;justify-content:space-between;align-items:center"><span class="who">${av(k)}${esc(nm(k))}</span><span class="small">${S.ci+1} / ${S.cand.length}</span></div>
+ <div class="prog">${S.cand.map((_,i)=>`<i class="${i<=S.ci?"on":""}"></i>`).join("")}</div>
+ <div class="stack" style="margin-top:14px">${S.ci<S.cand.length-1?'<div class="behind"></div>':""}<div class="card" id="cd">${bigCard(f,S,1)}</div></div>
+ <div style="text-align:center">${NAMES[k]?`<button class="link" id="seen">Tohle už jsem viděl${k==="verca"?"a":""}</button>`:""}</div>
+ <div class="swbar"><button class="u" id="undo" aria-label="Vrátit" ${S.ci?"":"disabled style='opacity:.35'"}>${IC.undo}</button><button class="n" id="no">${IC.x}Ne</button><button class="y" id="yes">${IC.ok}Jo</button></div>`,"flow");
+ bindMore();
+ const cd=$("#cd");let x0=null,y0=0,dx=0,busy=false;
+ const next=()=>{if(S.ci<S.cand.length-1){S.ci++;swipe()}else swipeDone()};
+ const vote=v=>{if(busy)return;busy=true;S.sw[k][id]=v;S.hist.push(S.ci);buzz(v?15:8);cd.style.transition="transform .3s ease-in,opacity .3s";cd.style.transform=`translateX(${v?130:-130}%) rotate(${v?16:-16}deg)`;cd.style.opacity=0;setTimeout(next,220)};
+ $("#yes").onclick=()=>vote(1);$("#no").onclick=()=>vote(0);
+ $("#undo").onclick=()=>{if(!S.ci)return;S.ci=S.hist.pop()??S.ci-1;delete S.sw[k][S.cand[S.ci]];swipe()};
+ if($("#seen"))$("#seen").onclick=()=>{saveSeen(id,{[sk(k)]:1});toast("Uloženo, příště ho nenabídnu");S.sw[k][id]=0;S.hist.push(S.ci);next()};
+ cd.onpointerdown=e=>{if(e.target.closest("button"))return;x0=e.clientX;y0=e.clientY;cd.style.transition="none";cd.setPointerCapture(e.pointerId)};
+ cd.onpointermove=e=>{if(x0==null)return;dx=e.clientX-x0;cd.style.transform=`translateX(${dx}px) rotate(${dx/20}deg)`;cd.querySelector(".yes").style.opacity=Math.max(0,dx/90);cd.querySelector(".nope").style.opacity=Math.max(0,-dx/90)};
+ cd.onpointerup=cd.onpointercancel=()=>{if(x0==null)return;if(Math.abs(dx)>90)vote(dx>0?1:0);else{cd.style.transition="transform .25s";cd.style.transform="";cd.querySelectorAll(".stamp").forEach(s=>s.style.opacity=0)}x0=null;dx=0};
+ document.onkeydown=e=>{if(view!=="flow"||!$("#cd"))return;if(e.key==="ArrowRight")vote(1);if(e.key==="ArrowLeft")vote(0)}}
+async function swipeDone(){
+ const k=curKey();S.hist=[];
+ if(NAMES[k]){S.cand.forEach(id=>{const f=BYID.get(id);if(f&&S.sw[k][id]!=null)learn(k,f,S.sw[k][id]?.04:-.02)});saveProf(k)}
+ if(S.mode==="live"){
+  await writeLive("live/p_"+ME,{sw:S.sw[ME],swipeDone:true,round:S.swRound||1,ts:Date.now()},true);
+  live.p[ME]={...(live.p[ME]||{}),sw:S.sw[ME],swipeDone:true,round:S.swRound||1};routeLive();return}
+ if(S.pi<S.players.length-1){S.pi++;S.ci=0;handoff(swipe)}else results()}
+
+// ================= results =================
+function results(){
+ const P=S.players,sw=S.sw;
+ const rk=S.cand.filter(id=>BYID.get(id)).map(id=>({f:BYID.get(id),y:P.filter(k=>sw[k]&&sw[k][id]).length})).sort((a,b)=>b.y-a.y);
+ const m=rk.filter(x=>x.y===P.length),top=m.length?m:rk.filter(x=>rk[0]&&x.y===rk[0].y&&x.y>0);
+ if(m.length){buzz([30,60,30]);confetti()}
+ render(`<div style="text-align:center">${m.length?`<div class="big burst">MATCH!</div><p class="sub">${m.length>1?"Shoda na "+m.length+" filmech. Vyberte si:":"Tohle chcete "+(P.length===2?"oba":"všichni")+":"}</p>`
+  :top.length?`<h2>Těsně vedle</h2><p class="sub">Celá shoda nebyla. Nejvíc hlasů (${top[0].y}/${P.length}):</p>`:`<h2>Nic se nelíbilo</h2><p class="sub">Dáme další kolo s jinejma filmama.</p>`}</div>
+ ${top.map(x=>`<div class="card" style="margin:14px 0">${bigCard(x.f,S)}<div style="padding:0 16px 16px"><div class="small" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">Jo dali: ${P.filter(k=>sw[k]&&sw[k][x.f.id]).map(k=>`<span class="who" style="padding-right:10px">${av(k)}${esc(nm(k))}</span>`).join("")||"nikdo"}</div><button class="btn teal" data-id="${x.f.id}">Pouštíme tohle</button></div></div>`).join("")}
+ <button class="btn alt" id="again">Další kolo s novejma filmama</button><button class="btn alt" id="home">Začít znova</button>`,"flow");
+ bindMore();on("[data-id]","click",e=>chosen(+e.currentTarget.dataset.id));
+ $("#again").onclick=()=>again();$("#home").onclick=home}
+async function again(){
+ S.skip=[...(S.skip||[]),...S.cand];
+ if(S.mode==="live"){
+  const n=live.now,skip=[...(n.skip||[]),...(n.cand||[])];
+  const cand=candidates({players:COUPLE,ans:{filip:live.p.filip.ans,verca:live.p.verca.ans},bans:{filip:live.p.filip.bans||[],verca:live.p.verca.bans||[]},setup:n.setup,skip});
+  await writeLive("live/now",{cand,skip,round:(n.round||1)+1,ts:Date.now()},true);return}
+ S.cand=candidates(S);S.sw={};S.pi=0;S.ci=0;if(!S.cand.length)return empty();handoff(swipe)}
+async function chosen(id){
+ const f=BYID.get(id);
+ if(S.mode==="live")await writeLive("live/now",{status:"done",pick:id,ts:Date.now()},true);
+ const who=S.mode==="live"||S.mode==="quick"?COUPLE:S.players.filter(k=>NAMES[k]);
+ const patch={d:today()};if(who.length===2)patch.t=1;who.forEach(k=>patch[sk(k)]=1);saveSeen(id,patch);
+ ticket(f)}
+function ticket(f){
+ confetti();
+ render(`<div class="ticket punch" style="text-align:center;padding:26px 18px;margin-top:16px"><p class="sub" style="margin:0">Vstupenka pro dva · ${new Date().toLocaleDateString("cs")}</p><h2>${esc(f.t)}</h2>
+ <div style="width:52%;margin:14px auto">${ps(f,"","aspect-ratio:2/3;border-radius:14px;box-shadow:var(--sh)",1)}</div>
+ <p class="small">${f.y||""}${f.r?" · "+mins(f.r):""}${f.pv.length?" · "+esc(f.pv.map(p=>PNAME[p]).filter(Boolean).slice(0,2).join(", ")):""}</p>
+ <p class="small">Uloženo do Naše filmy. Po filmu ho tam oba ohodnoťte, podle hvězdiček se appka učí.</p>
+ <button class="btn" id="o">Naše filmy</button><button class="btn alt" id="h">Domů</button></div>`,"flow");
+ $("#o").onclick=ours;$("#h").onclick=home}
+
+// ================= live routing =================
+function onLive(){if(S.mode==="live"&&S.liveSid&&["flow","wait"].includes(view))routeLive();else if(view==="home"&&!document.querySelector(".sheet"))home()}
+function routeLive(){
+ const n=live.now;if(!n||!ME||!n.sid)return home();
+ S.mode="live";S.liveSid=n.sid;S.players=[...COUPLE];
+ const me=live.p[ME],other=COUPLE.find(k=>k!==ME),op=live.p[other];
+ const mineOk=me&&me.sid===n.sid,othOk=op&&op.sid===n.sid;
+ if(n.status==="done"&&n.pick){const f=BYID.get(n.pick);if(f&&S.shownPick!==n.pick){S.shownPick=n.pick;ticket(f)}return}
+ if(!mineOk||!me.quizDone){if(view==="flow"&&S.inQuiz===n.sid)return;S.inQuiz=n.sid;S.setup=n.setup;S.ans={};S.bans={};S.qi=0;return quiz()}
+ if(!othOk||!op.quizDone)return waitScr(other,"vyplňuje kvíz");
+ if(n.status==="quiz"){
+  if(n.host===ME&&!S.building){S.building=1;const cand=candidates({players:COUPLE,ans:{filip:live.p.filip.ans,verca:live.p.verca.ans},bans:{filip:live.p.filip.bans||[],verca:live.p.verca.bans||[]},setup:n.setup,skip:n.skip||[]});
+   writeLive("live/now",{status:"swipe",cand,round:1,ts:Date.now()},true)}
+  return waitScr(null,"Hledám filmy pro oba…")}
+ const round=n.round||1;
+ if(!me.swipeDone||(me.round||1)!==round){
+  if(S.swRound===round&&view==="flow"&&S.cand&&S.cand.join()===(n.cand||[]).join())return;
+  S.swRound=round;S.cand=n.cand||[];S.sw={[ME]:{}};S.ci=0;S.hist=[];S.setup=n.setup;S.ans={[ME]:me.ans};
+  if(!S.cand.length)return empty();
+  writeLive("live/p_"+ME,{round,swipeDone:false},true);live.p[ME]={...live.p[ME],round,swipeDone:false};
+  return swipe()}
+ if(!op.swipeDone||(op.round||1)!==round)return waitScr(other,"ještě swipuje");
+ S.cand=n.cand;S.sw={filip:live.p.filip.sw||{},verca:live.p.verca.sw||{}};S.ans={filip:live.p.filip.ans,verca:live.p.verca.ans};
+ if(view==="flow"&&S.resRound===round)return;S.resRound=round;results()}
+function waitScr(other,txt){
+ const row=k=>{const p=live.p[k],n=live.now,ok=p&&p.sid===n.sid;const st=!ok?"ještě nezačal"+(k==="verca"?"a":""):p.swipeDone&&(p.round||1)===(n.round||1)?"hotovo":p.quizDone?(n.status==="swipe"?"swipuje":"kvíz hotovej"):"vyplňuje";
+  return`<div>${av(k)}${nm(k)}<span class="st ${st==="hotovo"||st==="kvíz hotovej"?"ok":""}">${st}</span></div>`};
+ render(`<h2>${other?"Čekáme na "+AKU[other]:txt}</h2><p class="sub">${other?esc(nm(other))+" "+txt+". Jakmile bude hotov"+(other==="verca"?"á":"ý")+", samo se to posune.":"Chvilku…"}</p>
+ <div class="wait">${COUPLE.map(row).join("")}</div><button class="btn alt" id="h">Zrušit výběr</button>`,"wait");
+ $("#h").onclick=async()=>{await writeLive("live/now",{sid:null,status:"off",ts:0},true);S={};home()}}
+
+// ================= library =================
+let LIBF={q:"",f:"new",g:null,n:40};
+function lib(keep){
+ if(!keep)LIBF.n=40;
+ const qv=fold(LIBF.q.trim());let L=DB;
+ if(qv.length>=2)L=L.filter(f=>fold(f.t).includes(qv)||fold(f.ot).includes(qv));
+ else if(LIBF.f==="seen")L=L.filter(f=>D.seen[f.id]&&(D.seen[f.id].f||D.seen[f.id].v||D.seen[f.id].t));
+ else if(LIBF.f==="want")L=L.filter(f=>wants(f.id,"filip")||wants(f.id,"verca"));
+ else if(LIBF.f==="kino")L=L.filter(inCinema);
+ else L=L.filter(f=>!D.seen[f.id]||!(D.seen[f.id].f||D.seen[f.id].v||D.seen[f.id].t));
+ if(LIBF.g!=null)L=L.filter(f=>f.g&(1<<LIBF.g));
+ const total=L.length;L=L.slice(0,LIBF.n);
+ const html=`<h2>Knihovna</h2><p class="sub">${DB.length.toLocaleString("cs")} filmů. Ťukni na film a označ, kdo ho viděl, nebo že ho chcete vidět.</p>
+ <input type="search" id="q" placeholder="Hledat česky i anglicky" value="${esc(LIBF.q)}">
+ <div class="seg" id="seg">${[["new","Neoznačený"],["seen","Viděný"],["want","Chceme"],["kino","V kině"]].map(x=>`<button data-f="${x[0]}" class="${LIBF.f===x[0]&&qv.length<2?"on":""}">${x[1]}</button>`).join("")}</div>
+ <div class="hs" id="gf"><button class="chip ${LIBF.g==null?"on":""}" data-g="">Všechny žánry</button>${GCZ.map((g,i)=>`<button class="chip ${LIBF.g===i?"on":""}" data-g="${i}">${g}</button>`).join("")}</div>
+ <div id="list" style="margin-top:6px">${L.map(f=>`<button class="row" data-id="${f.id}">${ps(f)}<div class="tx"><b>${esc(f.t)}</b><span>${f.y||""} · ★ ${f.v.toFixed(1)}${f.r?" · "+mins(f.r):""}</span>${marks(f)}</div></button>`).join("")||`<div class="empty">Nic tu není.</div>`}</div>
+ ${qv.length>=3?`<button class="btn alt" id="web">Nenašel jsi to? Hledat v celý databázi TMDB</button><div id="webres"></div>`:""}
+ ${total>LIBF.n?`<button class="btn alt" id="more">Načíst další (${(total-LIBF.n).toLocaleString("cs")})</button>`:""}`;
+ if(keep&&$("#list")){const y=scrollY;setTab("lib");app.innerHTML=`<div>${html}</div>`;bindPs();scrollTo(0,y)}else render(html,"lib");
+ let tmr;$("#q").oninput=e=>{clearTimeout(tmr);tmr=setTimeout(()=>{LIBF.q=e.target.value;LIBF.n=40;lib(true);const i=$("#q");i.focus();i.setSelectionRange(i.value.length,i.value.length)},200)};
+ on("#seg button","click",e=>{LIBF.f=e.currentTarget.dataset.f;LIBF.q="";lib()});
+ on("#gf .chip","click",e=>{const g=e.currentTarget.dataset.g;LIBF.g=g===""?null:+g;lib(true)});
+ if($("#more"))$("#more").onclick=()=>{LIBF.n+=60;lib(true)};
+ if($("#web"))$("#web").onclick=async()=>{$("#webres").innerHTML='<p class="small">Hledám…</p>';try{const d=await tmdb("/search/movie",{query:LIBF.q,include_adult:"false"});
+  const L=(d.results||[]).filter(x=>x.release_date).slice(0,15).map(x=>{const f=BYID.get(x.id)||fromApi(x);if(!BYID.has(f.id))EXTRA.set(f.id,f);return f});
+  $("#webres").innerHTML=L.map(f=>`<button class="row" data-id="${f.id}">${ps(f)}<div class="tx"><b>${esc(f.t)}</b><span>${f.y||""} · ★ ${f.v.toFixed(1)}</span>${marks(f)}</div></button>`).join("")||'<div class="empty">Nic.</div>';
+  $("#webres").querySelectorAll(".row").forEach(r=>r.onclick=()=>sheet(+r.dataset.id))}catch(e){$("#webres").innerHTML='<p class="small">Nepovedlo se, zkus to znova.</p>'}};
+ on(".row","click",e=>sheet(+e.currentTarget.dataset.id))}
+
+// ================= ours =================
+let OURF="t";
+function ours(){
+ const flt=OURF==="t"?(x=>x.t):OURF==="f"?(x=>x.f||x.t):(x=>x.v||x.t);
+ const L=Object.entries(D.seen).filter(([,x])=>flt(x)).sort((a,b)=>(b[1].d||"").localeCompare(a[1].d||"")||((b[1]["r"+(OURF==="t"?"f":OURF)]||0)-(a[1]["r"+(OURF==="t"?"f":OURF)]||0)));
+ const T=Object.values(D.seen).filter(x=>x.t),both=T.filter(x=>x.rf&&x.rv),agree=both.filter(x=>Math.abs(x.rf-x.rv)<=1).length;
+ const avg=k=>{const r=Object.values(D.seen).map(x=>x["r"+sk(k)]).filter(Boolean);return r.length?(r.reduce((a,b)=>a+b)/r.length).toFixed(1):"–"};
+ const top=(o,n=3)=>Object.entries(o||{}).filter(([,v])=>v>.25).sort((a,b)=>b[1]-a[1]).slice(0,n);
+ const who=OURF==="t"?COUPLE:[OURF==="f"?"filip":"verca"];
+ render(`<h2>Naše filmy</h2>
+ <div class="stats"><div class="stat"><b>${T.length}</b><span>spolu</span></div><div class="stat"><b>${both.length?Math.round(agree/both.length*100)+" %":"–"}</b><span>shoda vkusu</span></div><div class="stat"><b>${T.filter(x=>!x.rf||!x.rv).length}</b><span>k hodnocení</span></div></div>
+ <div class="ticket" style="margin-top:12px">${COUPLE.map(k=>{const P=D.prof[k]||{},fv=top(P.aff),fa=top(P.act,2),fd=top(P.dir,2);return`<div style="display:flex;gap:10px;align-items:flex-start;margin:8px 0">${av(k)}<div style="flex:1"><b>${nm(k)}</b> <span class="small">průměr ★ ${avg(k)}</span><div class="tags" style="margin-top:4px">${fv.map(([g])=>`<span class="tag t">${GCZ[g]}</span>`).join("")}${fd.map(([n])=>`<span class="tag g">🎬 ${esc(n)}</span>`).join("")}${fa.map(([n])=>`<span class="tag g">${esc(n)}</span>`).join("")}${fv.length||fa.length||fd.length?"":'<span class="small">Až budete hodnotit, ukážu oblíbený žánry, herce a režiséry</span>'}</div></div></div>`}).join("")}</div>
+ <div class="seg" id="of"><button data-f="t" class="${OURF==="t"?"on":""}">Spolu</button><button data-f="f" class="${OURF==="f"?"on":""}">Filip</button><button data-f="v" class="${OURF==="v"?"on":""}">Verča</button></div>
+ ${L.length?"":`<div class="empty">${OURF==="t"?"Zatím nic. Až vyberete film, objeví se tady.<br>Nebo si v Knihovně označte, co jste už spolu viděli.":"Zatím nic. V Knihovně si odklikej filmy, co jsi viděl"+(OURF==="v"?"a":"")+", a ohodnoť je."}</div>`}
+ ${L.slice(0,200).map(([id,x])=>{const f=BYID.get(+id)||EXTRA.get(+id);
+  return`<div class="ticket">${f?`<button class="row" data-id="${id}" style="border:0;padding:0">${ps(f)}<div class="tx"><b>${esc(f.t)}</b><span>${x.d?new Date(x.d).toLocaleDateString("cs")+" · ":""}${f.y}</span></div>›</button>`:`<b>${esc(x.tt)}</b>`}
+  ${who.map(k=>`<div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px"><span style="font-weight:700;display:flex;gap:8px;align-items:center">${av(k)}${nm(k)}</span><span class="stars" data-id="${id}" data-k="${k}">${[1,2,3,4,5].map(s=>`<button data-s="${s}" class="${(x["r"+sk(k)]||0)>=s?"on":""}" aria-label="${s} z 5">★</button>`).join("")}</span></div>`).join("")}</div>`}).join("")}`,"ours");
+ on("#of button","click",e=>{OURF=e.currentTarget.dataset.f;ours()});
+ on(".row[data-id]","click",e=>sheet(+e.currentTarget.dataset.id));
+ on(".stars button","click",e=>{const b=e.currentTarget,sp=b.parentElement,id=+sp.dataset.id,k=sp.dataset.k,s=+b.dataset.s,key="r"+sk(k),old=(D.seen[id]||{})[key]||3,f=BYID.get(id)||EXTRA.get(id);
+  if(f)learn(k,f,(s-old)*.25,1);saveProf(k);saveSeen(id,{[key]:s});buzz(10);sp.querySelectorAll("button").forEach(x=>x.classList.toggle("on",+x.dataset.s<=s))})}
+
+// ================= settings =================
+function shareUrl(){return location.origin+location.pathname+"#p="+PAIR}
+async function invite(){const url=shareUrl(),txt="Naše appka na výběr filmů 🎬 Otevři a dej Přidat na plochu:";
+ try{if(navigator.share){await navigator.share({title:"Filip a Verča filmy",text:txt,url});return}}catch(e){if(e.name==="AbortError")return}
+ try{await navigator.clipboard.writeText(url);toast("Odkaz zkopírovanej, pošli ho Verče")}catch(e){prompt("Zkopíruj odkaz:",url)}}
+function settings(){
+ const n=Object.values(D.seen).filter(x=>x.f||x.v||x.t).length;
+ render(`<h2>Profil</h2>
+ <h3>Tenhle mobil patří</h3><div class="seg">${COUPLE.map(k=>`<button data-k="${k}" class="${ME===k?"on":""}">${nm(k)}</button>`).join("")}</div>
+ <h3>Pozvat ${ME==="verca"?"Filipa":"Verču"}</h3>
+ <div class="note">Pošli ${ME==="verca"?"mu":"jí"} odkaz. Otevře ho v mobilu, vybere svoje jméno a dá v prohlížeči <b>Přidat na plochu</b> (iPhone: Sdílet → Přidat na plochu, Android: ⋮ → Přidat na plochu). Odkaz obsahuje tajnej kód vašeho páru, nikomu jinýmu ho neposílej.</div>
+ <button class="btn teal" id="inv">Poslat odkaz</button>
+ <h3>Stav</h3><p class="small">${db?"Sdílený data zapnutý ✓":"Data jen v tomhle mobilu"} · ${n} označených filmů · ${DB.length.toLocaleString("cs")} filmů v databázi${window.BUILT?", aktualizováno "+new Date(window.BUILT).toLocaleString("cs",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"}):""}. Filmy se aktualizujou samy každej den.</p>
+ <p class="small">Data o filmech a plakáty: TMDB. Tahle appka používá TMDB API, ale TMDB ji neschválilo ani nepodporuje.</p>
+ <button class="btn alt" id="bk">Hotovo</button>`,"set");
+ on(".seg button","click",e=>{ME=e.currentTarget.dataset.k;LS.set("me",ME);meBtn();settings()});
+ $("#inv").onclick=invite;$("#bk").onclick=home}
+
+// ================= wiring =================
+$("#logo").onclick=()=>{S={};home()};$("#meBtn").onclick=()=>{if(PAIR)settings()};
+document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{closeSheet();const t=b.dataset.t;if(t==="home"){S={};home()}else if(t==="lib")lib();else ours()});
+meBtn();
+let dataReady=null;
+async function loadFilms(){
+ const d=await(await fetch("films.json",{cache:"no-cache"})).json();
+ window.BUILT=d.built;PROV=d.prov||[];PROV.forEach(p=>PNAME[p[0]]=p[1]);
+ DB=d.rows.map(r=>({id:r[0],t:r[1],ot:r[2],y:r[3],d:r[4],r:r[5],v:r[6],n:r[7],g:r[8],c:r[9]?r[9].split("|"):[],dr:r[10]?r[10].split("|"):[],pv:r[11]?String(r[11]).split(",").map(Number):[],rb:r[12],o:r[13],k:r[14],p:r[15]||""}));
+ const td=today();DB=DB.filter(f=>!f.d||f.d<=td||f.k);DB.forEach(f=>f.vb=(f.n*f.v+600*6.4)/(f.n+600));
+ BYID=new Map();DB.forEach(f=>BYID.set(f.id,f));
+ const cnt=new Map();DB.slice(0,6000).forEach(f=>[...f.c.slice(0,4),...f.dr].forEach(n=>n&&cnt.set(n,(cnt.get(n)||0)+1)));PEOPLE=[...cnt].sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
+ migrate()}
+async function boot2(){
+ initDb();
+ try{await dataReady}catch(e){render(`<h2>Filmy se nenačetly</h2><p class="sub">Zkontroluj internet a otevři appku znova.</p>`,"err");return}
+ ME?home():whoAmI()}
+(async()=>{
+ dataReady=loadFilms();
+ if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+ PAIR=readPair();
+ if(!PAIR)return pairScreen();
+ if(!location.hash.includes(PAIR))history.replaceState(null,"","#p="+PAIR);
+ boot2()})();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,73 @@
+name: Aktualizace filmů a nasazení
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 3 * * *"   # každý den kolem 4:17 našeho času
+  workflow_dispatch: {}
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Datum
+        id: d
+        run: echo "day=$(date -u +%Y%m%d)" >> "$GITHUB_OUTPUT"
+      - name: Poslední stažená data
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: films.json
+          key: films-${{ steps.d.outputs.day }}
+          restore-keys: films-
+      - uses: actions/setup-python@v5
+        if: github.event_name != 'push' && steps.cache.outputs.cache-hit != 'true'
+        with:
+          python-version: "3.12"
+      - name: Stáhnout filmy z TMDB
+        id: fetch
+        if: github.event_name != 'push' && steps.cache.outputs.cache-hit != 'true'
+        env:
+          TMDB_KEY: ${{ secrets.TMDB_KEY }}
+        run: python scripts/update.py
+      - name: Uložit data na další běh
+        if: steps.fetch.outcome == 'success'
+        uses: actions/cache/save@v4
+        with:
+          path: films.json
+          key: films-${{ steps.d.outputs.day }}
+      - name: Připravit web
+        run: |
+          mkdir -p _site
+          cp index.html manifest.webmanifest sw.js films.json _site/
+          cp -r icons _site/
+          python3 - <<'PY'
+          import os
+          p = "_site/index.html"
+          s = open(p, encoding="utf-8").read()
+          s = s.replace("__TMDB_KEY__", os.environ["TMDB_KEY"]).replace("__FIREBASE_CONFIG__", os.environ["FIREBASE_CONFIG"])
+          open(p, "w", encoding="utf-8").write(s)
+          PY
+        env:
+          TMDB_KEY: ${{ secrets.TMDB_KEY }}
+          FIREBASE_CONFIG: ${{ secrets.FIREBASE_CONFIG }}
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
