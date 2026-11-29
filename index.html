@@ -274,11 +274,24 @@ const POOL=[
 const QMOOD=[{k:"mood",t:"Na co máš dneska náladu?",s:"Klidně dvě věci.",mood:1,max:2,list:MOODS},{k:"mood",t:"Dneska je to spíš…",s:"Vyber, co ti sedí. Klidně dvě.",mood:1,max:2,list:MOODS2}];
 const QBAN={k:"bans",t:"Tvoje bany",s:"Až 3. Herec, režisér nebo žánr. Film s banem vypadne úplně. Klidně přeskoč.",ban:1};
 const QUIPS=["Žádná špatná odpověď.","Rychle, popcorn stydne.","Upřímně, nikdo se nekouká.","Tohle hodně pomůže.","Skoro hotovo!"];
-function makeQuiz(len){len=len||6;const np=len<=3?2:len>=12?10:len>=9?7:4;
- const last=LS.get("lastQs",[]);const sh=[...POOL].sort(()=>Math.random()-.5);
- const fresh=sh.filter(q=>!last.includes(q.k)),pick=[...fresh,...sh.filter(q=>last.includes(q.k))].slice(0,np);
- LS.set("lastQs",pick.map(q=>q.k));
- return[QMOOD[Math.random()<.5?0:1],...pick,...(len<=3?[]:[QBAN])]}
+// Otázky jsou rozdělený do témat. Z každýho tématu padne max. jedna, ať se kvíz neptá dvakrát na totéž.
+const QGRP={occ:"eve",snack:"eve",energy:"en",pace:"en",len:"en",tone:"vibe",end:"vibe",weight:"heavy",brain:"heavy",critic:"heavy",era:"era",fame:"fame",origin:"origin",place:"place",hate:"hate"};
+const QORDER=["eve","en","vibe","heavy","place","era","origin","fame","hate"];
+// když už to jasně řekla nálada, otázka se přeskočí
+const QSKIP={place:m=>m.some(x=>["vesm","fantaz","real","pribeh","anim"].includes(x)),tone:m=>m.some(x=>["strach","dum","smich","smich2","emoce","romant"].includes(x)),
+ weight:m=>m.some(x=>["vypnout","gauc","smich2"].includes(x)),brain:m=>m.some(x=>["vypnout","gauc","mysl","detek"].includes(x)),snack:m=>m.some(x=>["strach","dum"].includes(x)),
+ end:m=>m.some(x=>["smich","smich2"].includes(x))};
+function makeQuiz(len,setup){len=len||6;const ban=len>3,np=len<=3?2:len>=12?8:len>=9?7:4;setup=setup||{};
+ const last=LS.get("lastQs",[]);
+ const ok=POOL.filter(q=>!(ban&&q.k==="hate")&&!(q.k==="len"&&setup.time&&setup.time!=="any")&&!(q.k==="occ"&&setup.where==="kino"));
+ const sh=[...ok].sort(()=>Math.random()-.5),ord=[...sh.filter(q=>!last.includes(q.k)),...sh.filter(q=>last.includes(q.k))];
+ const used=new Set(),pick=[];for(const q of ord){const g=QGRP[q.k]||q.k;if(used.has(g))continue;used.add(g);pick.push(q);if(pick.length>=np+2)break}
+ // vezmi np otázek (2 navíc jsou náhradníci, kdyby je nálada přeskočila), seřaď je logicky
+ pick.sort((x,y)=>QORDER.indexOf(QGRP[x.k])-QORDER.indexOf(QGRP[y.k]));
+ LS.set("lastQs",pick.slice(0,np).map(q=>q.k));
+ return{list:[QMOOD[Math.random()<.5?0:1],...pick,...(ban?[QBAN]:[])],np}}
+function trimQuiz(Q,mood){const pool=Q.list.slice(1).filter(q=>!q.ban);const keep=pool.filter(q=>!(QSKIP[q.k]&&QSKIP[q.k](mood||[]))).slice(0,Q.np);
+ return[Q.list[0],...keep,...Q.list.filter(q=>q.ban)]}
 const TIMES=[["100","Do 1 h 40"],["125","Do 2 h"],["155","Do 2,5 h"],["any","Je to jedno"]];
 const SEENM=[["fresh","Nic, co někdo z nás viděl","oba to uvidíme poprvé"],["one","Nevadí, když to jeden zná","jen ne to, co jsme viděli spolu"],["re","Něco, co známe a máme rádi","na jistotu, znova"]];
 const IC={x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
@@ -593,7 +606,7 @@ function drawSetup(){
  <h3>${S.solo?"Kde koukáš":"Kde koukáte"}</h3><div class="seg" id="wh"><button data-v="home" class="${s.where==="home"?"on":""}">Doma</button><button data-v="kino" class="${s.where==="kino"?"on":""}">V kině</button></div>
  ${s.where==="home"?`<h3>Co máte za streaming</h3><div class="chips" id="pf">${top.map(p=>`<button class="chip tl ${s.plat.includes(p[0])?"on":""}" data-v="${p[0]}">${esc(p[1])}</button>`).join("")}<button class="chip tl ${s.rent?"on":""}" id="rent">I filmy mimo streaming</button></div><p class="small">${s.rent||!s.plat.length?"Nabídnu cokoliv, ať to běží kdekoliv.":"Jen filmy, co na tom běží."} Pamatuju si to.</p>
  <h3>Kolik máte času</h3><div class="chips" id="tm">${TIMES.map(t=>`<button class="chip ${s.time===t[0]?"on":""}" data-v="${t[0]}">${t[1]}</button>`).join("")}</div>`:`<p class="small">Jen filmy, co se teď hrajou v českých kinech.</p>`}
- <h3>Délka kvízu</h3><div class="seg" id="ql">${[[3,"Rychlej · 3"],[6,"Normál · 6"],[9,"Dlouhej · 9"],[12,"Maraton · 12"]].map(x=>`<button data-v="${x[0]}" class="${(s.len||6)===x[0]?"on":""}">${x[1]}</button>`).join("")}</div>
+ <h3>Délka kvízu</h3><div class="seg" id="ql">${[[3,"Rychlej · 3"],[6,"Normál · 6"],[9,"Dlouhej · 9"],[12,"Maraton · 10"]].map(x=>`<button data-v="${x[0]}" class="${(s.len||6)===x[0]?"on":""}">${x[1]}</button>`).join("")}</div>
  <h3>${S.solo?"Co už jsi viděl"+(ME==="verca"?"a":""):"Co už jste viděli"}</h3><div class="opts" id="sm">${(S.solo?[["fresh","Nic, co jsem viděl"+(ME==="verca"?"a":""),"jen nový filmy"],["re","Něco, co znám a mám rád"+(ME==="verca"?"a":""),"na jistotu, znova"]]:SEENM).map(m=>`<button class="opt ${s.seen===m[0]?"on":""}" data-v="${m[0]}"><span>${m[1]}<small>${m[2]}</small></span></button>`).join("")}</div>
  <p class="small" style="margin-top:14px">Vyhovuje tomu <b id="cnt">${pool({...S,players:S.mode==="one"?S.players:COUPLE}).length.toLocaleString("cs")}</b> filmů.</p>
  <button class="btn" id="go">${S.solo?"Začít":S.mode==="live"?"Spustit pro oba":"Začít kvíz"}</button><button class="btn alt" id="bk">Zpět</button>`,"setup");
@@ -615,7 +628,7 @@ function drawSetup(){
  $("#go").onclick=async()=>{
   if(S.mode==="live"){if(!ME)return whoAmI();const ln=liveActive();if(ln&&ln.status!=="done"&&ln.host!==ME){toast("Připojuju tě k běžícímu výběru");S.liveSid=ln.sid;return routeLive()}
    S.players=[...COUPLE];const sid="s"+Date.now();S.liveSid=sid;S.inQuiz=sid;
-   await writeLive("live/now",{sid,host:ME,status:"quiz",setup:S.setup,ts:Date.now(),cand:[],pick:null,skip:[],round:1});S.qi=0;S.ans={};S.bans={};S.qs={};quiz()}
+   await writeLive("live/now",{sid,host:ME,status:"quiz",setup:S.setup,ts:Date.now(),cand:[],pick:null,skip:[],round:1});S.qi=0;S.ans={};S.bans={};S.qs={};S.qraw={};quiz()}
   else{S.pi=0;S.qi=0;handoff(quiz)}}}
 
 // ================= quiz =================
@@ -627,7 +640,7 @@ function handoff(next){
  <p class="small">Ostatní nekoukat, odpovědi jsou tajný.</p><button class="btn teal" id="go">Jsem ${esc(nm(k))}, jedeme</button></div>`,"flow");
  $("#go").onclick=next}
 function quiz(){
- const k=curKey();S.qs=S.qs||{};const QS=S.qs[k]=S.qs[k]||makeQuiz(S.setup&&S.setup.len);const q=QS[S.qi];S.ans[k]=S.ans[k]||{};S.bans[k]=S.bans[k]||[];const a=S.ans[k];
+ const k=curKey();S.qs=S.qs||{};S.qraw=S.qraw||{};if(!S.qraw[k])S.qraw[k]=makeQuiz(S.setup&&S.setup.len,S.setup);if(!S.qs[k]||(S.qi===1&&S.qsMood&&S.qsMood[k]!==JSON.stringify((S.ans[k]||{}).mood||[]))){S.qsMood=S.qsMood||{};S.qsMood[k]=JSON.stringify((S.ans[k]||{}).mood||[]);S.qs[k]=trimQuiz(S.qraw[k],(S.ans[k]||{}).mood)}const QS=S.qs[k];const q=QS[S.qi];S.ans[k]=S.ans[k]||{};S.bans[k]=S.bans[k]||[];const a=S.ans[k];
  const head=`<div style="display:flex;justify-content:space-between;align-items:center"><span class="who">${av(k)}${esc(nm(k))}</span><span class="small">${S.qi+1} / ${QS.length}</span></div><div class="prog">${QS.map((_,i)=>`<i class="${i<=S.qi?"on":""}"></i>`).join("")}</div><h2>${q.t}</h2><p class="sub">${q.s||QUIPS[(S.qi+k.length)%QUIPS.length]}</p>`;
  const last=S.mode==="live"||S.pi===S.players.length-1,back=`<button class="btn alt" id="bk">Zpět</button>`;
  if(q.ban){
@@ -807,7 +820,7 @@ function routeLive(){
  const me=live.p[ME],other=COUPLE.find(k=>k!==ME),op=live.p[other];
  const mineOk=me&&me.sid===n.sid,othOk=op&&op.sid===n.sid;
  if(n.status==="done"&&n.pick){const f=BYID.get(n.pick);if(f&&S.shownPick!==n.pick){S.shownPick=n.pick;ticket(f)}return}
- if(!mineOk||!me.quizDone){if(view==="flow"&&S.inQuiz===n.sid)return;S.inQuiz=n.sid;S.setup=n.setup;S.ans={};S.bans={};S.qs={};S.qi=0;return quiz()}
+ if(!mineOk||!me.quizDone){if(view==="flow"&&S.inQuiz===n.sid)return;S.inQuiz=n.sid;S.setup=n.setup;S.ans={};S.bans={};S.qs={};S.qraw={};S.qi=0;return quiz()}
  if(!othOk||!op.quizDone)return waitScr(other,"vyplňuje kvíz");
  if(n.status==="quiz"){
   if(n.host===ME&&!S.building){S.building=1;const cand=candidates({players:COUPLE,ans:{filip:live.p.filip.ans,verca:live.p.verca.ans},bans:{filip:live.p.filip.bans||[],verca:live.p.verca.bans||[]},setup:n.setup,skip:n.skip||[]});
