@@ -160,7 +160,7 @@ input[type=search],input[type=text]{width:100%;font:16px Archivo,sans-serif;padd
 .seg{display:flex;background:var(--bg2);border-radius:14px;padding:4px;gap:4px;margin:10px 0}
 .seg button{flex:1;border:0;background:none;border-radius:10px;min-height:42px;font-weight:700;font-size:14px;color:var(--soft)}
 .seg button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
-.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:700;font-size:14px;z-index:60;animation:in .2s;white-space:nowrap}
+.toast{position:fixed;left:50%;top:calc(66px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:700;font-size:14px;z-index:60;animation:in .2s;white-space:nowrap}
 .pick{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}
 .pick button{background:var(--panel);border:1.5px solid var(--line);border-radius:22px;padding:26px 10px;font:400 30px Anton,sans-serif;box-shadow:var(--sh)}
 .pick .av{width:64px;height:64px;margin:0 auto 10px;font:400 28px Anton,sans-serif}
@@ -197,13 +197,44 @@ const NAMES={filip:"Filip",verca:"Verča"},COUPLE=["filip","verca"],INI={filip:"
 const GCZ=["Akční","Dobrodružný","Animovaný","Komedie","Krimi","Dokument","Drama","Rodinný","Fantasy","Historický","Horor","Hudební","Mysteriózní","Romantický","Sci-fi","Thriller","Válečný","Western"];
 const GCOL=[["#c4183a","#4b0716"],["#e07a1f","#5a2408"],["#f2a71b","#9b3d12"],["#f0a020","#c4183a"],["#3a3a48","#0d0d14"],["#2f7d6d","#0d2f2a"],["#6a3d9a","#22103a"],["#3fa9f5","#1b4e9b"],["#7b4fd6","#1d0f4a"],["#8a6a3b","#2e2312"],["#4b0a10","#050203"],["#d6338a","#4a0b2e"],["#23395b","#070d1a"],["#e8506e","#7a1030"],["#1f6feb","#071a3d"],["#5a1222","#0b0306"],["#556b2f","#1a2109"],["#a0522d","#3a1a0a"]];
 const MOODS=[["smich","Zasmát se",{3:2,2:1,7:.8},["#f2a71b","#c4183a"]],["napeti","Napětí",{15:2,4:1.5,12:1.5,0:1},["#3a3a48","#0d0d14"]],["strach","Bát se",{10:2.5,15:1,12:.8},["#4b0a10","#050203"]],["mysl","Přemýšlet",{6:1.5,14:1.5,12:1.2,9:1},["#23395b","#0b1630"]],["dojmout","Dojmout se",{6:2,13:1,16:.8},["#6a3d9a","#22103a"]],["romant","Romantika",{13:2.2,3:1},["#e8506e","#7a1030"]],["vypnout","Vypnout hlavu",{0:2,1:1.5,8:1,14:.8,3:.6},["#e07a1f","#5a2408"]],["fantaz","Jiný světy",{8:2,14:1.6,1:1.5,2:1},["#1f6feb","#1d0f4a"]],["real","Skutečný příběhy",{5:2,9:1.8,16:1.4},["#2f7d6d","#0d2f2a"]],["anim","Animák",{2:2.5,7:1.2},["#3fa9f5","#1b4e9b"]]];
-const Q=[
- {k:"mood",t:"Na co máš dneska náladu?",s:"Klidně dvě věci.",mood:1,max:2},
- {k:"hate",t:"Co ti dneska nejde?",s:"Ťukni, co nechceš. Spadne to dolů. Natvrdo vyřazuješ až bany.",chips:GCZ.map((g,i)=>[i,g]),multi:1,neg:1},
- {k:"era",t:"Starší, nebo novější?",opts:[["old","Klasika","do roku 1990"],["mid","90. a 2000. léta",""],["new","Novější","od roku 2010"],["fresh","Úplná novinka","poslední 2 roky"],["any","Je mi to jedno",""]]},
- {k:"weight",t:"Jak moc to může bejt náročný?",opts:[["light","Oddechovka","nic těžkýho"],["any","Cokoliv",""],["heavy","Klidně těžká věc","drama, co tě rozsekne"]]},
- {k:"fame",t:"Jistota, nebo objev?",opts:[["hit","Jistota","známý, oblíbený filmy"],["any","Je mi to jedno",""],["hidden","Objev","méně známý kousky"]]},
- {k:"bans",t:"Tvoje bany",s:"Až 3. Herec, režisér nebo žánr. Film s banem vypadne úplně.",ban:1}];
+// nálada ve 2 verzích: klasické nálady, nebo hravé "scénáře"
+const MOODS2=[["gauc","Líná neděle na gauči",{3:1.6,7:1.4,2:1.2,13:1},["#f2a71b","#9b3d12"]],["drah","Horská dráha",{0:2,1:1.6,15:1.2,14:.8},["#e07a1f","#5a2408"]],["detek","Detektivka s Holmesem",{12:2,4:1.8,15:1.2},["#23395b","#070d1a"]],["vesm","Vesmír a jiný světy",{14:2,8:1.8,1:1.2},["#1f6feb","#1d0f4a"]],["emoce","Velký emoce",{6:2,13:1.6},["#6a3d9a","#22103a"]],["dum","Strašidelnej dům",{10:2.5,15:1.2},["#4b0a10","#050203"]],["pribeh","Skutečnej příběh",{9:2,5:1.6,16:1.2,6:.8},["#2f7d6d","#0d2f2a"]],["smich2","Smích do slz",{3:2.4},["#f0a020","#c4183a"]]];
+const MOODALL=[...MOODS,...MOODS2];
+const has=(f,L)=>gl(f.g).some(g=>L.includes(g));
+// balík otázek – pokaždý se vylosujou jiný
+const POOL=[
+ {k:"era",t:"Starší, nebo novější?",opts:[["old","Klasika","do roku 1990"],["mid","90. a 2000. léta",""],["new","Novější","od roku 2010"],["fresh","Úplná novinka","poslední 2 roky"],["any","Je mi to jedno",""]],
+  fx:(f,v)=>{const y=f.y;return v==="old"?(y<1990?1.2:-1):v==="mid"?((y>=1990&&y<2010)?1.2:-.6):v==="new"?(y>=2010?1.2:-1):v==="fresh"?(days(f.d)<800?2:-1.2):0}},
+ {k:"weight",t:"Jak moc to může bejt náročný?",opts:[["light","Oddechovka","nic těžkýho"],["any","Cokoliv",""],["heavy","Klidně těžká věc","drama, co tě rozsekne"]],
+  fx:(f,v)=>v==="light"?((f.r>140?-1.5:0)+(has(f,[5,9,16])?-1.2:0)+(has(f,[3,2,7])?.6:0)):v==="heavy"?(f.vb>=7.3?1:0)+(has(f,[6,16,9])?.5:0):0},
+ {k:"fame",t:"Jistota, nebo objev?",opts:[["hit","Jistota","známý, oblíbený filmy"],["any","Je mi to jedno",""],["hidden","Objev","méně známý kousky"]],
+  fx:(f,v)=>{const ln=Math.log10(f.n+1);return v==="hit"?(ln-3)*.9:v==="hidden"?-(ln-3.3)*.8:0}},
+ {k:"tone",t:"Jakou atmosféru?",opts:[["dark","Temnou a napínavou","ať to má grády"],["light","Světlou a pohodovou","ať se usmíváme"],["any","Je mi to jedno",""]],
+  fx:(f,v)=>v==="dark"?(has(f,[10,15,4,16,12])?1.2:-.6):v==="light"?(has(f,[3,7,2,13,11])?1.2:has(f,[10,16])?-1.2:-.2):0},
+ {k:"pace",t:"Jaký tempo?",opts:[["fast","Rychlý","ať se to hejbe"],["slow","Pomalejší","atmosféra a příběh"],["any","Je mi to jedno",""]],
+  fx:(f,v)=>v==="fast"?(has(f,[0,1,15])?1.1:0)+(f.r>150?-.8:0):v==="slow"?(has(f,[6,12,9])?1:0)+(has(f,[0])?-.5:0):0},
+ {k:"end",t:"Jakej konec chceš?",opts:[["happy","Ať to dobře dopadne","s úsměvem do postele"],["twist","Pořádnej zvrat","ať mi spadne čelist"],["cry","Klidně ať brečím","emoce naplno"],["any","Je mi to jedno",""]],
+  fx:(f,v)=>v==="happy"?(has(f,[3,7,2,13])?1.2:0)+(has(f,[10,16])?-1.2:0):v==="twist"?(has(f,[12,15,14])?1.3:0):v==="cry"?(has(f,[6,13,16])?1.2:0):0},
+ {k:"origin",t:"Odkud by měl bejt?",opts:[["us","Hollywood","americká klasika"],["eu","Evropa","Francie, Británie, Skandinávie…"],["cz","Český nebo slovenský",""],["asia","Asie","Korea, Japonsko…"],["any","Je mi to jedno",""]],
+  fx:(f,v)=>{if(v==="any"||!f.ol)return 0;const m={us:["en"],eu:["fr","de","it","es","sv","da","no","fi","nl","pl","en"],cz:["cs","sk"],asia:["ko","ja","zh","cn","th","hi"]}[v]||[];return m.includes(f.ol)?(v==="eu"&&f.ol==="en"?.3:1.6):-.4}},
+ {k:"critic",t:"Oscarovka, nebo hlavně zábava?",opts:[["critic","Kvalitka pro kritiky","ať je to fakt dobrý"],["fun","Hlavně zábava","nemusí to bejt umění"],["any","Je mi to jedno",""]],
+  fx:(f,v)=>v==="critic"?(f.vb-7)*1.6:v==="fun"?(has(f,[0,3,1,8])?.8:0)+(Math.log10(f.n+1)-3)*.4:0},
+ {k:"snack",t:"Co si k tomu dáš?",opts:[["pop","Popcorn 🍿","pořádnej trhák"],["wine","Víno 🍷","něco na zamyšlení"],["beer","Pivo a chipsy 🍺","akce nebo sranda"],["tea","Čaj a deku ☕","něco hřejivýho"],["none","Nic, budu se bát 😱","ať mě to vyleká"]],
+  fx:(f,v)=>v==="pop"?(Math.log10(f.n+1)-3.2)*.8+(has(f,[0,1,14,8])?.6:0):v==="wine"?(has(f,[6,13,12])?1:0)+(f.vb-7)*.6:v==="beer"?(has(f,[0,3,4])?1.1:0):v==="tea"?(has(f,[7,2,13,3])?1.1:0)+(has(f,[10,16])?-1.2:0):(has(f,[10,15])?1.6:-.5)},
+ {k:"len",t:"Kratší, nebo epos?",opts:[["short","Spíš kratší","do hodiny a tři čtvrtě"],["epic","Klidně epos","pořádně dlouhej"],["any","Je mi to jedno",""]],
+  fx:(f,v)=>!f.r?0:v==="short"?(f.r<=105?1.1:f.r>135?-1.2:0):v==="epic"?(f.r>=140?1.2:-.3):0},
+ {k:"brain",t:"Kolik chceš přemejšlet?",opts:[["off","Mozek na nulu","jen se dívat"],["on","Ať mi to dá zabrat","hádanky, vrstvy"],["any","Je mi to jedno",""]],
+  fx:(f,v)=>v==="off"?(has(f,[0,3,2,7])?.9:0)+(has(f,[12])?-.4:0):v==="on"?(has(f,[12,14,6])?.9:0)+(f.vb-7)*.5:0},
+ {k:"hate",t:"Co ti dneska nejde?",s:"Ťukni, co nechceš. Spadne to dolů. Natvrdo vyřazuješ až bany.",chips:GCZ.map((g,i)=>[i,g]),multi:1,neg:1,
+  fx:(f,v)=>gl(f.g).reduce((t,g)=>t+((v||[]).includes(g)?-2.6:0),0)}];
+const QMOOD=[{k:"mood",t:"Na co máš dneska náladu?",s:"Klidně dvě věci.",mood:1,max:2,list:MOODS},{k:"mood",t:"Dneska je to spíš…",s:"Vyber, co ti sedí. Klidně dvě.",mood:1,max:2,list:MOODS2}];
+const QBAN={k:"bans",t:"Tvoje bany",s:"Až 3. Herec, režisér nebo žánr. Film s banem vypadne úplně. Klidně přeskoč.",ban:1};
+const QUIPS=["Žádná špatná odpověď.","Rychle, popcorn stydne.","Upřímně, nikdo se nekouká.","Tohle hodně pomůže.","Skoro hotovo!"];
+function makeQuiz(){
+ const last=LS.get("lastQs",[]);const sh=[...POOL].sort(()=>Math.random()-.5);
+ const fresh=sh.filter(q=>!last.includes(q.k)),pick=[...fresh,...sh.filter(q=>last.includes(q.k))].slice(0,4);
+ LS.set("lastQs",pick.map(q=>q.k));
+ return[QMOOD[Math.random()<.5?0:1],...pick,QBAN]}
 const TIMES=[["100","Do 1 h 40"],["125","Do 2 h"],["155","Do 2,5 h"],["any","Je to jedno"]];
 const SEENM=[["fresh","Nic, co někdo z nás viděl","oba to uvidíme poprvé"],["one","Nevadí, když to jeden zná","jen ne to, co jsme viděli spolu"],["re","Něco, co známe a máme rádi","na jistotu, znova"]];
 const IC={x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
@@ -227,7 +258,7 @@ const av=k=>`<span class="av" style="background:${PCOL[k]||"#777"}">${INI[k]||es
 // ================= state =================
 const GTMDB=[28,12,16,35,80,99,18,10751,14,36,27,10402,9648,10749,878,53,10752,37],EXTRA=new Map();
 let DB=[],BYID=new Map(),PEOPLE=[],PROV=[],PNAME={},ME=LS.get("me",null);
-const D={seen:LS.get("seen",{}),prof:LS.get("prof",{})};
+const D={seen:LS.get("seen",{}),prof:LS.get("prof",{}),shown:LS.get("shown",{})};
 let PAIR=null,db=null,canWrite=true,live={now:null,p:{filip:null,verca:null}},view="boot",S={};
 const nm=k=>NAMES[k]||(S.guests||{})[k]||k;
 
@@ -252,6 +283,7 @@ async function initDb(){
   db={doc(path){const r=fs.doc("pairs/"+PAIR+"/"+path);return{get:async()=>wrap(await r.get()),set:d=>r.set(d),update:d=>r.set(d,{merge:true}),onSnapshot:(n,e)=>r.onSnapshot(x=>n(wrap(x)),e||(()=>{}))}}};
  }catch(e){console.warn(e);db=null;return}
  db.doc("app/seen").onSnapshot(s=>{if(s.exists){D.seen={...((s.data()||{}).films||{})};LS.set("seen",D.seen);migrate();softRender()}},()=>{});
+ db.doc("app/shown").onSnapshot(s=>{if(s.exists){const x=(s.data()||{}).ids||{};D.shown={...D.shown,...x};LS.set("shown",D.shown)}},()=>{});
  db.doc("app/prof").onSnapshot(s=>{if(s.exists){D.prof={...(s.data()||{})};LS.set("prof",D.prof)}},()=>{});
  db.doc("live/now").onSnapshot(s=>{live.now=s.exists?{...s.data()}:null;onLive()},()=>{});
  COUPLE.forEach(k=>db.doc("live/p_"+k).onSnapshot(s=>{live.p[k]=s.exists?{...s.data()}:null;onLive()},()=>{}));
@@ -281,16 +313,12 @@ const atHome=f=>!f.k||f.pv.length>0||f.rb;
 // ================= scoring =================
 function score(f,k,ctx){
  const a=ctx.ans[k]||{},gs=gl(f.g);if(!gs.length)return -9;let s=0;const M={};
- (a.mood||[]).forEach(id=>{const m=MOODS.find(x=>x[0]===id);if(m)for(const g in m[2])M[g]=Math.max(M[g]||0,m[2][g])});
+ (a.mood||[]).forEach(id=>{const m=MOODALL.find(x=>x[0]===id);if(m)for(const g in m[2])M[g]=Math.max(M[g]||0,m[2][g])});
  s+=gs.reduce((t,g)=>t+(M[g]||0),0)/Math.sqrt(gs.length);if(!(a.mood||[]).length)s+=1;
- gs.forEach(g=>{if((a.hate||[]).includes(g))s-=2.6});
  if(NAMES[k]){const af=prof(k),P=D.prof[k]||{};s+=gs.reduce((t,g)=>t+(af[g]||0),0)/gs.length*1.4;if(wants(f.id,k))s+=1.8;
   if(P.act)s+=Math.max(-1.5,Math.min(1.5,f.c.slice(0,4).reduce((t,n)=>t+(P.act[pkey(n)]||0),0)*.45));if(P.dir)s+=Math.max(-1.5,Math.min(1.8,f.dr.reduce((t,n)=>t+(P.dir[pkey(n)]||0),0)*.7))}
- s+=(f.vb-6.3)*.9;if((a.mood||[]).includes("mysl"))s+=(f.vb-6.6)*.6;
- const ln=Math.log10(f.n+1);if(a.fame==="hit")s+=(ln-3)*.9;else if(a.fame==="hidden")s-=(ln-3.3)*.7;else s+=(ln-3)*.3;
- const y=f.y;if(a.era==="old")s+=y<1990?1.2:-1;if(a.era==="mid")s+=(y>=1990&&y<2010)?1.2:-.6;if(a.era==="new")s+=y>=2010?1.2:-1;if(a.era==="fresh")s+=days(f.d)<800?2:-1.2;
- if(a.weight==="light"){if(f.r>140)s-=1.5;if(gs.some(g=>[5,9,16].includes(g)))s-=1.2;if(gs.some(g=>[3,2,7].includes(g)))s+=.6}
- if(a.weight==="heavy"&&f.vb>=7.3)s+=1;
+ s+=(f.vb-6.3)*.9;if((a.mood||[]).includes("mysl"))s+=(f.vb-6.6)*.6;if(a.fame==null)s+=(Math.log10(f.n+1)-3)*.3;
+ for(const q of POOL)if(a[q.k]!=null)s+=q.fx(f,a[q.k]);
  if(ctx.setup.seen==="re"){const r=D.seen[f.id]||{};const rs=[r.rf,r.rv].filter(Boolean);if(rs.length)s+=(rs.reduce((x,y)=>x+y)/rs.length-3)*1.2}
  return s}
 function pool(ctx){
@@ -305,10 +333,21 @@ function pool(ctx){
   if(bp.length&&[...f.c,...f.dr].some(n=>n&&bp.includes(fold(n))))return false;
   const any=cp.some(k=>seenBy(f.id,k)),all=cp.length&&cp.every(k=>seenBy(f.id,k));
   if(st.seen==="fresh")return!any;if(st.seen==="one")return!together(f.id)&&!all;if(st.seen==="re")return any;return true})}
+function shownPen(id,ctx){const x=D.shown[id];if(!x||ctx.setup.seen==="re")return 0;const d=(Date.now()-x.t)/864e5;
+ let p=d<3?4:d<14?2.2:d<45?.9:d<120?.3:0;if(x.no&&d<120)p+=2.5;return p*(1+Math.min(x.n||1,4)*.15)}
 function candidates(ctx,n=10){
- const sc=pool(ctx).map(f=>{const ps=ctx.players.map(k=>score(f,k,ctx));return{f,s:Math.min(...ps)+.25*ps.reduce((a,b)=>a+b,0)/ps.length}}).sort((a,b)=>b.s-a.s).slice(0,n*4+5);
- const out=[];while(out.length<n&&sc.length){const w=sc.map((x,i)=>Math.exp(-i/(n*.9))),t=w.reduce((a,b)=>a+b);let r=Math.random()*t,i=0;while((r-=w[i])>0&&i<w.length-1)i++;out.push(sc.splice(i,1)[0].f.id)}
+ const sc=pool(ctx).map(f=>{const ps=ctx.players.map(k=>score(f,k,ctx));return{f,s:Math.min(...ps)+.25*ps.reduce((a,b)=>a+b,0)/ps.length-shownPen(f.id,ctx)+Math.random()*.6}}).sort((a,b)=>b.s-a.s).slice(0,n*5+10);
+ const out=[],G={},Dr={},De={};
+ while(out.length<n&&sc.length){
+  const w=sc.map((x,i)=>{const f=x.f,g0=gl(f.g)[0],de=Math.floor(f.y/10);let m=Math.exp(-i/(n*1.1));
+   if((G[g0]||0)>=2)m*=.3;if(f.dr.some(d=>Dr[d]))m*=.15;if((De[de]||0)>=4)m*=.5;return m});
+  const t=w.reduce((a,b)=>a+b);let r=Math.random()*t,i=0;while((r-=w[i])>0&&i<w.length-1)i++;
+  const f=sc.splice(i,1)[0].f;out.push(f.id);const g0=gl(f.g)[0];G[g0]=(G[g0]||0)+1;f.dr.forEach(d=>Dr[d]=1);const de=Math.floor(f.y/10);De[de]=(De[de]||0)+1}
  return out}
+function markShown(ids,sw,players){const now=Date.now(),cp=players.length;
+ ids.forEach(id=>{const x=D.shown[id]||{};const no=sw?players.every(k=>sw[k]&&sw[k][id]===0):false;D.shown[id]={t:now,n:(x.n||0)+1,no:no?1:(x.no&&(now-x.t)<120*864e5?1:0)}});
+ const keys=Object.keys(D.shown);if(keys.length>1500){keys.sort((a,b)=>D.shown[a].t-D.shown[b].t).slice(0,keys.length-1500).forEach(k=>delete D.shown[k])}
+ LS.set("shown",D.shown);if(db){const body={};ids.forEach(id=>body[id]=D.shown[id]);q("app/shown",()=>db.doc("app/shown").update({ids:body}))}}
 function reasons(f,ctx){
  const r=[],cp=(ctx?ctx.players:COUPLE).filter(k=>NAMES[k]);
  const w=cp.filter(k=>wants(f.id,k));if(w.length===2)r.push(["g","Oba chcete vidět"]);else if(w.length)r.push(["g",nm(w[0])+" chce vidět"]);
@@ -368,7 +407,7 @@ function xtra(d){
  return`${v?`<a class="btn alt" style="text-decoration:none" href="https://www.youtube.com/watch?v=${encodeURIComponent(v.key)}" target="_blank" rel="noopener">▶ Pustit trailer${v.iso_639_1==="cs"?" (CZ)":""}</a>`:""}
  ${rec.length?`<h3>Podobný filmy</h3><div class="shelf">${rec.map(f=>`<button class="mini" data-sim="${f.id}">${ps(f)}<b>${esc(f.t)}</b><span>${f.y||""} · ★ ${f.v.toFixed(1)}</span></button>`).join("")}</div>`:""}`}
 function fromApi(x){let g=0;(x.genre_ids||(x.genres||[]).map(y=>y.id)).forEach(id=>{const i=GTMDB.indexOf(id);if(i>=0)g|=1<<i});
- return{id:x.id,t:x.title,ot:x.original_title!==x.title?x.original_title:"",y:+(x.release_date||"0").slice(0,4),d:x.release_date||"",r:x.runtime||0,v:x.vote_average||0,n:x.vote_count||0,vb:((x.vote_count||0)*(x.vote_average||0)+600*6.4)/((x.vote_count||0)+600),g,c:[],dr:[],pv:[],rb:0,o:x.overview||"",k:0,p:x.poster_path||""}}
+ return{id:x.id,t:x.title,ot:x.original_title!==x.title?x.original_title:"",y:+(x.release_date||"0").slice(0,4),d:x.release_date||"",r:x.runtime||0,v:x.vote_average||0,n:x.vote_count||0,vb:((x.vote_count||0)*(x.vote_average||0)+600*6.4)/((x.vote_count||0)+600),g,c:[],dr:[],pv:[],rb:0,o:x.overview||"",k:0,p:x.poster_path||"",ol:x.original_language||""}}
 async function tmdb(path,params={}){const u=new URL("https://api.themoviedb.org/3"+path);u.searchParams.set("api_key",CFG.tmdbKey);u.searchParams.set("language","cs-CZ");for(const[a,b]of Object.entries(params))u.searchParams.set(a,b);const r=await fetch(u);if(!r.ok)throw new Error(r.status);return r.json()}
 function closeSheet(){const had=document.querySelector(".sheet");document.querySelectorAll(".sheet,.sheet-bg").forEach(e=>e.remove());if(had)softRender()}
 
@@ -415,7 +454,7 @@ function liveActive(){const n=live.now;if(!n||!n.sid)return null;if(Date.now()-(
 function quick(){
  const st=LS.get("lastSetup",{});
  S={mode:"quick",players:[...COUPLE],ans:{},bans:{},setup:{where:"home",time:"any",seen:"fresh",plat:st.plat||[],rent:!!st.rent}};
- const draw=()=>{S.cand=candidates(S,3);
+ const draw=()=>{S.cand=candidates(S,3);markShown(S.cand,null,[]);
   render(`<span class="who" style="padding-left:12px">Rychlej tip</span><h2>Tohle by se vám mohlo líbit</h2><p class="sub">Podle toho, co máte oba rádi${S.setup.plat.length?" a co máte na streamingu":""}. Bez kvízu.</p>
   ${S.cand.map(id=>{const f=BYID.get(id);return`<div class="card" style="margin:12px 0">${bigCard(f,S)}<div style="padding:0 16px 16px;display:flex;gap:8px"><button class="btn teal" data-go="${id}" style="margin:0">Pouštíme tohle</button><button class="btn alt sm" data-det="${id}">Detail</button></div></div>`}).join("")||`<div class="empty">Nic nevyšlo. Zkuste kvíz.</div>`}
   <button class="btn alt" id="again">Jiný tipy</button><button class="btn alt" id="bk">Zpět</button>`,"flow");
@@ -455,7 +494,7 @@ function drawSetup(){
  $("#go").onclick=async()=>{
   if(S.mode==="live"){if(!ME)return whoAmI();const ln=liveActive();if(ln&&ln.status!=="done"&&ln.host!==ME){toast("Připojuju tě k běžícímu výběru");S.liveSid=ln.sid;return routeLive()}
    S.players=[...COUPLE];const sid="s"+Date.now();S.liveSid=sid;S.inQuiz=sid;
-   await writeLive("live/now",{sid,host:ME,status:"quiz",setup:S.setup,ts:Date.now(),cand:[],pick:null,skip:[],round:1});S.qi=0;S.ans={};S.bans={};quiz()}
+   await writeLive("live/now",{sid,host:ME,status:"quiz",setup:S.setup,ts:Date.now(),cand:[],pick:null,skip:[],round:1});S.qi=0;S.ans={};S.bans={};S.qs={};quiz()}
   else{S.pi=0;S.qi=0;handoff(quiz)}}}
 
 // ================= quiz =================
@@ -467,8 +506,8 @@ function handoff(next){
  <p class="small">Ostatní nekoukat, odpovědi jsou tajný.</p><button class="btn teal" id="go">Jsem ${esc(nm(k))}, jedeme</button></div>`,"flow");
  $("#go").onclick=next}
 function quiz(){
- const k=curKey(),q=Q[S.qi];S.ans[k]=S.ans[k]||{};S.bans[k]=S.bans[k]||[];const a=S.ans[k];
- const head=`<span class="who">${av(k)}${esc(nm(k))}</span><div class="prog">${Q.map((_,i)=>`<i class="${i<=S.qi?"on":""}"></i>`).join("")}</div><h2>${q.t}</h2>${q.s?`<p class="sub">${q.s}</p>`:""}`;
+ const k=curKey();S.qs=S.qs||{};const QS=S.qs[k]=S.qs[k]||makeQuiz();const q=QS[S.qi];S.ans[k]=S.ans[k]||{};S.bans[k]=S.bans[k]||[];const a=S.ans[k];
+ const head=`<div style="display:flex;justify-content:space-between;align-items:center"><span class="who">${av(k)}${esc(nm(k))}</span><span class="small">${S.qi+1} / ${QS.length}</span></div><div class="prog">${QS.map((_,i)=>`<i class="${i<=S.qi?"on":""}"></i>`).join("")}</div><h2>${q.t}</h2><p class="sub">${q.s||QUIPS[(S.qi+k.length)%QUIPS.length]}</p>`;
  const last=S.mode==="live"||S.pi===S.players.length-1,back=`<button class="btn alt" id="bk">Zpět</button>`;
  if(q.ban){
   render(head+`<div id="bl"></div><input type="search" id="bi" placeholder="Jméno herce nebo režiséra" autocomplete="off"><div class="sugg" id="sg"></div>
@@ -484,16 +523,16 @@ function quiz(){
   $("#bi").onkeydown=e=>{if(e.key==="Enter")add(e.target.value.trim())};
   on("#bg .chip","click",e=>{const g=+e.currentTarget.dataset.g;const i=S.bans[k].findIndex(b=>b.g===g);if(i>=0)S.bans[k].splice(i,1);else if(S.bans[k].length<3)S.bans[k].push({g});else toast("Max 3 bany");draw()});
  }else if(q.mood){
-  render(head+`<div class="moods" id="op">${MOODS.map(m=>`<button class="mood ${(a.mood||[]).includes(m[0])?"on":""}" data-v="${m[0]}" style="background:linear-gradient(140deg,${m[3][0]},${m[3][1]})"><span class="ck">✓</span>${m[1]}</button>`).join("")}</div><button class="btn" id="nx">Další</button>`,"flow");
+  render(head+`<div class="moods" id="op">${q.list.map(m=>`<button class="mood ${(a.mood||[]).includes(m[0])?"on":""}" data-v="${m[0]}" style="background:linear-gradient(140deg,${m[3][0]},${m[3][1]})"><span class="ck">✓</span>${m[1]}</button>`).join("")}</div><button class="btn" id="nx">Další</button>`,"flow");
   on("#op .mood","click",e=>{const v=e.currentTarget.dataset.v;let L=a.mood||[];L=L.includes(v)?L.filter(x=>x!==v):[...L,v];if(L.length>2)L.shift();a.mood=L;buzz(8);app.querySelectorAll("#op .mood").forEach(c=>c.classList.toggle("on",L.includes(c.dataset.v)))});
  }else if(q.chips){
   render(head+`<div class="chips" id="op">${q.chips.map(o=>`<button class="chip ${(a[q.k]||[]).includes(o[0])?"no":""}" data-v="${o[0]}">${o[1]}</button>`).join("")}</div><button class="btn" id="nx">Další</button>${back}`,"flow");
   on("#op .chip","click",e=>{const v=+e.currentTarget.dataset.v;let L=a[q.k]||[];L=L.includes(v)?L.filter(x=>x!==v):[...L,v];a[q.k]=L;buzz(8);e.currentTarget.classList.toggle("no",L.includes(v))});
  }else{
   render(head+`<div class="opts" id="op">${q.opts.map(o=>`<button class="opt ${a[q.k]===o[0]?"on":""}" data-v="${o[0]}"><span>${o[1]}${o[2]?`<small>${o[2]}</small>`:""}</span></button>`).join("")}</div>${back}`,"flow");
-  on("#op .opt","click",e=>{a[q.k]=e.currentTarget.dataset.v;app.querySelectorAll("#op .opt").forEach(o=>o.classList.remove("on"));e.currentTarget.classList.add("on");buzz(8);setTimeout(()=>{S.qi++;quiz()},150)});
+  on("#op .opt","click",e=>{a[q.k]=e.currentTarget.dataset.v;app.querySelectorAll("#op .opt").forEach(o=>o.classList.remove("on"));e.currentTarget.classList.add("on");buzz(8);setTimeout(()=>{if(S.qi<QS.length-1){S.qi++;quiz()}else quizDone()},150)});
  }
- if($("#nx"))$("#nx").onclick=()=>{if(S.qi<Q.length-1){S.qi++;quiz()}else quizDone()};
+ if($("#nx"))$("#nx").onclick=()=>{if(S.qi<QS.length-1){S.qi++;quiz()}else quizDone()};
  if($("#bk"))$("#bk").onclick=()=>{S.qi--;quiz()}}
 async function quizDone(){
  if(S.mode==="live"){
@@ -534,7 +573,7 @@ async function swipeDone(){
 
 // ================= results =================
 function results(){
- const P=S.players,sw=S.sw;
+ const P=S.players,sw=S.sw;if(S.markedRound!==(S.resRound||S.cand.join())){S.markedRound=S.resRound||S.cand.join();if(S.mode!=="live"||live.now?.host===ME)markShown(S.cand,sw,P.filter(k=>sw[k]))}
  const rk=S.cand.filter(id=>BYID.get(id)).map(id=>({f:BYID.get(id),y:P.filter(k=>sw[k]&&sw[k][id]).length})).sort((a,b)=>b.y-a.y);
  const m=rk.filter(x=>x.y===P.length),top=m.length?m:rk.filter(x=>rk[0]&&x.y===rk[0].y&&x.y>0);
  if(m.length){buzz([30,60,30]);confetti()}
@@ -574,7 +613,7 @@ function routeLive(){
  const me=live.p[ME],other=COUPLE.find(k=>k!==ME),op=live.p[other];
  const mineOk=me&&me.sid===n.sid,othOk=op&&op.sid===n.sid;
  if(n.status==="done"&&n.pick){const f=BYID.get(n.pick);if(f&&S.shownPick!==n.pick){S.shownPick=n.pick;ticket(f)}return}
- if(!mineOk||!me.quizDone){if(view==="flow"&&S.inQuiz===n.sid)return;S.inQuiz=n.sid;S.setup=n.setup;S.ans={};S.bans={};S.qi=0;return quiz()}
+ if(!mineOk||!me.quizDone){if(view==="flow"&&S.inQuiz===n.sid)return;S.inQuiz=n.sid;S.setup=n.setup;S.ans={};S.bans={};S.qs={};S.qi=0;return quiz()}
  if(!othOk||!op.quizDone)return waitScr(other,"vyplňuje kvíz");
  if(n.status==="quiz"){
   if(n.host===ME&&!S.building){S.building=1;const cand=candidates({players:COUPLE,ans:{filip:live.p.filip.ans,verca:live.p.verca.ans},bans:{filip:live.p.filip.bans||[],verca:live.p.verca.bans||[]},setup:n.setup,skip:n.skip||[]});
@@ -675,7 +714,7 @@ let dataReady=null;
 async function loadFilms(){
  const d=await(await fetch("films.json",{cache:"no-cache"})).json();
  window.BUILT=d.built;PROV=d.prov||[];PROV.forEach(p=>PNAME[p[0]]=p[1]);
- DB=d.rows.map(r=>({id:r[0],t:r[1],ot:r[2],y:r[3],d:r[4],r:r[5],v:r[6],n:r[7],g:r[8],c:r[9]?r[9].split("|"):[],dr:r[10]?r[10].split("|"):[],pv:r[11]?String(r[11]).split(",").map(Number):[],rb:r[12],o:r[13],k:r[14],p:r[15]||""}));
+ DB=d.rows.map(r=>({id:r[0],t:r[1],ot:r[2],y:r[3],d:r[4],r:r[5],v:r[6],n:r[7],g:r[8],c:r[9]?r[9].split("|"):[],dr:r[10]?r[10].split("|"):[],pv:r[11]?String(r[11]).split(",").map(Number):[],rb:r[12],o:r[13],k:r[14],p:r[15]||"",ol:r[16]||""}));
  const td=today();DB=DB.filter(f=>!f.d||f.d<=td||f.k);DB.forEach(f=>f.vb=(f.n*f.v+600*6.4)/(f.n+600));
  BYID=new Map();DB.forEach(f=>BYID.set(f.id,f));
  const cnt=new Map();DB.slice(0,6000).forEach(f=>[...f.c.slice(0,4),...f.dr].forEach(n=>n&&cnt.set(n,(cnt.get(n)||0)+1)));PEOPLE=[...cnt].sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
