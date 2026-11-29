@@ -120,6 +120,8 @@ def main():
                      1 if i in np else 0, b.get("poster_path") or "", b.get("original_language") or ""])
     rows.sort(key=lambda r: -r[7])
     prov_list = [[k, n] for n in order for k, v in pname.items() if v == n and k in keep_ids]
+    if len(rows) < 3000:  # něco se pokazilo (TMDB nejede?) – radši nechat včerejší data
+        raise SystemExit(f"Jen {len(rows)} filmů, nepřepisuju data")
     out = {"built": datetime.datetime.utcnow().isoformat(timespec="minutes") + "Z", "prov": prov_list, "rows": rows}
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))

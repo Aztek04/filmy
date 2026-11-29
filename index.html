@@ -185,6 +185,8 @@ input[type=search],input[type=text]{width:100%;font:16px Archivo,sans-serif;padd
 .tgb.ro{opacity:.75;cursor:default}
 .hdr .bkb{background:rgba(255,255,255,.16);border:0;border-radius:999px;width:38px;height:36px;color:#fff;display:flex;align-items:center;justify-content:center;flex:none;padding:0}.hdr .bkb[hidden]{display:none}
 .wrap{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;scrollbar-width:none;margin-top:6px}.wrap::-webkit-scrollbar{display:none}.wslide{flex:0 0 100%;scroll-snap-align:center;border-radius:22px;color:#fff;text-align:center;padding:28px 18px;min-height:58vh;display:flex;flex-direction:column;justify-content:center}.wslide small{font-weight:700;opacity:.8;text-transform:uppercase;letter-spacing:.08em;font-size:12px}.wslide h3{color:#fff;margin:4px 0;font-size:20px}.wslide p{margin:6px 0;opacity:.92}.wbig{font:400 84px/1 Anton,sans-serif;margin:10px 0 0}.wdots{display:flex;justify-content:center;gap:6px;margin:10px 0}.wdots i{width:7px;height:7px;border-radius:50%;background:var(--line)}.wdots i.on{background:var(--ink);width:18px;border-radius:4px}
+.qa{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.qa button{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--panel);border:1.5px solid var(--line);border-radius:16px;padding:13px 8px;font-weight:800;font-size:15px;color:var(--ink)}.qa span{color:var(--gold);font-size:18px}.qa button:active{transform:scale(.97)}
+.hh{display:flex;justify-content:space-between;align-items:center;gap:8px}.hh em{font-style:normal;font-weight:700;color:var(--red2);font-size:13px}.hh .link{padding:0;min-height:0;white-space:nowrap}
 .howto{background:var(--tealbg);border-radius:16px;padding:12px 14px;margin:10px 0 4px;font-size:14px;line-height:1.45}.howto ol{margin:6px 0;padding-left:20px}.howto li{margin:4px 0}
 .note{background:var(--tealbg);border-radius:14px;padding:12px 14px;font-size:14px;margin:12px 0}
 .seg{display:flex;background:var(--bg2);border-radius:14px;padding:4px;gap:4px;margin:10px 0}
@@ -381,8 +383,8 @@ function candidates(ctx,n=10){
  return out}
 function markShown(ids,sw,players){const now=Date.now(),cp=players.length;
  ids.forEach(id=>{const x=D.shown[id]||{};const no=sw?players.every(k=>sw[k]&&sw[k][id]===0):false;D.shown[id]={t:now,n:(x.n||0)+1,no:no?1:(x.no&&(now-x.t)<120*864e5?1:0)}});
- const keys=Object.keys(D.shown);if(keys.length>1500){keys.sort((a,b)=>D.shown[a].t-D.shown[b].t).slice(0,keys.length-1500).forEach(k=>delete D.shown[k])}
- LS.set("shown",D.shown);if(db){const body={};ids.forEach(id=>body[id]=D.shown[id]);q("app/shown",()=>db.doc("app/shown").update({ids:body}))}}
+ const keys=Object.keys(D.shown);let pr=false;if(keys.length>1500){pr=true;keys.sort((a,b)=>D.shown[a].t-D.shown[b].t).slice(0,keys.length-1200).forEach(k=>delete D.shown[k])}
+ LS.set("shown",D.shown);if(db){if(pr){const all={...D.shown};q("app/shown",()=>db.doc("app/shown").set({ids:all}));return}const body={};ids.forEach(id=>body[id]=D.shown[id]);q("app/shown",()=>db.doc("app/shown").update({ids:body}))}}
 function reasons(f,ctx){
  const r=[],cp=(ctx?ctx.players:COUPLE).filter(k=>NAMES[k]);
  const w=cp.filter(k=>wants(f.id,k));if(w.length===2)r.push(["g","Oba chcete vidět"]);else if(w.length)r.push(["g",nm(w[0])+" chce vidět"]);
@@ -502,29 +504,35 @@ function meBtn(){$("#meBtn").innerHTML=ME?`${av(ME)}${nm(ME)}`:`<span style="pad
 
 // ================= home =================
 function home(){
- S={};const ln=liveActive(),hr=new Date().getHours();
+ S={};const ln=liveActive(),hr=new Date().getHours(),mo=new Date().getMonth(),ver=ME==="verca"?"a":"";
  const greet=(hr<10?"Dobré ráno":hr<18?"Ahoj":"Dobrej večer")+(ME?", "+(ME==="filip"?"Filipe":"Verčo"):"");
- const all=Object.entries(D.seen),tog=all.filter(([,x])=>x.t),wl=all.filter(([,x])=>x.wf||x.wv).map(([id])=>BYID.get(+id)).filter(Boolean);
+ const all=Object.entries(D.seen),tog=all.filter(([,x])=>x.t),wl=all.filter(([,x])=>(x.wf||x.wv)&&!x.t).map(([id])=>BYID.get(+id)).filter(Boolean);
  const both=wl.filter(f=>wants(f.id,"filip")&&wants(f.id,"verca")),rest=wl.filter(f=>!both.includes(f));
- const pend=tog.filter(([,x])=>(!x.rf||!x.rv)&&x.d&&days(x.d)<=7).sort((a,b)=>b[1].d.localeCompare(a[1].d))[0];
+ const pend=tog.filter(([,x])=>ME&&!x["r"+sk(ME)]&&x.d&&days(x.d)<=7).sort((a,b)=>b[1].d.localeCompare(a[1].d))[0];
  const kino=DB.filter(f=>inCinema(f)).sort((a,b)=>b.n-a.n).slice(0,12);
+ const myN=ME?all.filter(([,x])=>x[sk(ME)]||x.t).length:0;
+ const yd=yearData(),showWrap=(mo===11||mo===0)&&yd.E.filter(o=>o.x.t).length>=3;
+ const pl=LS.get("lastSetup",{}).plat||[],td=today(),lim=new Date(Date.now()-150*864e5).toISOString().slice(0,10);
+ const nov=DB.filter(f=>f.pv.length&&(!pl.length||f.pv.some(p=>pl.includes(p)))&&f.d&&f.d>=lim&&f.d<=td&&!f.k&&!(ME&&seenBy(f.id,ME))).sort((a,b)=>b.n-a.n).slice(0,14);
+ const shelf=(L,lab)=>`<div class="shelf">${L.map(f=>`<button class="mini" data-id="${f.id}">${ps(f)}<b>${esc(f.t)}</b><span>${lab(f)}</span></button>`).join("")}</div>`;
+ const hd=(t,btn)=>`<h3 class="hh"><span>${t}</span>${btn||""}</h3>`;
+ // jedna výzva navíc: hodnocení posledního společnýho filmu > Váš rok > doplnit viděný (když je toho málo)
+ const nudge=pend?(()=>{const f=BYID.get(+pend[0]);return f?`<button class="prog-card" id="pend" style="width:100%;border:0;text-align:left">${ps(f,"","width:46px;height:68px;border-radius:8px;flex:none;padding:3px")}<span style="flex:1"><b>Jak se ti líbil ${esc(f.t)}?</b><br><span class="small">Dej hvězdy, ať appka ví, co máš rád${ver}</span></span>›</button>`:""})()
+  :showWrap?`<button class="prog-card" id="wrapB" style="width:100%;border:0;text-align:left;background:linear-gradient(120deg,#a3122a,#7a3fb0);color:#fff"><span style="font-size:30px">🎬</span><span style="flex:1"><b>Váš filmovej rok ${yd.Y}</b><br><span style="font-size:13px;opacity:.85">Kolik jste toho viděli a co vám sedlo</span></span>›</button>`
+  :ME&&myN<40?`<button class="prog-card" id="rate2" style="width:100%;border:0;text-align:left;background:var(--tealbg)"><span class="av" style="background:var(--teal);width:44px;height:44px;font-size:20px">★</span><span style="flex:1"><b>Naučte appku váš vkus</b><br><span class="small">${myN?`Máš označeno ${myN} filmů. `:""}Projeď pár filmů, co jsi viděl${ver}. Čím víc, tím líp trefí výběr.</span></span>›</button>`:"";
  render(`${ln?`<button class="banner" id="joinL"><span class="dot"></span><span style="flex:1">${ln.status==="done"?"Máte vybráno! Ukázat film":esc(nm(ln.host))+" spustil"+(ln.host==="verca"?"a":"")+" výběr. Připoj se"}</span>›</button>`:""}
  <div class="hero"><small>${esc(greet)}</small><h2>Co dneska pustíme?</h2>
   <button class="btn" id="start">Vybrat film spolu</button>
   <div class="row2"><button id="solo">Jen pro mě</button><button id="quick">Překvap nás</button></div></div>
- <button class="prog-card" id="findSeen" style="width:100%;border:1.5px solid var(--line);text-align:left;background:var(--panel)"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span style="flex:1"><b>Viděl${ME==="verca"?"a":""} jsi něco?</b><br><span class="small">Najdi film a dej mu hvězdy</span></span>›</button>
- ${(()=>{const n=ME?Object.values(D.seen).filter(x=>x[sk(ME)]||x.t).length:0;return`<button class="prog-card" id="rate" style="width:100%;border:0;text-align:left;background:var(--tealbg)"><span class="av" style="background:var(--teal);width:44px;height:44px;font-size:20px">★</span><span style="flex:1"><b>Swipuj: viděl${ME==="verca"?"a":""} / neviděl${ME==="verca"?"a":""}</b><br><span class="small">${n?`Máš označeno ${n} filmů. `:""}Za pár minut naplníš, co znáš.</span></span>›</button>`})()}
- ${(()=>{const{Y,E}=yearData();return E.filter(o=>o.x.t).length>=3?`<button class="prog-card" id="wrapB" style="width:100%;border:0;text-align:left;background:linear-gradient(120deg,#a3122a,#7a3fb0);color:#fff"><span style="font-size:30px">🎬</span><span style="flex:1"><b>Váš filmovej rok ${Y}</b><br><span style="font-size:13px;opacity:.85">Kolik jste toho viděli, co vám sedlo a jak se shodnete</span></span>›</button>`:""})()}
- ${pend?(()=>{const f=BYID.get(+pend[0]);return f?`<button class="prog-card" id="pend" style="width:100%;border:0;text-align:left">${ps(f,"","width:46px;height:68px;border-radius:8px;flex:none;padding:3px")}<span style="flex:1"><b>Jak se vám líbil ${esc(f.t)}?</b><br><span class="small">Ohodnoťte ho, ať appka ví, co máte rádi</span></span>›</button>`:""})():""}
- ${both.length||rest.length?`<h3 style="display:flex;justify-content:space-between;align-items:center">Chceme vidět${both.length?" · "+both.length+" oba":""} <button class="link" id="wantP" style="padding:0;min-height:0">Vybrat z nich ›</button></h3><div class="shelf">${[...both,...rest].slice(0,15).map(f=>`<button class="mini" data-id="${f.id}">${ps(f)}<b>${esc(f.t)}</b><span>${both.includes(f)?"oba":wants(f.id,"filip")?"Filip":"Verča"}</span></button>`).join("")}</div>`:""}
- ${(()=>{const pl=LS.get("lastSetup",{}).plat||[],td=today(),lim=new Date(Date.now()-150*864e5).toISOString().slice(0,10);
-  const L=DB.filter(f=>f.pv.length&&(!pl.length||f.pv.some(p=>pl.includes(p)))&&f.d&&f.d>=lim&&f.d<=td&&!f.k&&!(ME&&seenBy(f.id,ME))).sort((a,b)=>b.n-a.n).slice(0,14);
-  return L.length?`<h3>Novinky${pl.length?" na vašem streamingu":" na streamingu"}</h3><div class="shelf">${L.map(f=>`<button class="mini" data-id="${f.id}">${ps(f)}<b>${esc(f.t)}</b><span>${esc(PNAME[(pl.length?f.pv.find(p=>pl.includes(p)):f.pv[0])]||"")}</span></button>`).join("")}</div>`:""})()}
- ${kino.length?`<h3 style="display:flex;justify-content:space-between;align-items:center">Teď v kinech <button class="link" id="kino" style="padding:0;min-height:0">Vybrat do kina ›</button></h3><div class="shelf">${kino.map(f=>`<button class="mini" data-id="${f.id}">${ps(f)}<b>${esc(f.t)}</b><span>★ ${f.v.toFixed(1)}</span></button>`).join("")}</div>`:""}
- <div class="stats"><div class="stat"><b>${tog.length}</b><span>spolu viděno</span></div><div class="stat"><b>${ME?all.filter(([,x])=>x[sk(ME)]||x.t).length:all.length}</b><span>${ME?"viděl"+(ME==="verca"?"a":"")+" jsem":"viděno"}</span></div><div class="stat"><b>${wl.length}</b><span>chceme vidět</span></div></div>
- 
- ${!db?`<p class="small">Teď to nejde připojit k internetu, data se uložej, až bude signál.</p>`:!canWrite?`<p class="small">Tady můžeš jen koukat.</p>`:""}`,"home");
- $("#start").onclick=()=>setup();$("#solo").onclick=()=>setup({solo:1});$("#quick").onclick=quick;if($("#kino"))$("#kino").onclick=()=>setup({where:"kino"});$("#rate").onclick=()=>rateMenu(ME);$("#findSeen").onclick=()=>{FF.q="";FF.hide=0;browse();setTimeout(()=>{const i=$("#q");i&&i.focus()},60)};
+ <div class="qa"><button id="rate"><span>★</span>Označit viděný</button><button id="findSeen"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="var(--teal)" stroke-width="2.6" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Najít film</button></div>
+ ${nudge}
+ ${both.length||rest.length?hd(`Chceme vidět${both.length?` <em>${both.length}× oba</em>`:""}`,`<button class="link" id="wantP">Vybrat z nich ›</button>`)+shelf([...both,...rest].slice(0,15),f=>both.includes(f)?"chcete oba":wants(f.id,"filip")?"chce Filip":"chce Verča"):""}
+ ${kino.length?hd("Teď v kinech",`<button class="link" id="kino">Vybrat do kina ›</button>`)+shelf(kino,f=>"★ "+f.v.toFixed(1)):""}
+ ${nov.length?hd(pl.length?"Novinky na vašem streamingu":"Novinky na streamingu")+shelf(nov,f=>esc(PNAME[(pl.length?f.pv.find(p=>pl.includes(p)):f.pv[0])]||"")):""}
+ ${!db?`<p class="small" style="margin-top:16px">Teď to nejde připojit k internetu, data se uložej, až bude signál.</p>`:""}`,"home");
+ $("#start").onclick=()=>setup();$("#solo").onclick=()=>setup({solo:1});$("#quick").onclick=quick;if($("#kino"))$("#kino").onclick=()=>setup({where:"kino"});
+ $("#rate").onclick=()=>rateMenu(ME);if($("#rate2"))$("#rate2").onclick=()=>rateMenu(ME);
+ $("#findSeen").onclick=()=>{FF.q="";FF.hide=0;browse();setTimeout(()=>{const i=$("#q");i&&i.focus()},60)};
  on(".mini","click",e=>sheet(+e.currentTarget.dataset.id));
  if($("#pend"))$("#pend").onclick=()=>sheet(+pend[0]);if($("#wantP"))$("#wantP").onclick=wantPick;if($("#wrapB"))$("#wrapB").onclick=wrapped;
  if($("#joinL"))$("#joinL").onclick=()=>{S.liveSid=ln.sid;routeLive()}}

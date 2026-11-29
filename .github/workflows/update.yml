@@ -35,11 +35,12 @@ jobs:
       - name: Stáhnout filmy z TMDB
         id: fetch
         if: github.event_name != 'push' && steps.cache.outputs.cache-hit != 'true'
+        continue-on-error: true   # když TMDB zrovna nejde, web se nasadí s včerejšíma datama
         env:
           TMDB_KEY: ${{ secrets.TMDB_KEY }}
         run: python scripts/update.py
       - name: Uložit data na další běh
-        if: steps.fetch.outcome == 'success'
+        if: steps.fetch.outcome == 'success' && hashFiles('films.json') != ''
         uses: actions/cache/save@v4
         with:
           path: films.json
@@ -71,3 +72,25 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # GitHub po 60 dnech bez změn v repozitáři vypne denní automatiku.
+  # Tohle jednou za ~45 dní udělá malej commit, aby běžela pořád.
+  keepalive:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Udržet automatiku zapnutou
+        run: |
+          last=$(git log -1 --format=%ct)
+          now=$(date +%s)
+          if [ $(( (now - last) / 86400 )) -ge 45 ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898799+github-actions[bot]@users.noreply.github.com"
+            date -u +%Y-%m-%d > .keepalive
+            git add .keepalive
+            git commit -m "Automatika: udržovací commit"
+            git push
+          fi
