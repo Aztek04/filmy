@@ -182,6 +182,9 @@ input[type=search],input[type=text]{width:100%;font:16px Archivo,sans-serif;padd
 .ban{display:flex;justify-content:space-between;align-items:center;background:var(--ink);color:var(--bg);border-radius:12px;padding:6px 6px 6px 14px;margin:6px 0;font-weight:700}
 .ban button{background:transparent;color:var(--bg);border:0;min-width:44px;min-height:38px;font-size:18px}
 .sets{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.sets button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;background:var(--panel);border:1.5px solid var(--line);border-radius:18px;padding:12px 14px;color:var(--ink);min-height:92px;transition:transform .12s}.sets button:active{transform:scale(.96)}.sets .ic{font-size:26px;line-height:1.1}.sets b{font-size:16px}.sets small{font-size:12px;color:var(--soft)}.sets button.ld{opacity:.6}
+.tgb.ro{opacity:.75;cursor:default}
+.hdr .bkb{background:rgba(255,255,255,.16);border:0;border-radius:999px;width:38px;height:36px;color:#fff;display:flex;align-items:center;justify-content:center;flex:none;padding:0}.hdr .bkb[hidden]{display:none}
+.wrap{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;scrollbar-width:none;margin-top:6px}.wrap::-webkit-scrollbar{display:none}.wslide{flex:0 0 100%;scroll-snap-align:center;border-radius:22px;color:#fff;text-align:center;padding:28px 18px;min-height:58vh;display:flex;flex-direction:column;justify-content:center}.wslide small{font-weight:700;opacity:.8;text-transform:uppercase;letter-spacing:.08em;font-size:12px}.wslide h3{color:#fff;margin:4px 0;font-size:20px}.wslide p{margin:6px 0;opacity:.92}.wbig{font:400 84px/1 Anton,sans-serif;margin:10px 0 0}.wdots{display:flex;justify-content:center;gap:6px;margin:10px 0}.wdots i{width:7px;height:7px;border-radius:50%;background:var(--line)}.wdots i.on{background:var(--ink);width:18px;border-radius:4px}
 .howto{background:var(--tealbg);border-radius:16px;padding:12px 14px;margin:10px 0 4px;font-size:14px;line-height:1.45}.howto ol{margin:6px 0;padding-left:20px}.howto li{margin:4px 0}
 .note{background:var(--tealbg);border-radius:14px;padding:12px 14px;font-size:14px;margin:12px 0}
 .seg{display:flex;background:var(--bg2);border-radius:14px;padding:4px;gap:4px;margin:10px 0}
@@ -206,7 +209,7 @@ summary::-webkit-details-marker{display:none}
 </style>
 </head>
 <body>
-<header class="hdr"><button class="logo" id="logo"><b>FÍĎA &amp; UNKA</b><span>filmy</span></button><button class="me" id="meBtn" aria-label="Profil a nastavení"></button></header>
+<header class="hdr"><button class="bkb" id="hBack" aria-label="Zpět" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><button class="logo" id="logo"><b>FÍĎA &amp; UNKA</b><span>filmy</span></button><button class="me" id="meBtn" aria-label="Profil a nastavení"></button></header>
 <main id="app"><div class="view"><h2>Chystám kino…</h2><p class="sub">Načítám filmy.</p></div></main>
 <nav class="tabs" id="tabs">
  <button data-t="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg>Domů</button>
@@ -393,8 +396,8 @@ function reasons(f,ctx){
  return r.slice(0,5)}
 
 // ================= render helpers =================
-function setTab(t){view=t;document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));$("#tabs").style.display=["home","find","mine","ours"].includes(t)?"flex":"none"}
-function render(html,t){setTab(t);app.innerHTML=`<div class="view">${html}</div>`;scrollTo(0,0);bindPs()}
+function setTab(t){view=t;const hb=document.getElementById("hBack");if(hb){hb.hidden=["home","who","boot","pair","err"].includes(t);if(!hb.hidden)armBack()}document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));$("#tabs").style.display=["home","find","mine","ours"].includes(t)?"flex":"none"}
+function render(html,t){BACK=null;setTab(t);app.innerHTML=`<div class="view">${html}</div>`;scrollTo(0,0);bindPs()}
 function spr(f,big){return`background:url(${IMG}${big?"w342":"w185"}${f.p}) center/cover no-repeat,${grad(f)}`}
 function ps(f,cls="",st="",big){return`<div class="ps ${cls} ${f.p?"has":""}" style="${f.p?spr(f,big):"background:"+grad(f)};${st}"><span class="py">${f.y||""}</span><span class="pt">${esc(f.t)}</span></div>`}
 function bindPs(){}
@@ -419,12 +422,12 @@ function confetti(){const c=document.createElement("div");c.className="conf";con
 // ================= film detail sheet =================
 function sheet(id){
  const f=BYID.get(id)||EXTRA.get(id);if(!f)return;closeSheet();
- const bg=document.createElement("div");bg.className="sheet-bg";const sh=document.createElement("div");sh.className="sheet";
- const draw=()=>{const s=D.seen[id]||{};const tb=(key,label,cls)=>`<button class="tgb ${cls||""} ${s[key]?"on":""}" data-k="${key}"><span class="bx">${s[key]?"✓":""}</span>${label}</button>`;
+ const bg=document.createElement("div");bg.className="sheet-bg";const sh=document.createElement("div");sh.className="sheet";armBack();
+ const draw=()=>{const s=D.seen[id]||{};const tb=(key,label,cls)=>(ME&&key===sk(COUPLE.find(k=>k!==ME)))?`<span class="tgb ro ${s[key]?"on":""}"><span class="bx">${s[key]?"✓":""}</span>${label}</span>`:`<button class="tgb ${cls||""} ${s[key]?"on":""}" data-k="${key}"><span class="bx">${s[key]?"✓":""}</span>${label}</button>`;
   sh.innerHTML=`<div class="grab"></div><div class="card" style="box-shadow:none;border:0">${bigCard(f)}</div>
   ${ME&&!seenBy(id,ME)?`<button class="btn teal" id="iSaw">✓ Viděl${ME==="verca"?"a":""} jsem to</button>`:""}
   <div class="tg">${tb("f","Filip viděl")}${tb("v","Verča viděla")}${tb("t","Viděli jsme spolu","both")}${tb(ME?"w"+sk(ME):"wf",ME?"Chci vidět ("+nm(ME)+")":"Chci vidět","w")}</div>
-  ${COUPLE.some(k=>seenBy(id,k))?`<h3 style="margin-top:16px">Hodnocení</h3><div>${COUPLE.filter(k=>seenBy(id,k)).map(k=>`<div style="display:flex;align-items:center;justify-content:space-between"><span style="font-weight:700;display:flex;gap:8px;align-items:center">${av(k)}${nm(k)}</span>${starsHtml(id,k,s["r"+sk(k)])}</div>`).join("")}</div>`:""}
+  ${COUPLE.some(k=>seenBy(id,k))?`<h3 style="margin-top:16px">Hodnocení</h3><div>${COUPLE.filter(k=>seenBy(id,k)).map(k=>`<div style="display:flex;align-items:center;justify-content:space-between"><span style="font-weight:700;display:flex;gap:8px;align-items:center">${av(k)}${nm(k)}</span>${starsHtml(id,k,s["r"+sk(k)],0,k!==ME)}</div>`).join("")}</div>`:""}
   <div id="xtra">${X?xtra(X):`<p class="small" style="margin-top:12px">Načítám trailer a podobný filmy…</p>`}</div>
   ${f.pv.length?`<p class="small" style="margin-top:12px"><b>Kde to běží:</b> ${esc(f.pv.map(p=>PNAME[p]).filter(Boolean).join(", "))}${f.rb?" · půjčovna":""}</p>`:f.rb?`<p class="small" style="margin-top:12px">K půjčení online</p>`:""}
   <button class="btn alt" id="shClose">Zavřít</button>`;
@@ -446,7 +449,7 @@ function fromApi(x){let g=0;(x.genre_ids||(x.genres||[]).map(y=>y.id)).forEach(i
  return{id:x.id,t:x.title,ot:x.original_title!==x.title?x.original_title:"",y:+(x.release_date||"0").slice(0,4),d:x.release_date||"",r:x.runtime||0,v:x.vote_average||0,n:x.vote_count||0,vb:((x.vote_count||0)*(x.vote_average||0)+600*6.4)/((x.vote_count||0)+600),g,c:[],dr:[],pv:[],rb:0,o:x.overview||"",k:0,p:x.poster_path||"",ol:x.original_language||""}}
 async function tmdb(path,params={}){const u=new URL("https://api.themoviedb.org/3"+path);u.searchParams.set("api_key",CFG.tmdbKey);u.searchParams.set("language","cs-CZ");for(const[a,b]of Object.entries(params))u.searchParams.set(a,b);const r=await fetch(u);if(!r.ok)throw new Error(r.status);return r.json()}
 async function personSheet(name){
- closeSheet();const bg=document.createElement("div");bg.className="sheet-bg";const sh=document.createElement("div");sh.className="sheet";
+ closeSheet();const bg=document.createElement("div");bg.className="sheet-bg";const sh=document.createElement("div");sh.className="sheet";armBack();
  const inDB=DB.filter(f=>f.c.includes(name)||f.dr.includes(name)).sort((a,b)=>b.n-a.n);
  let info=null,extra=[];
  const draw=()=>{const st=personState(name),k=pkey(name),me=ME;const isDir=inDB.some(f=>f.dr.includes(name))||info?.known_for_department==="Directing";
@@ -490,7 +493,7 @@ function pairScreen(){
 // ================= who am I =================
 function whoAmI(){
  const info=k=>{const x=sk(k),E=Object.values(D.seen),n=E.filter(o=>o[x]||o.t).length,r=E.map(o=>o["r"+x]).filter(Boolean),w=E.filter(o=>o["w"+x]).length;return`${n} viděno${r.length?" · ø "+(r.reduce((a,b)=>a+b,0)/r.length).toFixed(1).replace(".",",")+"★":""}${w?" · "+w+" chce":""}`};
- render(`<div style="text-align:center;padding-top:6vh"><h2 style="font-size:40px">Kdo se dívá?</h2><p class="sub">Vyber profil. Za toho druhýho můžeš pak taky hodnotit.</p></div>
+ render(`<div style="text-align:center;padding-top:6vh"><h2 style="font-size:40px">Kdo se dívá?</h2><p class="sub">Vyber profil. Každej hodnotí jen za sebe.</p></div>
  <div class="pick">${COUPLE.map(k=>`<button data-k="${k}" class="${ME===k?"last":""}"><span class="av" style="background:${PCOL[k]}">${INI[k]}</span>${nm(k)}<small>${info(k)}</small>${ME===k?'<em>naposledy</em>':""}</button>`).join("")}</div>
  ${PAIR&&ME?`<button class="btn alt" id="setB" style="margin-top:22px">⚙ Nastavení a záloha</button>`:""}`,"who");
  on(".pick button","click",e=>{ME=e.currentTarget.dataset.k;LS.set("me",ME);MF.who=null;buzz(10);meBtn();home();setTimeout(maybeJoinPop,300);if(!LS.get("invited",0)&&ME==="filip"){LS.set("invited",1);setTimeout(()=>toast("Tip: v Nastavení pošli odkaz Verče"),800)}});
@@ -511,6 +514,7 @@ function home(){
   <div class="row2"><button id="solo">Jen pro mě</button><button id="quick">Překvap nás</button></div></div>
  <button class="prog-card" id="findSeen" style="width:100%;border:1.5px solid var(--line);text-align:left;background:var(--panel)"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span style="flex:1"><b>Viděl${ME==="verca"?"a":""} jsi něco?</b><br><span class="small">Najdi film a dej mu hvězdy</span></span>›</button>
  ${(()=>{const n=ME?Object.values(D.seen).filter(x=>x[sk(ME)]||x.t).length:0;return`<button class="prog-card" id="rate" style="width:100%;border:0;text-align:left;background:var(--tealbg)"><span class="av" style="background:var(--teal);width:44px;height:44px;font-size:20px">★</span><span style="flex:1"><b>Swipuj: viděl${ME==="verca"?"a":""} / neviděl${ME==="verca"?"a":""}</b><br><span class="small">${n?`Máš označeno ${n} filmů. `:""}Za pár minut naplníš, co znáš.</span></span>›</button>`})()}
+ ${(()=>{const{Y,E}=yearData();return E.filter(o=>o.x.t).length>=3?`<button class="prog-card" id="wrapB" style="width:100%;border:0;text-align:left;background:linear-gradient(120deg,#a3122a,#7a3fb0);color:#fff"><span style="font-size:30px">🎬</span><span style="flex:1"><b>Váš filmovej rok ${Y}</b><br><span style="font-size:13px;opacity:.85">Kolik jste toho viděli, co vám sedlo a jak se shodnete</span></span>›</button>`:""})()}
  ${pend?(()=>{const f=BYID.get(+pend[0]);return f?`<button class="prog-card" id="pend" style="width:100%;border:0;text-align:left">${ps(f,"","width:46px;height:68px;border-radius:8px;flex:none;padding:3px")}<span style="flex:1"><b>Jak se vám líbil ${esc(f.t)}?</b><br><span class="small">Ohodnoťte ho, ať appka ví, co máte rádi</span></span>›</button>`:""})():""}
  ${both.length||rest.length?`<h3 style="display:flex;justify-content:space-between;align-items:center">Chceme vidět${both.length?" · "+both.length+" oba":""} <button class="link" id="wantP" style="padding:0;min-height:0">Vybrat z nich ›</button></h3><div class="shelf">${[...both,...rest].slice(0,15).map(f=>`<button class="mini" data-id="${f.id}">${ps(f)}<b>${esc(f.t)}</b><span>${both.includes(f)?"oba":wants(f.id,"filip")?"Filip":"Verča"}</span></button>`).join("")}</div>`:""}
  ${(()=>{const pl=LS.get("lastSetup",{}).plat||[],td=today(),lim=new Date(Date.now()-150*864e5).toISOString().slice(0,10);
@@ -522,7 +526,7 @@ function home(){
  ${!db?`<p class="small">Teď to nejde připojit k internetu, data se uložej, až bude signál.</p>`:!canWrite?`<p class="small">Tady můžeš jen koukat.</p>`:""}`,"home");
  $("#start").onclick=()=>setup();$("#solo").onclick=()=>setup({solo:1});$("#quick").onclick=quick;if($("#kino"))$("#kino").onclick=()=>setup({where:"kino"});$("#rate").onclick=()=>rateMenu(ME);$("#findSeen").onclick=()=>{FF.q="";FF.hide=0;browse();setTimeout(()=>{const i=$("#q");i&&i.focus()},60)};
  on(".mini","click",e=>sheet(+e.currentTarget.dataset.id));
- if($("#pend"))$("#pend").onclick=()=>sheet(+pend[0]);if($("#wantP"))$("#wantP").onclick=wantPick;
+ if($("#pend"))$("#pend").onclick=()=>sheet(+pend[0]);if($("#wantP"))$("#wantP").onclick=wantPick;if($("#wrapB"))$("#wrapB").onclick=wrapped;
  if($("#joinL"))$("#joinL").onclick=()=>{S.liveSid=ln.sid;routeLive()}}
 function liveActive(){const n=live.now;if(!n||!n.sid)return null;if(Date.now()-(n.ts||0)>6*3600e3)return null;return n}
 
@@ -533,7 +537,7 @@ function quick(){
  const draw=()=>{S.cand=candidates(S,3);markShown(S.cand,null,[]);
   render(`<span class="who" style="padding-left:12px">Rychlej tip</span><h2>Tohle by se vám mohlo líbit</h2><p class="sub">Podle toho, co máte oba rádi${S.setup.plat.length?" a co máte na streamingu":""}. Bez kvízu.</p>
   ${S.cand.map(id=>{const f=BYID.get(id);return`<div class="card" style="margin:12px 0">${bigCard(f,S)}<div style="padding:0 16px 16px;display:flex;gap:8px"><button class="btn teal" data-go="${id}" style="margin:0">Pouštíme tohle</button><button class="btn alt sm" data-det="${id}">Detail</button></div></div>`}).join("")||`<div class="empty">Nic nevyšlo. Zkuste kvíz.</div>`}
-  <button class="btn alt" id="again">Jiný tipy</button><button class="btn alt" id="bk">Zpět</button>`,"flow");
+  <button class="btn alt" id="again">Jiný tipy</button><button class="btn alt" id="bk">Zpět</button>`,"flow");BACK=home;
   bindMore();on("[data-go]","click",e=>chosen(+e.currentTarget.dataset.go));on("[data-det]","click",e=>sheet(+e.currentTarget.dataset.det));
   $("#again").onclick=()=>{S.skip=[...(S.skip||[]),...S.cand];draw()};$("#bk").onclick=home};
  draw()}
@@ -622,6 +626,7 @@ function quiz(){
   render(head+`<div class="opts" id="op">${q.opts.map(o=>`<button class="opt ${a[q.k]===o[0]?"on":""}" data-v="${o[0]}"><span>${o[1]}${o[2]?`<small>${o[2]}</small>`:""}</span></button>`).join("")}</div>${back}`,"flow");
   on("#op .opt","click",e=>{a[q.k]=e.currentTarget.dataset.v;app.querySelectorAll("#op .opt").forEach(o=>o.classList.remove("on"));e.currentTarget.classList.add("on");buzz(8);setTimeout(()=>{if(S.qi<QS.length-1){S.qi++;quiz()}else quizDone()},150)});
  }
+ if(S.qi>0)BACK=()=>{S.qi--;quiz()};
  if($("#nx"))$("#nx").onclick=()=>{if(S.qi<QS.length-1){S.qi++;quiz()}else quizDone()};
  if($("#bk"))$("#bk").onclick=()=>{S.qi--;quiz()}}
 async function quizDone(){
@@ -693,12 +698,12 @@ function ticket(f){
  <div style="width:52%;margin:14px auto">${ps(f,"","aspect-ratio:2/3;border-radius:14px;box-shadow:var(--sh)",1)}</div>
  <p class="small">${f.y||""}${f.r?" · "+mins(f.r):""}${f.pv.length?" · "+esc(f.pv.map(p=>PNAME[p]).filter(Boolean).slice(0,2).join(", ")):""}</p>
  <p class="small">Uloženo do Naše filmy. Po filmu ho tam oba ohodnoťte, podle hvězdiček se appka učí.</p>
- <button class="btn" id="o">Naše filmy</button><button class="btn alt" id="h">Domů</button></div>`,"flow");
+ <button class="btn" id="o">Naše filmy</button><button class="btn alt" id="h">Domů</button></div>`,"flow");BACK=home;
  $("#o").onclick=ours;$("#h").onclick=home}
 
 
 // ================= modal / join / wheel / want / backup =================
-function popSheet(html){closeSheet();const bg=document.createElement("div");bg.className="sheet-bg";const sh=document.createElement("div");sh.className="sheet";sh.innerHTML=`<div class="grab"></div>${html}`;bg.onclick=closeSheet;document.body.append(bg,sh);return sh}
+function popSheet(html){closeSheet();const bg=document.createElement("div");bg.className="sheet-bg";const sh=document.createElement("div");sh.className="sheet";armBack();sh.innerHTML=`<div class="grab"></div>${html}`;bg.onclick=closeSheet;document.body.append(bg,sh);return sh}
 let joinAsked=LS.get("joinAsked",null);
 function maybeJoinPop(){
  const n=liveActive();if(!n||!ME||n.host===ME||n.status==="done")return;
@@ -743,7 +748,7 @@ function wantPick(){
   ${segH("wo",[["any","Aspoň jeden"],["both","Chceme oba"]],only)}
   ${L.length>=2?`<button class="btn" id="spin" style="margin-top:12px">🎡 Nevíte? Kolo štěstí</button>`:""}
   <div id="list">${L.slice(0,40).map(o=>filmRow(o.f,`<span class="small">${o.x.wf&&o.x.wv?"chcete oba 💛":o.x.wf?"chce Filip":"chce Verča"}${o.f.pv.length?" · "+esc(o.f.pv.map(p=>PNAME[p]).filter(Boolean).slice(0,2).join(", ")):""}</span><div><button class="link" data-go="${o.f.id}" style="padding:0;font-weight:800;color:var(--teal)">Pouštíme tohle ›</button></div>`)).join("")||`<div class="empty">${only==="both"?"Zatím nic, co chcete oba. Zkus „Aspoň jeden“.":"Seznam je prázdnej. U filmu ťukni na „Chci vidět“."}</div>`}</div>
-  <button class="btn alt" id="bk">Zpět</button>`,"flow");
+  <button class="btn alt" id="bk">Zpět</button>`,"flow");BACK=home;
   bindRows();on("[data-go]","click",e=>{e.stopPropagation();chosen(+e.currentTarget.dataset.go)});
   on("#wo button","click",e=>{only=e.currentTarget.dataset.v;draw()});
   if($("#spin"))$("#spin").onclick=()=>wheel(L.slice(0,12).map(o=>o.f.id),id=>chosen(id));
@@ -803,10 +808,10 @@ function waitScr(other,txt){
 const fmtR=v=>v?String(v).replace(".",",")+"★":"";
 const STAR_P="M12 1.8l3.1 6.5 7.1.9-5.2 4.9 1.3 7.1L12 17.8l-6.3 3.4 1.3-7.1L1.8 9.2l7.1-.9z";
 const starSvg=c=>`<svg viewBox="0 0 120 24" aria-hidden="true">${[0,1,2,3,4].map(i=>`<path transform="translate(${i*24})" d="${STAR_P}" fill="${c}"/>`).join("")}</svg>`;
-function starsHtml(id,k,val,size,ro){val=val||0;const cls=size==="sm"?" sm":size?" big":"";
+function starsHtml(id,k,val,size,ro){val=val||0;if(ro&&!val)return`<span class="small" style="display:inline-block;padding:6px 0">zatím bez hvězd</span>`;const cls=size==="sm"?" sm":size?" big":"";
  return`<span class="stars${cls}${ro?" ro":""}" data-id="${id}" data-k="${k}" data-v="${val}" ${ro?"":`role="slider" tabindex="0" aria-label="Hodnocení" aria-valuemin="0" aria-valuemax="5" aria-valuenow="${val}"`}><span class="rt">${starSvg("var(--line)")}<span class="fg" style="width:${val/5*100}%">${starSvg("var(--gold)")}</span></span><span class="stars-val">${val?fmtR(val):(size&&size!=="sm"&&!ro?'<span class="hint">přejeď</span>':"")}</span></span>`}
 function paintStars(sp,v){sp.querySelector(".fg").style.width=v/5*100+"%";const t=sp.querySelector(".stars-val");if(t)t.innerHTML=v?fmtR(v):"";sp.setAttribute("aria-valuenow",v)}
-function commitStars(sp,n,after){const id=+sp.dataset.id,k=sp.dataset.k,key="r"+sk(k),cur=D.seen[id]||{},old=cur[key]||0,f=BYID.get(id)||EXTRA.get(id);
+function commitStars(sp,n,after){const id=+sp.dataset.id,k=sp.dataset.k;if(k!==ME){paintStars(sp,+sp.dataset.v||0);return toast("Hodnotit může jen "+nm(k)+" ve svým profilu")}const key="r"+sk(k),cur=D.seen[id]||{},old=cur[key]||0,f=BYID.get(id)||EXTRA.get(id);
  if(n===old)return;const p={[key]:n};if(n&&!cur[sk(k)]&&!cur.t){p[sk(k)]=1;if(!cur.d)p.d=today()}
  if(f&&n)learn(k,f,(n-(old||3))*.25,1);saveProf(k);saveSeen(id,p);sp.dataset.v=n;buzz(12);paintStars(sp,n);if(!n)toast("Hvězdy smazány");after&&after(n)}
 function bindStars(root=app,after){root.querySelectorAll(".stars:not(.ro)").forEach(sp=>{
@@ -901,10 +906,10 @@ function mine(keep){
   const opt=(v,t,cur)=>`<option value="${v}" ${String(cur)===String(v)?"selected":""}>${t}</option>`;
   const mr="r"+sk(ME);
   const extra=o=>{if(MF.tab==="want")return marks(o.f);
-   const st=`<div>${starsHtml(o.id,who,o.x[rk])}</div>`,tg=o.x.t?'<span class="mk both" style="font-size:11px">Spolu</span>':"";
+   const st=`<div>${starsHtml(o.id,who,o.x[rk],0,!mineV)}</div>`,tg=o.x.t?'<span class="mk both" style="font-size:11px">Spolu</span>':"";
    if(mineV)return st+tg;const myR=o.x[mr],iSaw=seenBy(o.id,ME);
    return st+`<span class="small">${iSaw?(myR?"Ty: "+fmtR(myR):"Tys to taky viděl"+(ME==="verca"?"a":"")):"Tys to neviděl"+(ME==="verca"?"a":"")}</span> ${tg}`};
-  body=`${!mineV?`<div class="howto" style="margin-top:2px">Koukáš na ${who==="verca"?"Verčiny":"Filipovy"} filmy. Můžeš za ${who==="verca"?"ni":"něj"} i hodnotit a označovat, uloží se ${who==="verca"?"jí":"mu"} to.</div>`:""}${MF.tab==="seen"?`<div style="display:flex;gap:8px;margin-top:10px"><button class="btn teal" id="rate" style="flex:1.3;margin:0">${mineV?"Swipovat viděný":"Swipovat za "+esc(AKU[who])}</button><button class="btn alt" id="addSeen" style="flex:1;margin:0">+ Přidat viděný</button></div>`:""}
+  body=`${!mineV?`<div class="howto" style="margin-top:2px">👀 Jen koukáš na ${who==="verca"?"Verčiny":"Filipovy"} filmy. Hodnotit ${who==="verca"?"je může jen ona":"je může jen on"} ve svým profilu.</div>`:""}${MF.tab==="seen"&&mineV?`<div style="display:flex;gap:8px;margin-top:10px"><button class="btn teal" id="rate" style="flex:1.3;margin:0">Swipovat viděný</button><button class="btn alt" id="addSeen" style="flex:1;margin:0">+ Přidat viděný</button></div>`:""}
   <div class="sel">
    ${MF.tab==="seen"?`<select id="fsS" aria-label="Hvězdy">${opt("all","Všechny ★",MF.star)}${RVALS.map(v=>opt(v,fmtR(v),MF.star)).join("")}${opt("none","Bez hvězd",MF.star)}</select>`:""}
    <select id="fsG" aria-label="Žánr">${opt("","Všechny žánry",MF.g)}${GCZ.map((g,i)=>opt(i,g,MF.g)).join("")}</select>
@@ -918,7 +923,7 @@ function mine(keep){
  bindRows();bindStars(app,()=>{});bindPeople();
  on(".whosw button","click",e=>{MF.who=e.currentTarget.dataset.who;MF.n=60;mine(true)});
  on("#mt button","click",e=>{MF.tab=e.currentTarget.dataset.v;if(MF.tab!=="seen"&&MF.sort==="stars")MF.sort="date";MF.n=60;mine(true)});
- if($("#rate"))$("#rate").onclick=()=>rateMenu(who);
+ if($("#rate"))$("#rate").onclick=()=>rateMenu(ME);
  if($("#addSeen"))$("#addSeen").onclick=()=>{FF.q="";FF.hide=0;browse();setTimeout(()=>{const i=$("#q");i&&i.focus()},50)};
  if($("#fsS"))$("#fsS").onchange=e=>{MF.star=e.target.value;mine(true)};
  if($("#fsG"))$("#fsG").onchange=e=>{MF.g=e.target.value;mine(true)};
@@ -926,7 +931,7 @@ function mine(keep){
  if($("#fsX"))$("#fsX").onclick=()=>{MF.star="all";MF.g="";mine(true)};
  on("[data-rv]","click",e=>{MF.tab="seen";MF.star=e.currentTarget.dataset.rv;mine()});
  on("[data-gi]","click",e=>{MF.tab="seen";MF.star="all";MF.g=e.currentTarget.dataset.gi;mine()});
- on(".mini","click",e=>sheet(+e.currentTarget.dataset.id));
+ on(".mini","click",e=>sheet(+e.currentTarget.dataset.id));if($("#wrapS"))$("#wrapS").onclick=wrapped;
  if($("#more"))$("#more").onclick=()=>{MF.n+=80;mine(true)}}
 
 function statsView(who,seen){
@@ -971,13 +976,13 @@ function statsView(who,seen){
  const cmp=`<div class="sbox"><h3>${ty?"Ty":nm(who)} a ${nm(o2)}</h3>
   <div class="stats" style="margin-top:6px">${stat(both.length,"viděli oba")}${stat(tog,"spolu")}${stat(shoda==null?"–":shoda+" %","shoda ve ★")}</div>
   ${br.length?`<p class="small" style="margin:8px 0 0">Shoda se počítá z ${br.length} filmů, který jste ohodnotili oba. ${diff<.5?"Máte skoro stejnej vkus 💛":diff<1?"Většinou se shodnete.":"Občas se dost rozcházíte 😄"}</p>`:`<p class="small" style="margin:8px 0 0">Až ohodnotíte stejný filmy oba, ukážu, jak moc se shodnete.</p>`}</div>`;
- return`<div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))">${stat(seen.length,"filmů viděno")}${stat(hrs+" h",hrs>=24?"u filmů ("+num1(hrs/24)+" dne)":"u filmů")}${stat(avg?num1(avg)+"★":"–","průměrný hodnocení")}${stat(thisY,"letos označeno")}</div>
+ return`<button class="btn" id="wrapS" style="background:linear-gradient(120deg,#a3122a,#7a3fb0);margin:10px 0 0">🎬 Váš filmovej rok</button><div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))">${stat(seen.length,"filmů viděno")}${stat(hrs+" h",hrs>=24?"u filmů ("+num1(hrs/24)+" dne)":"u filmů")}${stat(avg?num1(avg)+"★":"–","průměrný hodnocení")}${stat(thisY,"letos označeno")}</div>
  ${hist}${gen}${bst}${crowd}${dirs}${acts}${dec}${act}${cmp}`}
 
 // ================= Swipování viděl / neviděl =================
 function rateMode(whoArg,opts){
  if(!ME)return whoAmI();
- const RW=COUPLE.includes(whoArg)?whoArg:ME,rsk="rateSkip_"+RW;if(RW===ME&&!LS.get(rsk,null)&&LS.get("rateSkip",null))LS.set(rsk,LS.get("rateSkip",[]));
+ const RW=ME,rsk="rateSkip_"+RW;if(RW===ME&&!LS.get(rsk,null)&&LS.get("rateSkip",null))LS.set(rsk,LS.get("rateSkip",[]));
  const me=sk(RW),skip=new Set(LS.get(rsk,[])),ver=RW==="verca"?"a":"";
  const q=((opts&&opts.films)||DB).filter(f=>!skip.has(f.id)&&!(D.seen[f.id]&&(D.seen[f.id][me]||D.seen[f.id].t||D.seen[f.id]["w"+me]))).slice(0,500);
  let i=0,cnt={s:0,n:0,w:0};const hist=[];
@@ -989,7 +994,7 @@ function rateMode(whoArg,opts){
    <div style="display:flex;flex-direction:column;align-items:center;padding:0 0 14px"><span class="small">Viděl${ver}? Přejeď prstem po hvězdách (jde i 3,5)</span>${starsHtml(f.id,RW,0,1)}</div></div></div>
   <button class="link" id="want" style="display:block;margin:6px auto 0">♥ Neviděl${ver}, ale ${RW===ME?"chci":"chce"} vidět</button>
   <div class="swbar"><button class="u" id="undo" aria-label="Zpět" ${hist.length?"":"disabled style='opacity:.35'"}>${IC.undo}</button><button class="n" id="no">${IC.x}Neviděl${ver}</button><button class="y" id="yes">${IC.ok}Viděl${ver}</button></div>
-  <button class="btn alt" id="end" style="margin-bottom:70px">Hotovo</button>`,"flow");
+  <button class="btn alt" id="end" style="margin-bottom:70px">Hotovo</button>`,"flow");BACK=()=>{if(opts)return rateMenu(RW);MF.who=RW;mine()};
   const cd=$("#cd");let x0=null,dx=0,busy=false;
   const go=(kind)=>{if(busy)return;busy=true;hist.push({i,id:f.id,kind});
    if(kind==="s"){if(!(D.seen[f.id]||{})[me])saveSeen(f.id,{[me]:1});cnt.s++}else if(kind==="n"){skip.add(f.id);LS.set(rsk,[...skip].slice(-4000));cnt.n++}else{saveSeen(f.id,{["w"+me]:1});cnt.w++}
@@ -1027,7 +1032,7 @@ async function setFilms(st){
  return null}
 function rateMenu(whoArg){
  if(!ME)return whoAmI();
- const RW=COUPLE.includes(whoArg)?whoArg:ME,x=sk(RW),ver=RW==="verca"?"a":"",ty=RW===ME;
+ const RW=ME,x=sk(RW),ver=RW==="verca"?"a":"",ty=RW===ME;
  const left=L=>L.filter(f=>!(D.seen[f.id]&&(D.seen[f.id][x]||D.seen[f.id].t||D.seen[f.id]["w"+x]))).length;
  const decs=[[1970,"Starší"],[1980,"80. léta"],[1990,"90. léta"],[2000,"2000–09"],[2010,"2010–19"],[2020,"2020+"]];
  render(`<span class="who">${av(RW)}${ty?"Swipuješ za sebe":"Swipuješ za "+esc(AKU[RW])}</span>
@@ -1036,7 +1041,7 @@ function rateMenu(whoArg){
  <h3>Režisér nebo herec</h3><input type="search" id="pq" placeholder="Třeba Nolan, DiCaprio, Tarantino…"><div class="hs" id="pres" style="margin-top:6px"></div>
  <h3>Podle žánru</h3><div class="hs">${GCZ.map((g,i)=>`<button class="chip" data-gen="${i}">${g}</button>`).join("")}</div>
  <h3>Podle let</h3><div class="hs">${decs.map(d=>`<button class="chip" data-dec="${d[0]}">${d[1]}</button>`).join("")}</div>
- <button class="btn alt" id="bk" style="margin-top:18px">Zpět</button>`,"flow");
+ <button class="btn alt" id="bk" style="margin-top:18px">Zpět</button>`,"flow");BACK=()=>{MF.who=ME;mine()};
  const go=(title,films)=>{if(!films||!films.length)return toast("Nic jsem nenašel");if(!left(films))return toast("Tady už máš všechno označený 👍");rateMode(RW,{title,films})};
  on("[data-set]","click",async e=>{const b=e.currentTarget,st=SETS.find(s=>s.k===b.dataset.set);if(st.k==="mix")return rateMode(RW);
   b.classList.add("ld");const sm=b.querySelector("small"),old=sm.textContent;sm.textContent="Načítám…";
@@ -1066,7 +1071,7 @@ function ours(keep){
  ${dis.length?`<h3>Tady jste se neshodli</h3>${dis.map(o=>filmRow(o.f,`<span class="small">Filip ${fmtR(o.x.rf)} · Verča ${fmtR(o.x.rv)}</span>`)).join("")}`:""}
  <h3>Viděli jsme spolu</h3>
  ${T.length?T.slice(0,150).map(o=>o.f?`<div class="ticket" style="padding:10px 14px">${filmRow(o.f,o.x.d?`<span class="small">${new Date(o.x.d).toLocaleDateString("cs")}</span>`:"").replace('class="row"','class="row" style="border:0;padding:0"')}
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">${COUPLE.map(k=>`<div style="display:flex;align-items:center;gap:6px">${av(k)}${starsHtml(o.id,k,o.x["r"+sk(k)],"sm")}</div>`).join("")}</div></div>`:"").join(""):`<div class="empty">Zatím nic. Až spolu vyberete film, objeví se tady.<br>Starší společný filmy si označte v detailu filmu (Viděli jsme spolu).</div>`}`;
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">${COUPLE.map(k=>`<div style="display:flex;align-items:center;gap:6px">${av(k)}${starsHtml(o.id,k,o.x["r"+sk(k)],"sm",k!==ME)}</div>`).join("")}</div></div>`:"").join(""):`<div class="empty">Zatím nic. Až spolu vyberete film, objeví se tady.<br>Starší společný filmy si označte v detailu filmu (Viděli jsme spolu).</div>`}`;
  if(keep&&view==="ours")keepScroll(()=>{setTab("ours");app.innerHTML=`<div>${html}</div>`});else render(html,"ours");
  bindRows();bindStars(app,()=>{});on(".mini","click",e=>sheet(+e.currentTarget.dataset.id))}
 
@@ -1092,8 +1097,46 @@ function settings(){
  $("#inv").onclick=invite;$("#bk").onclick=home;bindPeople();
  $("#bkp").onclick=backupData;$("#rst").onclick=()=>$("#rstF").click();$("#rstF").onchange=e=>{const f=e.target.files[0];if(f)restoreData(f)}}
 
+
+// ================= Váš filmovej rok =================
+function yearData(){
+ const Y=String(new Date().getMonth()===0?new Date().getFullYear()-1:new Date().getFullYear());
+ const E=Object.entries(D.seen).map(([id,x])=>({id:+id,x,f:BYID.get(+id)||EXTRA.get(+id)})).filter(o=>o.f&&(o.x.d||"").startsWith(Y));
+ return{Y,E}}
+function wrapped(){
+ const{Y,E}=yearData(),T=E.filter(o=>o.x.t),hrs=Math.round(T.reduce((a,o)=>a+(o.f.r||0),0)/60);
+ const per=k=>{const s=sk(k),L=E.filter(o=>o.x[s]||o.x.t),R=L.filter(o=>o.x["r"+s]);const best=[...R].sort((a,b)=>b.x["r"+s]-a.x["r"+s]||b.f.vb-a.f.vb)[0];
+  return{n:L.length,h:Math.round(L.reduce((a,o)=>a+(o.f.r||0),0)/60),avg:R.length?R.reduce((a,o)=>a+o.x["r"+s],0)/R.length:0,best}};
+ const gc=GCZ.map((g,i)=>[g,E.filter(o=>o.f.g&(1<<i)).length]).sort((a,b)=>b[1]-a[1])[0];
+ const both=E.filter(o=>o.x.rf&&o.x.rv),shoda=both.length?Math.max(0,Math.round(100-both.reduce((a,o)=>a+Math.abs(o.x.rf-o.x.rv),0)/both.length/4.5*100)):null;
+ const fav=[...both].sort((a,b)=>(b.x.rf+b.x.rv)-(a.x.rf+a.x.rv))[0];
+ const pst=f=>`<div style="width:46%;margin:14px auto 8px">${ps(f,"","aspect-ratio:2/3;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.35)",1)}</div>`;
+ const sl=(bg,html)=>`<div class="wslide" style="background:${bg}">${html}</div>`;
+ const slides=[
+  sl("linear-gradient(160deg,#a3122a,#3a0712)",`<small>Fíďa a Unka</small><div class="wbig">${Y}</div><h3>Váš filmovej rok</h3><p>Swipuj doprava →</p>`),
+  sl("linear-gradient(160deg,#0e8a8c,#06393a)",`<small>Spolu jste viděli</small><div class="wbig">${T.length}</div><h3>${T.length===1?"film":T.length<5?"filmy":"filmů"}</h3><p>To je ${hrs} hodin na gauči 🛋️</p>`),
+  ...COUPLE.map(k=>{const d=per(k);return sl(k==="filip"?"linear-gradient(160deg,#0e6f8c,#082a3a)":"linear-gradient(160deg,#c4183a,#4a0616)",`<small>${nm(k)}</small><div class="wbig">${d.n}</div><h3>filmů · ${d.h} h</h3>${d.avg?`<p>Průměrně ${num1(d.avg)}★</p>`:""}${d.best?`${pst(d.best.f)}<p>Nejvíc ${k==="verca"?"jí":"mu"} sedl <b>${esc(d.best.f.t)}</b></p>`:""}`)}),
+  gc&&gc[1]?sl("linear-gradient(160deg,#f2b134,#7a4a00)",`<small>Nejčastější žánr</small><div class="wbig" style="font-size:54px">${gc[0]}</div><p>${gc[1]}× tenhle rok</p>`):"",
+  sl("linear-gradient(160deg,#7a3fb0,#2a1040)",`<small>Shoda ve hvězdách</small><div class="wbig">${shoda==null?"?":shoda+" %"}</div>${fav?`${pst(fav.f)}<p>Váš společnej favorit: <b>${esc(fav.f.t)}</b></p>`:"<p>Ohodnoťte víc společnejch filmů 😉</p>"}`)].filter(Boolean);
+ const sh=popSheet(`<div class="wrap">${slides.join("")}</div><div class="wdots">${slides.map((_,i)=>`<i class="${i?"":"on"}"></i>`).join("")}</div><button class="btn alt" id="wC">Zavřít</button>`);
+ const w=sh.querySelector(".wrap");w.onscroll=()=>{const i=Math.round(w.scrollLeft/w.clientWidth);sh.querySelectorAll(".wdots i").forEach((d,j)=>d.classList.toggle("on",i===j))};
+ sh.querySelector("#wC").onclick=closeSheet;confetti()}
+
+// ================= zpět (tlačítko vlevo nahoře i systémový zpět na Androidu) =================
+let BACK=null;
+function armBack(){try{if(!history.state||!history.state.fu)history.pushState({fu:1},"")}catch(e){}}
+function leaveFlow(){const live=S.mode==="live";const sh=popSheet(`<h2>Odejít${live?"":" z výběru"}?</h2><p class="sub">${live?"Výběr poběží dál, vrátíš se do něj přes zelenej pruh na Domů.":"Rozdělanej výběr se zahodí."}</p><button class="btn" id="lY">Odejít domů</button><button class="btn alt" id="lN">Zůstat</button>`);
+ sh.querySelector("#lY").onclick=()=>{closeSheet();S={};home()};sh.querySelector("#lN").onclick=()=>{closeSheet();armBack()}}
+function goBack(){
+ if(document.querySelector(".sheet")){document.querySelectorAll(".sheet,.sheet-bg").forEach(e=>e.remove());if(view!=="home")armBack();return}
+ if(BACK){const f=BACK;return f()}
+ if(view==="flow"||view==="wait")return leaveFlow();
+ if(view==="home"||view==="who")return;
+ S={};home()}
+addEventListener("popstate",()=>{goBack();if(view!=="home"&&view!=="who"||document.querySelector(".sheet"))armBack()});
+
 // ================= wiring =================
-$("#logo").onclick=()=>{S={};home()};$("#meBtn").onclick=()=>{if(PAIR){closeSheet();whoAmI()}};
+$("#logo").onclick=()=>{closeSheet();S={};home()};$("#hBack").onclick=()=>goBack();$("#meBtn").onclick=()=>{if(PAIR){closeSheet();whoAmI()}};
 document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{closeSheet();const t=b.dataset.t;if(t==="home"){S={};home()}else if(t==="find")browse();else if(t==="mine")mine();else ours()});
 meBtn();
 let dataReady=null;
