@@ -537,7 +537,7 @@ function home(){
   <div class="row2"><button id="solo">Jen pro mě</button><button id="quick">Překvap nás</button></div></div>
  <div class="qa"><button id="rate"><span>★</span>Označit viděný</button><button id="findSeen"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="var(--teal)" stroke-width="2.6" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Najít film</button></div>
  ${nudge}
- ${both.length||rest.length?hd(`Chceme vidět${both.length?` <em>${both.length}× oba</em>`:""}`,`<button class="link" id="wantP">Vybrat z nich ›</button>`)+shelf([...both,...rest].slice(0,15),f=>both.includes(f)?"chcete oba":wants(f.id,"filip")?"chce Filip":"chce Verča"):""}
+ ${both.length||rest.length?hd(`Seznam „Chci vidět“${both.length?` <em>💛 ${both.length} ${both.length===1?"shoda":both.length<5?"shody":"shod"}</em>`:""}`,`<button class="link" id="wantP">Vybrat z nich ›</button>`)+shelf([...both,...rest].slice(0,15),f=>both.includes(f)?"💛 chcete oba":"jen "+(wants(f.id,"filip")?"Filip":"Verča")):""}
  ${kino.length?hd("Teď v kinech",`<button class="link" id="kino">Vybrat do kina ›</button>`)+shelf(kino,f=>SHOWR()?"★ "+f.v.toFixed(1):(GCZ[gl(f.g)[0]]||"")):""}
  ${nov.length?hd(pl.length?"Novinky na vašem streamingu":"Novinky na streamingu")+shelf(nov,f=>esc(PNAME[(pl.length?f.pv.find(p=>pl.includes(p)):f.pv[0])]||"")):""}
  ${!db?`<p class="small" style="margin-top:16px">Teď to nejde připojit k internetu, data se uložej, až bude signál.</p>`:""}`,"home");
