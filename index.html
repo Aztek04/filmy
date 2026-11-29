@@ -187,6 +187,8 @@ input[type=search],input[type=text]{width:100%;font:16px Archivo,sans-serif;padd
 .wrap{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;scrollbar-width:none;margin-top:6px}.wrap::-webkit-scrollbar{display:none}.wslide{flex:0 0 100%;scroll-snap-align:center;border-radius:22px;color:#fff;text-align:center;padding:28px 18px;min-height:58vh;display:flex;flex-direction:column;justify-content:center}.wslide small{font-weight:700;opacity:.8;text-transform:uppercase;letter-spacing:.08em;font-size:12px}.wslide h3{color:#fff;margin:4px 0;font-size:20px}.wslide p{margin:6px 0;opacity:.92}.wbig{font:400 84px/1 Anton,sans-serif;margin:10px 0 0}.wdots{display:flex;justify-content:center;gap:6px;margin:10px 0}.wdots i{width:7px;height:7px;border-radius:50%;background:var(--line)}.wdots i.on{background:var(--ink);width:18px;border-radius:4px}
 .qa{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.qa button{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--panel);border:1.5px solid var(--line);border-radius:16px;padding:13px 8px;font-weight:800;font-size:15px;color:var(--ink)}.qa span{color:var(--gold);font-size:18px}.qa button:active{transform:scale(.97)}
 .hh{display:flex;justify-content:space-between;align-items:center;gap:8px}.hh em{font-style:normal;font-weight:700;color:var(--red2);font-size:13px}.hh .link{padding:0;min-height:0;white-space:nowrap}
+.wantbox{background:var(--panel);border:1.5px solid var(--line);border-radius:20px;padding:14px 16px 6px;margin:16px 0;overflow:hidden}.wantbox h4{margin:14px 0 6px;font-size:14px}.wantbox .shelf{margin:0 -16px;padding:2px 16px 8px}
+.wantline{display:flex;gap:10px;align-items:flex-start;background:var(--goldbg);border-radius:14px;padding:10px 12px;margin:10px 0 0;font-size:14px}.wantline.both{background:color-mix(in srgb,var(--red2) 14%,var(--panel))}
 .howto{background:var(--tealbg);border-radius:16px;padding:12px 14px;margin:10px 0 4px;font-size:14px;line-height:1.45}.howto ol{margin:6px 0;padding-left:20px}.howto li{margin:4px 0}
 .note{background:var(--tealbg);border-radius:14px;padding:12px 14px;font-size:14px;margin:12px 0}
 .seg{display:flex;background:var(--bg2);border-radius:14px;padding:4px;gap:4px;margin:10px 0}
@@ -440,12 +442,13 @@ function sheet(id){
   sh.innerHTML=`<div class="grab"></div><div class="card" style="box-shadow:none;border:0">${bigCard(f)}</div>
   ${ME&&!seenBy(id,ME)?`<button class="btn teal" id="iSaw">✓ Viděl${ME==="verca"?"a":""} jsem to</button>`:""}
   <div class="tg">${tb("f","Filip viděl")}${tb("v","Verča viděla")}${tb("t","Viděli jsme spolu","both")}${tb(ME?"w"+sk(ME):"wf",ME?"Chci vidět ("+nm(ME)+")":"Chci vidět","w")}</div>
+  ${(()=>{if(!ME)return"";const o=COUPLE.find(k=>k!==ME),me_=wants(id,ME),ot=wants(id,o);return me_&&ot?`<div class="wantline both">💛 <span><b>Shoda!</b> Chcete to vidět oba. Ve výběru to dostane přednost.</span></div>`:ot?`<div class="wantline">💛 <span><b>${esc(nm(o))} to chce vidět.</b> Dej „Chci vidět“ taky a máte shodu.</span></div>`:me_?`<div class="wantline">⏳ <span>Zatím to chceš jen ty. Až si to přidá i ${esc(nm(o))}, bude z toho shoda.</span></div>`:""})()}
   ${COUPLE.some(k=>seenBy(id,k))?`<h3 style="margin-top:16px">Hodnocení</h3><div>${COUPLE.filter(k=>seenBy(id,k)).map(k=>`<div style="display:flex;align-items:center;justify-content:space-between"><span style="font-weight:700;display:flex;gap:8px;align-items:center">${av(k)}${nm(k)}</span>${starsHtml(id,k,s["r"+sk(k)],0,k!==ME)}</div>`).join("")}</div>`:""}
   <div id="xtra">${X?xtra(X):`<p class="small" style="margin-top:12px">Načítám trailer a podobný filmy…</p>`}</div>
   ${f.pv.length?`<p class="small" style="margin-top:12px"><b>Kde to běží:</b> ${esc(f.pv.map(p=>PNAME[p]).filter(Boolean).join(", "))}${f.rb?" · půjčovna":""}</p>`:f.rb?`<p class="small" style="margin-top:12px">K půjčení online</p>`:""}
   <button class="btn alt" id="shClose">Zavřít</button>`;
   bindMore(sh);sh.querySelectorAll("[data-sim]").forEach(b=>b.onclick=()=>sheet(+b.dataset.sim));
-  sh.querySelectorAll(".tgb").forEach(b=>b.onclick=()=>{const key=b.dataset.k,cur=(D.seen[id]||{})[key]?1:0,p={[key]:cur?0:1};if(key==="t"&&!cur){p.f=1;p.v=1;if(!(D.seen[id]||{}).d)p.d=today()}saveSeen(id,p);buzz(8);draw()});
+  sh.querySelectorAll(".tgb").forEach(b=>b.onclick=()=>{const key=b.dataset.k,cur=(D.seen[id]||{})[key]?1:0,p={[key]:cur?0:1};if(ME&&key==="w"+sk(ME)&&!cur&&wants(id,COUPLE.find(k=>k!==ME))){setTimeout(()=>{toast("💛 Shoda! Oba to chcete vidět");confetti()},50)}if(key==="t"&&!cur){p.f=1;p.v=1;if(!(D.seen[id]||{}).d)p.d=today()}saveSeen(id,p);buzz(8);draw()});
   bindStars(sh,()=>setTimeout(draw,150));if(sh.querySelector("#iSaw"))sh.querySelector("#iSaw").onclick=()=>{saveSeen(id,{[sk(ME)]:1,...((D.seen[id]||{}).d?{}:{d:today()})});buzz(10);toast("Uloženo, dej hvězdy");draw()};
   sh.querySelector("#shClose").onclick=closeSheet};
  let X=null;
@@ -537,7 +540,12 @@ function home(){
   <div class="row2"><button id="solo">Jen pro mě</button><button id="quick">Překvap nás</button></div></div>
  <div class="qa"><button id="rate"><span>★</span>Označit viděný</button><button id="findSeen"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="var(--teal)" stroke-width="2.6" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Najít film</button></div>
  ${nudge}
- ${both.length||rest.length?hd(`Seznam „Chci vidět“${both.length?` <em>💛 ${both.length} ${both.length===1?"shoda":both.length<5?"shody":"shod"}</em>`:""}`,`<button class="link" id="wantP">Vybrat z nich ›</button>`)+shelf([...both,...rest].slice(0,15),f=>both.includes(f)?"💛 chcete oba":"jen "+(wants(f.id,"filip")?"Filip":"Verča")):""}
+ ${(()=>{if(!both.length&&!rest.length)return"";const o=COUPLE.find(k=>k!==ME)||"verca",mine_=rest.filter(f=>ME&&wants(f.id,ME)),his=rest.filter(f=>!(ME&&wants(f.id,ME)));
+  return`<div class="wantbox"><div class="hh" style="margin:0"><h3 style="margin:0">Chci vidět</h3><button class="link" id="wantP">Vybrat z nich ›</button></div>
+  <p class="small" style="margin:4px 0 0">💛 <b>Shoda</b> = chcete to oba, appka to nabízí jako první. Filmy jen jednoho se stanou shodou, když si je přidá i ten druhej.</p>
+  ${both.length?`<h4>💛 Chcete oba · ${both.length}</h4>${shelf(both.slice(0,15),()=>"💛 shoda")}`:`<p class="small" style="margin:10px 0 0"><b>Zatím žádná shoda.</b> Mrkněte, co chce ten druhej 👇</p>`}
+  ${his.length?`<h4>Chce ${esc(nm(o))} · přidáš se?</h4>${shelf(his.slice(0,15),()=>"chce "+esc(nm(o)))}`:""}
+  ${mine_.length?`<h4>Chceš jen ty · ${mine_.length}</h4>${shelf(mine_.slice(0,15),()=>"čeká na "+esc(AKU[o]))}`:""}</div>`})()}
  ${kino.length?hd("Teď v kinech",`<button class="link" id="kino">Vybrat do kina ›</button>`)+shelf(kino,f=>SHOWR()?"★ "+f.v.toFixed(1):(GCZ[gl(f.g)[0]]||"")):""}
  ${nov.length?hd(pl.length?"Novinky na vašem streamingu":"Novinky na streamingu")+shelf(nov,f=>esc(PNAME[(pl.length?f.pv.find(p=>pl.includes(p)):f.pv[0])]||"")):""}
  ${!db?`<p class="small" style="margin-top:16px">Teď to nejde připojit k internetu, data se uložej, až bude signál.</p>`:""}`,"home");
