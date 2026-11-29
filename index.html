@@ -181,6 +181,7 @@ input[type=search],input[type=text]{width:100%;font:16px Archivo,sans-serif;padd
 .sugg button{text-align:left;background:var(--panel);border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;min-height:44px;font-weight:600}
 .ban{display:flex;justify-content:space-between;align-items:center;background:var(--ink);color:var(--bg);border-radius:12px;padding:6px 6px 6px 14px;margin:6px 0;font-weight:700}
 .ban button{background:transparent;color:var(--bg);border:0;min-width:44px;min-height:38px;font-size:18px}
+.howto{background:var(--tealbg);border-radius:16px;padding:12px 14px;margin:10px 0 4px;font-size:14px;line-height:1.45}.howto ol{margin:6px 0;padding-left:20px}.howto li{margin:4px 0}
 .note{background:var(--tealbg);border-radius:14px;padding:12px 14px;font-size:14px;margin:12px 0}
 .seg{display:flex;background:var(--bg2);border-radius:14px;padding:4px;gap:4px;margin:10px 0}
 .seg button{flex:1;border:0;background:none;border-radius:10px;min-height:42px;font-weight:700;font-size:14px;color:var(--soft)}
@@ -538,7 +539,17 @@ function drawSetup(){
  const s=S.setup,top=PROV.slice(0,9);
  render(`<h2>${S.solo?"Film jen pro tebe":s.where==="kino"?"Jdeme do kina":"Než začnete"}</h2>
  ${S.solo?"":`<h3>Jak budete vybírat</h3>`}${S.solo?"":`<div class="seg" id="md"><button data-v="live" class="${S.mode==="live"?"on":""}">Každej na svým mobilu</button><button data-v="one" class="${S.mode==="one"?"on":""}">Na jednom mobilu</button></div>`}
- ${S.solo?"":S.mode==="one"?`<div class="chips" id="pl">${COUPLE.map(k=>`<button class="chip ${S.players.includes(k)?"on":""}" data-k="${k}">${nm(k)}</button>`).join("")}${Object.entries(S.guests).map(([k,v])=>`<button class="chip on" data-g="${k}">${esc(v)} ✕</button>`).join("")}<button class="chip" id="addG">+ host</button></div><div id="gIn" hidden style="margin-top:8px"><input type="text" id="gName" placeholder="Jméno hosta a Enter" maxlength="16"></div>`:`<p class="small" style="margin:0">Druhýmu naskočí upozornění, ať se připojí.</p>`}
+ ${S.solo?"":S.mode==="one"?`<div class="chips" id="pl">${COUPLE.map(k=>`<button class="chip ${S.players.includes(k)?"on":""}" data-k="${k}">${nm(k)}</button>`).join("")}${Object.entries(S.guests).map(([k,v])=>`<button class="chip on" data-g="${k}">${esc(v)} ✕</button>`).join("")}<button class="chip" id="addG">+ host</button></div><div id="gIn" hidden style="margin-top:8px"><input type="text" id="gName" placeholder="Jméno hosta a Enter" maxlength="16"></div>`:`<button class="link" id="howL" style="padding:0;margin-top:2px">Jak to funguje?</button>`}
+ ${S.solo?"":`<div class="howto" id="howBox" ${LS.get("howSeen",0)?"hidden":""}>${S.mode==="live"?`<b>Každej na svým mobilu</b>
+  <ol><li><b>Ty</b> tady nastavíš, kde a jak dlouho koukáte, a dáš <b>Spustit pro oba</b>.</li>
+  <li>${esc(nm(COUPLE.find(k=>k!==ME)||"verca"))} si otevře appku. Na <b>Domů</b> jí nahoře svítí zelenej pruh <b>„Připoj se“</b>, ťukne na něj.</li>
+  <li>Každej vyplní <b>svůj kvíz</b>. Odpovědi toho druhýho neuvidíte, nikdo nikoho neovlivní.</li>
+  <li>Pak oba swipujete <b>stejný filmy</b>: doprava = jo, doleva = ne.</li>
+  <li>Na konci uvidíte <b>shody</b>, filmy, kde jste oba dali jo. Vyberete jeden a hotovo 🍿</li></ol>
+  <span class="small">Kdo je dřív hotovej, chvilku počká, appka se posune sama.</span>`:`<b>Na jednom mobilu</b>
+  <ol><li>Kvíz vyplňuje <b>nejdřív jeden, pak druhej</b>. Appka řekne, kdy si máte mobil předat (a ať se ten druhej nedívá).</li>
+  <li>Stejně tak swipování: každej projede stejný filmy zvlášť.</li>
+  <li>Nakonec ukáže, na čem jste se shodli. Jde přidat i <b>host</b> (třeba kámoš na návštěvě).</li></ol>`}<button class="link" id="howOk" style="padding:0;display:block;margin-top:6px">Rozumím, skrýt</button></div>`}
  <h3>${S.solo?"Kde koukáš":"Kde koukáte"}</h3><div class="seg" id="wh"><button data-v="home" class="${s.where==="home"?"on":""}">Doma</button><button data-v="kino" class="${s.where==="kino"?"on":""}">V kině</button></div>
  ${s.where==="home"?`<h3>Co máte za streaming</h3><div class="chips" id="pf">${top.map(p=>`<button class="chip tl ${s.plat.includes(p[0])?"on":""}" data-v="${p[0]}">${esc(p[1])}</button>`).join("")}<button class="chip tl ${s.rent?"on":""}" id="rent">I filmy mimo streaming</button></div><p class="small">${s.rent||!s.plat.length?"Nabídnu cokoliv, ať to běží kdekoliv.":"Jen filmy, co na tom běží."} Pamatuju si to.</p>
  <h3>Kolik máte času</h3><div class="chips" id="tm">${TIMES.map(t=>`<button class="chip ${s.time===t[0]?"on":""}" data-v="${t[0]}">${t[1]}</button>`).join("")}</div>`:`<p class="small">Jen filmy, co se teď hrajou v českých kinech.</p>`}
@@ -548,7 +559,8 @@ function drawSetup(){
  <button class="btn" id="go">${S.solo?"Začít":S.mode==="live"?"Spustit pro oba":"Začít kvíz"}</button><button class="btn alt" id="bk">Zpět</button>`,"setup");
  const re=()=>{LS.set("lastSetup",{plat:s.plat,rent:s.rent,len:s.len});drawSetup()};
  on("#ql button","click",e=>{s.len=+e.currentTarget.dataset.v;re()});
- on("#md button","click",e=>{const v=e.currentTarget.dataset.v;if(v==="live"&&!db)return toast("Funguje jen ve sdílený appce v Claude");S.mode=v;re()});
+ if($("#howL"))$("#howL").onclick=()=>{const b=$("#howBox");b.hidden=!b.hidden};if($("#howOk"))$("#howOk").onclick=()=>{LS.set("howSeen",1);$("#howBox").hidden=true};
+ on("#md button","click",e=>{const v=e.currentTarget.dataset.v;if(v==="live"&&!db)return toast("Teď nejde připojit k internetu, zkus to za chvilku");S.mode=v;re()});
  on("#wh button","click",e=>{s.where=e.currentTarget.dataset.v;re()});
  on("#pf .chip[data-v]","click",e=>{const v=+e.currentTarget.dataset.v;s.plat=s.plat.includes(v)?s.plat.filter(x=>x!==v):[...s.plat,v];re()});
  if($("#rent"))$("#rent").onclick=()=>{s.rent=!s.rent;re()};
@@ -701,8 +713,9 @@ function routeLive(){
 function waitScr(other,txt){
  const row=k=>{const p=live.p[k],n=live.now,ok=p&&p.sid===n.sid;const st=!ok?"ještě nezačal"+(k==="verca"?"a":""):p.swipeDone&&(p.round||1)===(n.round||1)?"hotovo":p.quizDone?(n.status==="swipe"?"swipuje":"kvíz hotovej"):"vyplňuje";
   return`<div>${av(k)}${nm(k)}<span class="st ${st==="hotovo"||st==="kvíz hotovej"?"ok":""}">${st}</span></div>`};
- render(`<h2>${other?"Čekáme na "+AKU[other]:txt}</h2><p class="sub">${other?esc(nm(other))+" "+txt+". Jakmile bude hotov"+(other==="verca"?"á":"ý")+", samo se to posune.":"Chvilku…"}</p>
- <div class="wait">${COUPLE.map(row).join("")}</div><button class="btn alt" id="h">Zrušit výběr</button>`,"wait");
+ render(`<h2>${other?"Čekáme na "+AKU[other]:txt}</h2><p class="sub">${other&&!(live.p[other]&&live.p[other].sid===live.now.sid)?"Výběr běží, jen ještě chybí "+esc(nm(other))+".":other?esc(nm(other))+" "+txt+". Jakmile bude hotov"+(other==="verca"?"á":"ý")+", samo se to posune.":"Chvilku…"}</p>
+ <div class="wait">${COUPLE.map(row).join("")}</div>${other&&!(live.p[other]&&live.p[other].sid===live.now.sid)?`<div class="howto">${esc(nm(other))} se ještě nepřipojil${other==="verca"?"a":""}. Ať si otevře appku, na <b>Domů</b> nahoře ťukne na zelenej pruh <b>„Připoj se“</b>.<br><button class="link" id="nudge" style="padding:0;margin-top:6px">Poslat ${AKU[other]==="Verču"?"Verče":"Filipovi"} zprávu</button></div>`:""}<button class="btn alt" id="h">Zrušit výběr</button>`,"wait");
+ if($("#nudge"))$("#nudge").onclick=()=>{const t="Pojď vybrat film 🍿 Otevři Fíďu a Unku a ťukni na „Připoj se“.";if(navigator.share)navigator.share({text:t}).catch(()=>{});else{navigator.clipboard&&navigator.clipboard.writeText(t);toast("Zkopírováno, pošli to")}};
  $("#h").onclick=async()=>{await writeLive("live/now",{sid:null,status:"off",ts:0},true);S={};home()}}
 
 // ================= shared list helpers =================
