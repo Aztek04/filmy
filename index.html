@@ -181,6 +181,7 @@ input[type=search],input[type=text]{width:100%;font:16px Archivo,sans-serif;padd
 .sugg button{text-align:left;background:var(--panel);border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;min-height:44px;font-weight:600}
 .ban{display:flex;justify-content:space-between;align-items:center;background:var(--ink);color:var(--bg);border-radius:12px;padding:6px 6px 6px 14px;margin:6px 0;font-weight:700}
 .ban button{background:transparent;color:var(--bg);border:0;min-width:44px;min-height:38px;font-size:18px}
+.sets{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.sets button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;background:var(--panel);border:1.5px solid var(--line);border-radius:18px;padding:12px 14px;color:var(--ink);min-height:92px;transition:transform .12s}.sets button:active{transform:scale(.96)}.sets .ic{font-size:26px;line-height:1.1}.sets b{font-size:16px}.sets small{font-size:12px;color:var(--soft)}.sets button.ld{opacity:.6}
 .howto{background:var(--tealbg);border-radius:16px;padding:12px 14px;margin:10px 0 4px;font-size:14px;line-height:1.45}.howto ol{margin:6px 0;padding-left:20px}.howto li{margin:4px 0}
 .note{background:var(--tealbg);border-radius:14px;padding:12px 14px;font-size:14px;margin:12px 0}
 .seg{display:flex;background:var(--bg2);border-radius:14px;padding:4px;gap:4px;margin:10px 0}
@@ -459,12 +460,13 @@ async function personSheet(name){
   ${info?.biography?`<p class="small" style="margin-top:12px" id="bio">${esc(info.biography.length>260?info.biography.slice(0,260).replace(/\s\S*$/,"")+"…":info.biography)}${info.biography.length>260?' <button class="more" id="bioM">víc</button>':""}</p>`:info===null?`<p class="small" style="margin-top:12px">Načítám životopis…</p>`:""}
   ${me?`<div class="tg"><button class="tgb ${st==="fav"?"on w":"w"}" id="pFav"><span class="bx">${st==="fav"?"♥":""}</span>Mám ${isDir?"ho":"ho/ji"} rád${me==="verca"?"a":""}</button><button class="tgb ${st==="ban"?"on":""}" id="pBan"><span class="bx">${st==="ban"?"✓":""}</span>Zabanovat</button></div>
   <p class="small" style="margin-top:6px">${st==="ban"?"Filmy s tímhle člověkem ti appka nikdy nenabídne.":st==="fav"?"Filmy s tímhle člověkem půjdou ve výběru nahoru.":"♥ = filmy půjdou nahoru · Ban = už nikdy nenabídne"}</p>`:""}
-  <h3>Filmy</h3>${films.map(f=>filmRow(f,marks(f))).join("")||'<p class="small">Načítám…</p>'}
+  ${me&&inDB.length>2?`<button class="btn teal" id="pSw" style="margin-top:14px">Projet ${isDir?"jeho":""} filmy: viděl${me==="verca"?"a":""} / neviděl${me==="verca"?"a":""}</button>`:""}<h3>Filmy</h3>${films.map(f=>filmRow(f,marks(f))).join("")||'<p class="small">Načítám…</p>'}
   <button class="btn alt" id="shClose">Zavřít</button>`;
   sh.querySelectorAll(".row[data-id]").forEach(r=>r.onclick=()=>sheet(+r.dataset.id));
   const bm=sh.querySelector("#bioM");if(bm)bm.onclick=()=>{sh.querySelector("#bio").textContent=info.biography};
   const tgl=(key,other)=>{const P=D.prof[ME]=D.prof[ME]||{aff:{}};P[key]=P[key]||[];P[other]=(P[other]||[]).filter(x=>x!==k);P[key]=P[key].includes(k)?P[key].filter(x=>x!==k):[...P[key],k];saveProf(ME);buzz(10);draw()};
   if(sh.querySelector("#pFav")){sh.querySelector("#pFav").onclick=()=>tgl("favP","banP");sh.querySelector("#pBan").onclick=()=>tgl("banP","favP")}
+  if(sh.querySelector("#pSw"))sh.querySelector("#pSw").onclick=()=>{closeSheet();personSet(name)};
   sh.querySelector("#shClose").onclick=closeSheet};
  draw();bg.onclick=closeSheet;document.body.append(bg,sh);
  try{const sr=await tmdb("/search/person",{query:name});const p0=(sr.results||[])[0];
@@ -518,7 +520,7 @@ function home(){
  <div class="stats"><div class="stat"><b>${tog.length}</b><span>spolu viděno</span></div><div class="stat"><b>${ME?all.filter(([,x])=>x[sk(ME)]||x.t).length:all.length}</b><span>${ME?"viděl"+(ME==="verca"?"a":"")+" jsem":"viděno"}</span></div><div class="stat"><b>${wl.length}</b><span>chceme vidět</span></div></div>
  
  ${!db?`<p class="small">Teď to nejde připojit k internetu, data se uložej, až bude signál.</p>`:!canWrite?`<p class="small">Tady můžeš jen koukat.</p>`:""}`,"home");
- $("#start").onclick=()=>setup();$("#solo").onclick=()=>setup({solo:1});$("#quick").onclick=quick;if($("#kino"))$("#kino").onclick=()=>setup({where:"kino"});$("#rate").onclick=rateMode;$("#findSeen").onclick=()=>{FF.q="";FF.hide=0;browse();setTimeout(()=>{const i=$("#q");i&&i.focus()},60)};
+ $("#start").onclick=()=>setup();$("#solo").onclick=()=>setup({solo:1});$("#quick").onclick=quick;if($("#kino"))$("#kino").onclick=()=>setup({where:"kino"});$("#rate").onclick=()=>rateMenu(ME);$("#findSeen").onclick=()=>{FF.q="";FF.hide=0;browse();setTimeout(()=>{const i=$("#q");i&&i.focus()},60)};
  on(".mini","click",e=>sheet(+e.currentTarget.dataset.id));
  if($("#pend"))$("#pend").onclick=()=>sheet(+pend[0]);if($("#wantP"))$("#wantP").onclick=wantPick;
  if($("#joinL"))$("#joinL").onclick=()=>{S.liveSid=ln.sid;routeLive()}}
@@ -902,7 +904,7 @@ function mine(keep){
    const st=`<div>${starsHtml(o.id,who,o.x[rk])}</div>`,tg=o.x.t?'<span class="mk both" style="font-size:11px">Spolu</span>':"";
    if(mineV)return st+tg;const myR=o.x[mr],iSaw=seenBy(o.id,ME);
    return st+`<span class="small">${iSaw?(myR?"Ty: "+fmtR(myR):"Tys to taky viděl"+(ME==="verca"?"a":"")):"Tys to neviděl"+(ME==="verca"?"a":"")}</span> ${tg}`};
-  body=`${!mineV?`<div class="howto" style="margin-top:2px">Koukáš na ${who==="verca"?"Verčiny":"Filipovy"} filmy. Můžeš za ${who==="verca"?"ni":"něj"} i hodnotit a označovat, uloží se ${who==="verca"?"jí":"mu"} to.</div>`:""}${MF.tab==="seen"?`<div style="display:flex;gap:8px;margin-top:10px"><button class="btn teal" id="rate" style="flex:1.3;margin:0">${mineV?"Swipovat filmy":"Swipovat za "+esc(AKU[who])}</button><button class="btn alt" id="addSeen" style="flex:1;margin:0">+ Přidat viděný</button></div>`:""}
+  body=`${!mineV?`<div class="howto" style="margin-top:2px">Koukáš na ${who==="verca"?"Verčiny":"Filipovy"} filmy. Můžeš za ${who==="verca"?"ni":"něj"} i hodnotit a označovat, uloží se ${who==="verca"?"jí":"mu"} to.</div>`:""}${MF.tab==="seen"?`<div style="display:flex;gap:8px;margin-top:10px"><button class="btn teal" id="rate" style="flex:1.3;margin:0">${mineV?"Swipovat viděný":"Swipovat za "+esc(AKU[who])}</button><button class="btn alt" id="addSeen" style="flex:1;margin:0">+ Přidat viděný</button></div>`:""}
   <div class="sel">
    ${MF.tab==="seen"?`<select id="fsS" aria-label="Hvězdy">${opt("all","Všechny ★",MF.star)}${RVALS.map(v=>opt(v,fmtR(v),MF.star)).join("")}${opt("none","Bez hvězd",MF.star)}</select>`:""}
    <select id="fsG" aria-label="Žánr">${opt("","Všechny žánry",MF.g)}${GCZ.map((g,i)=>opt(i,g,MF.g)).join("")}</select>
@@ -916,7 +918,7 @@ function mine(keep){
  bindRows();bindStars(app,()=>{});bindPeople();
  on(".whosw button","click",e=>{MF.who=e.currentTarget.dataset.who;MF.n=60;mine(true)});
  on("#mt button","click",e=>{MF.tab=e.currentTarget.dataset.v;if(MF.tab!=="seen"&&MF.sort==="stars")MF.sort="date";MF.n=60;mine(true)});
- if($("#rate"))$("#rate").onclick=()=>rateMode(who);
+ if($("#rate"))$("#rate").onclick=()=>rateMenu(who);
  if($("#addSeen"))$("#addSeen").onclick=()=>{FF.q="";FF.hide=0;browse();setTimeout(()=>{const i=$("#q");i&&i.focus()},50)};
  if($("#fsS"))$("#fsS").onchange=e=>{MF.star=e.target.value;mine(true)};
  if($("#fsG"))$("#fsG").onchange=e=>{MF.g=e.target.value;mine(true)};
@@ -973,15 +975,15 @@ function statsView(who,seen){
  ${hist}${gen}${bst}${crowd}${dirs}${acts}${dec}${act}${cmp}`}
 
 // ================= Swipování viděl / neviděl =================
-function rateMode(whoArg){
+function rateMode(whoArg,opts){
  if(!ME)return whoAmI();
  const RW=COUPLE.includes(whoArg)?whoArg:ME,rsk="rateSkip_"+RW;if(RW===ME&&!LS.get(rsk,null)&&LS.get("rateSkip",null))LS.set(rsk,LS.get("rateSkip",[]));
  const me=sk(RW),skip=new Set(LS.get(rsk,[])),ver=RW==="verca"?"a":"";
- const q=DB.filter(f=>!skip.has(f.id)&&!(D.seen[f.id]&&(D.seen[f.id][me]||D.seen[f.id].t||D.seen[f.id]["w"+me]))).slice(0,500);
+ const q=((opts&&opts.films)||DB).filter(f=>!skip.has(f.id)&&!(D.seen[f.id]&&(D.seen[f.id][me]||D.seen[f.id].t||D.seen[f.id]["w"+me]))).slice(0,500);
  let i=0,cnt={s:0,n:0,w:0};const hist=[];
- const draw=()=>{const f=q[i];if(!f)return mine();
+ const draw=()=>{const f=q[i];if(!f){if(opts){toast(cnt.s+cnt.n+cnt.w?"Hotovo, "+opts.title+" projetý 👍":"Tady už je všechno označený");return rateMenu(RW)}return mine()}
   render(`<div style="display:flex;justify-content:space-between;align-items:center"><span class="who">${av(RW)}${RW===ME?"Viděl"+ver+" jsi to?":"Viděl"+ver+" to "+esc(nm(RW))+"?"}</span><span class="small">✓ ${cnt.s} · ✕ ${cnt.n} · ♥ ${cnt.w}</span></div>
-  <p class="small" style="margin:6px 0 10px">Doprava = viděl${ver}, doleva = neviděl${ver}. Hvězdy jsou dobrovolný, klidně jen swipuj.</p>
+  ${opts?`<div class="small" style="margin:8px 0 2px;display:flex;justify-content:space-between"><b style="color:var(--ink)">${esc(opts.title)}</b><span>${i+1} / ${q.length}</span></div><div class="prog">${q.length<=40?q.map((_,j)=>`<i class="${j<=i?"on":""}"></i>`).join(""):`<i class="on" style="flex:${i+1}"></i><i style="flex:${q.length-i-1}"></i>`}</div>`:""}<p class="small" style="margin:6px 0 10px">Doprava = viděl${ver}, doleva = neviděl${ver}. Hvězdy jsou dobrovolný.</p>
   <div class="stack">${q[i+1]?'<div class="behind"></div>':""}<div class="card" id="cd"><span class="stamp yes">VIDĚL${ver.toUpperCase()}</span><span class="stamp nope">NEVIDĚL${ver.toUpperCase()}</span>
    <div class="big-ps">${ps(f,"","",1)}<div class="bp-info"><h4>${esc(f.t)}</h4>${f.ot?`<div class="ot">${esc(f.ot)}</div>`:""}<div class="small">${f.y} · ${esc(gtxt(f))}</div>${f.dr.length?`<div class="small">Režie: ${esc(f.dr[0])}</div>`:""}${f.c.length?`<div class="small">${esc(f.c.slice(0,2).join(", "))}</div>`:""}</div></div>
    <div style="display:flex;flex-direction:column;align-items:center;padding:0 0 14px"><span class="small">Viděl${ver}? Přejeď prstem po hvězdách (jde i 3,5)</span>${starsHtml(f.id,RW,0,1)}</div></div></div>
@@ -996,11 +998,56 @@ function rateMode(whoArg){
   $("#yes").onclick=()=>go("s");$("#no").onclick=()=>go("n");$("#want").onclick=()=>go("w");
   $("#undo").onclick=()=>{const h=hist.pop();if(!h)return;i=h.i;const x=D.seen[h.id]||{};
    if(h.kind==="s"||h.kind==="r"){saveSeen(h.id,{[me]:0,["r"+me]:0});cnt.s--}else if(h.kind==="n"){skip.delete(h.id);LS.set(rsk,[...skip]);cnt.n--}else{saveSeen(h.id,{["w"+me]:0});cnt.w--}draw()};
-  $("#end").onclick=()=>{toast(cnt.s+cnt.n+cnt.w?`Díky! ${cnt.s} viděno, ${cnt.w} do Chci vidět`:"Kdykoliv příště");mine()};
+  $("#end").onclick=()=>{toast(cnt.s+cnt.n+cnt.w?`Díky! ${cnt.s} viděno, ${cnt.w} do Chci vidět`:"Kdykoliv příště");if(opts)return rateMenu(RW);MF.who=RW;mine()};
   cd.onpointerdown=e=>{if(e.target.closest("button"))return;x0=e.clientX;cd.style.transition="none";cd.setPointerCapture(e.pointerId)};
   cd.onpointermove=e=>{if(x0==null)return;dx=e.clientX-x0;cd.style.transform=`translateX(${dx}px) rotate(${dx/22}deg)`;cd.querySelector(".yes").style.opacity=Math.max(0,dx/90);cd.querySelector(".nope").style.opacity=Math.max(0,-dx/90)};
   cd.onpointerup=cd.onpointercancel=()=>{if(x0==null)return;if(Math.abs(dx)>90)go(dx>0?"s":"n");else{cd.style.transition="transform .25s";cd.style.transform="";cd.querySelectorAll(".stamp").forEach(s=>s.style.opacity=0)}x0=null;dx=0}};
  draw()}
+
+
+// ================= Swipovací sady =================
+const SETS=[
+ {k:"mix",t:"Mix",s:"nejznámější filmy",ic:"🍿"},
+ {k:"mcu",t:"Marvel",s:"Avengers & spol.",ic:"🦸",api:{with_companies:"420"}},
+ {k:"dc",t:"DC",s:"Batman, Superman…",ic:"🦇",api:{with_companies:"128064|9993|429"}},
+ {k:"sw",t:"Star Wars",ic:"⭐",coll:[10]},
+ {k:"hp",t:"Harry Potter",s:"+ Fantastická zvířata",ic:"⚡",coll:[1241,435259]},
+ {k:"lotr",t:"Pán prstenů",s:"+ Hobit",ic:"💍",coll:[119,121938]},
+ {k:"bond",t:"James Bond",ic:"🍸",coll:[645]},
+ {k:"ff",t:"Rychle a zběsile",ic:"🏎️",coll:[9485]},
+ {k:"pixar",t:"Pixar",ic:"🧸",api:{with_companies:"3"}},
+ {k:"disney",t:"Disney animáky",ic:"🏰",api:{with_companies:"6125"}},
+ {k:"cz",t:"České filmy",ic:"🇨🇿",local:f=>f.ol==="cs"},
+ {k:"top",t:"Kultovky",s:"nejlíp hodnocený",ic:"🏆",local:f=>f.vb>=7.5}];
+const regApi=x=>{const f=BYID.get(x.id)||EXTRA.get(x.id)||fromApi(x);if(!BYID.has(f.id))EXTRA.set(f.id,f);return f};
+async function setFilms(st){
+ if(st.local)return DB.filter(st.local).sort((a,b)=>b.n-a.n);
+ if(st.coll){const all=[];for(const id of st.coll){try{const d=await tmdb("/collection/"+id);(d.parts||[]).filter(x=>x.release_date&&x.release_date<=today()).sort((a,b)=>a.release_date.localeCompare(b.release_date)).forEach(x=>all.push(regApi(x)))}catch(e){}}return all}
+ if(st.api){const all=[];for(const page of [1,2,3]){try{const d=await tmdb("/discover/movie",{...st.api,sort_by:"popularity.desc","vote_count.gte":"40",page});(d.results||[]).forEach(x=>all.push(regApi(x)));if(page>=(d.total_pages||1))break}catch(e){break}}return all}
+ return null}
+function rateMenu(whoArg){
+ if(!ME)return whoAmI();
+ const RW=COUPLE.includes(whoArg)?whoArg:ME,x=sk(RW),ver=RW==="verca"?"a":"",ty=RW===ME;
+ const left=L=>L.filter(f=>!(D.seen[f.id]&&(D.seen[f.id][x]||D.seen[f.id].t||D.seen[f.id]["w"+x]))).length;
+ const decs=[[1970,"Starší"],[1980,"80. léta"],[1990,"90. léta"],[2000,"2000–09"],[2010,"2010–19"],[2020,"2020+"]];
+ render(`<span class="who">${av(RW)}${ty?"Swipuješ za sebe":"Swipuješ za "+esc(AKU[RW])}</span>
+ <h2 style="margin-top:8px">Co chceš projet?</h2><p class="sub">Ukážu jen filmy, který ${ty?"ještě nemáš":"ještě nemá"} označený. Doprava = viděl${ver}, doleva = ne.</p>
+ <div class="sets">${SETS.filter(st=>!st.local||DB.some(st.local)).map(st=>{const n=st.local?left(DB.filter(st.local)):null;return`<button data-set="${st.k}"><span class="ic">${st.ic}</span><b>${st.t}</b><small>${st.s||""}${n!=null?(st.s?" · ":"")+n+" zbývá":""}</small></button>`}).join("")}</div>
+ <h3>Režisér nebo herec</h3><input type="search" id="pq" placeholder="Třeba Nolan, DiCaprio, Tarantino…"><div class="hs" id="pres" style="margin-top:6px"></div>
+ <h3>Podle žánru</h3><div class="hs">${GCZ.map((g,i)=>`<button class="chip" data-gen="${i}">${g}</button>`).join("")}</div>
+ <h3>Podle let</h3><div class="hs">${decs.map(d=>`<button class="chip" data-dec="${d[0]}">${d[1]}</button>`).join("")}</div>
+ <button class="btn alt" id="bk" style="margin-top:18px">Zpět</button>`,"flow");
+ const go=(title,films)=>{if(!films||!films.length)return toast("Nic jsem nenašel");if(!left(films))return toast("Tady už máš všechno označený 👍");rateMode(RW,{title,films})};
+ on("[data-set]","click",async e=>{const b=e.currentTarget,st=SETS.find(s=>s.k===b.dataset.set);if(st.k==="mix")return rateMode(RW);
+  b.classList.add("ld");const sm=b.querySelector("small"),old=sm.textContent;sm.textContent="Načítám…";
+  const L=await setFilms(st);b.classList.remove("ld");sm.textContent=old;go(st.t,L)});
+ on("[data-gen]","click",e=>{const i=+e.currentTarget.dataset.gen;go(GCZ[i],DB.filter(f=>f.g&(1<<i)).sort((a,b)=>b.n-a.n))});
+ on("[data-dec]","click",e=>{const d=+e.currentTarget.dataset.dec,lab=e.currentTarget.textContent;go(lab,DB.filter(f=>d===1970?f.y<1980:f.y>=d&&f.y<d+10).sort((a,b)=>b.n-a.n))});
+ let tm;$("#pq").oninput=e=>{clearTimeout(tm);tm=setTimeout(()=>{const q=fold(e.target.value.trim());const P=q.length<3?[]:PEOPLE.filter(n=>fold(n).includes(q)).map(n=>[n,DB.filter(f=>f.c.includes(n)||f.dr.includes(n)).length]).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  $("#pres").innerHTML=P.map(([n,c])=>`<button class="chip" data-pp="${esc(n)}">${esc(n)} · ${c}</button>`).join("")||(q.length>=3?'<span class="small">Nikoho takovýho nemám</span>':"");
+  on("[data-pp]","click",ev=>personSet(ev.currentTarget.dataset.pp,RW))},200)};
+ $("#bk").onclick=()=>{MF.who=RW;mine()}}
+function personSet(name,who){rateMode(who||ME,{title:name,films:DB.filter(f=>f.c.includes(name)||f.dr.includes(name)).sort((a,b)=>b.n-a.n)})}
 
 // ================= Spolu =================
 function ours(keep){
@@ -1064,7 +1111,7 @@ async function boot2(){
  whoAmI()}
 (async()=>{
  dataReady=loadFilms();
- if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+ if("serviceWorker"in navigator){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{});navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!window.__rl&&["who","home","boot","err"].includes(view)){window.__rl=1;location.reload()}})}
  PAIR=readPair();
  if(!PAIR)return pairScreen();
  if(!location.hash.includes(PAIR))history.replaceState(null,"","#p="+PAIR);
