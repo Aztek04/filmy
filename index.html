@@ -506,14 +506,14 @@ function home(){
  <button class="prog-card" id="findSeen" style="width:100%;border:1.5px solid var(--line);text-align:left;background:var(--panel)"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span style="flex:1"><b>Viděl${ME==="verca"?"a":""} jsi něco?</b><br><span class="small">Najdi film a dej mu hvězdy</span></span>›</button>
  ${(()=>{const n=ME?Object.values(D.seen).filter(x=>x[sk(ME)]||x.t).length:0;return`<button class="prog-card" id="rate" style="width:100%;border:0;text-align:left;background:var(--tealbg)"><span class="av" style="background:var(--teal);width:44px;height:44px;font-size:20px">★</span><span style="flex:1"><b>Swipuj: viděl${ME==="verca"?"a":""} / neviděl${ME==="verca"?"a":""}</b><br><span class="small">${n?`Máš označeno ${n} filmů. `:""}Za pár minut naplníš, co znáš.</span></span>›</button>`})()}
  ${pend?(()=>{const f=BYID.get(+pend[0]);return f?`<button class="prog-card" id="pend" style="width:100%;border:0;text-align:left">${ps(f,"","width:46px;height:68px;border-radius:8px;flex:none;padding:3px")}<span style="flex:1"><b>Jak se vám líbil ${esc(f.t)}?</b><br><span class="small">Ohodnoťte ho, ať appka ví, co máte rádi</span></span>›</button>`:""})():""}
- ${both.length||rest.length?`<h3>Chceme vidět${both.length?" · "+both.length+" chcete oba":""}</h3><div class="shelf">${[...both,...rest].slice(0,15).map(f=>`<button class="mini" data-id="${f.id}">${ps(f)}<b>${esc(f.t)}</b><span>${both.includes(f)?"oba":wants(f.id,"filip")?"Filip":"Verča"}</span></button>`).join("")}</div>`:""}
+ ${both.length||rest.length?`<h3 style="display:flex;justify-content:space-between;align-items:center">Chceme vidět${both.length?" · "+both.length+" oba":""} <button class="link" id="wantP" style="padding:0;min-height:0">Vybrat z nich ›</button></h3><div class="shelf">${[...both,...rest].slice(0,15).map(f=>`<button class="mini" data-id="${f.id}">${ps(f)}<b>${esc(f.t)}</b><span>${both.includes(f)?"oba":wants(f.id,"filip")?"Filip":"Verča"}</span></button>`).join("")}</div>`:""}
  ${kino.length?`<h3 style="display:flex;justify-content:space-between;align-items:center">Teď v kinech <button class="link" id="kino" style="padding:0;min-height:0">Vybrat do kina ›</button></h3><div class="shelf">${kino.map(f=>`<button class="mini" data-id="${f.id}">${ps(f)}<b>${esc(f.t)}</b><span>★ ${f.v.toFixed(1)}</span></button>`).join("")}</div>`:""}
  <div class="stats"><div class="stat"><b>${tog.length}</b><span>spolu viděno</span></div><div class="stat"><b>${ME?all.filter(([,x])=>x[sk(ME)]||x.t).length:all.length}</b><span>${ME?"viděl"+(ME==="verca"?"a":"")+" jsem":"viděno"}</span></div><div class="stat"><b>${wl.length}</b><span>chceme vidět</span></div></div>
  
- ${!db?`<p class="small">Data jsou jen v tomhle mobilu. Sdílení mezi vámi funguje v appce otevřený přes Claude.</p>`:!canWrite?`<p class="small">Tady můžeš jen koukat. Ať tě Filip v Claude pozve jako Editora.</p>`:""}`,"home");
+ ${!db?`<p class="small">Teď to nejde připojit k internetu, data se uložej, až bude signál.</p>`:!canWrite?`<p class="small">Tady můžeš jen koukat.</p>`:""}`,"home");
  $("#start").onclick=()=>setup();$("#solo").onclick=()=>setup({solo:1});$("#quick").onclick=quick;if($("#kino"))$("#kino").onclick=()=>setup({where:"kino"});$("#rate").onclick=rateMode;$("#findSeen").onclick=()=>{FF.q="";FF.hide=0;browse();setTimeout(()=>{const i=$("#q");i&&i.focus()},60)};
  on(".mini","click",e=>sheet(+e.currentTarget.dataset.id));
- if($("#pend"))$("#pend").onclick=()=>sheet(+pend[0]);
+ if($("#pend"))$("#pend").onclick=()=>sheet(+pend[0]);if($("#wantP"))$("#wantP").onclick=wantPick;
  if($("#joinL"))$("#joinL").onclick=()=>{S.liveSid=ln.sid;routeLive()}}
 function liveActive(){const n=live.now;if(!n||!n.sid)return null;if(Date.now()-(n.ts||0)>6*3600e3)return null;return n}
 
@@ -661,7 +661,8 @@ function results(){
  render(`<div style="text-align:center">${P.length===1?`<h2>${m.length?"Tohle se ti líbí":"Nic tě nechytlo"}</h2><p class="sub">${m.length?"Vyber, co si pustíš:":"Dáme další kolo."}</p>`:m.length?`<div class="big burst">MATCH!</div><p class="sub">${m.length>1?"Shoda na "+m.length+" filmech. Vyberte si:":"Tohle chcete "+(P.length===2?"oba":"všichni")+":"}</p>`
   :top.length?`<h2>Těsně vedle</h2><p class="sub">Celá shoda nebyla. Nejvíc hlasů (${top[0].y}/${P.length}):</p>`:`<h2>Nic se nelíbilo</h2><p class="sub">Dáme další kolo s jinejma filmama.</p>`}</div>
  ${top.map(x=>`<div class="card" style="margin:14px 0">${bigCard(x.f,S)}<div style="padding:0 16px 16px"><div class="small" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">Jo dali: ${P.filter(k=>sw[k]&&sw[k][x.f.id]).map(k=>`<span class="who" style="padding-right:10px">${av(k)}${esc(nm(k))}</span>`).join("")||"nikdo"}</div><button class="btn teal" data-id="${x.f.id}">Pouštíme tohle</button></div></div>`).join("")}
- <button class="btn alt" id="again">Další kolo s novejma filmama</button><button class="btn alt" id="home">Začít znova</button>`,"flow");
+ ${top.length>=2?`<button class="btn" id="spin">🎡 Nemůžete se rozhodnout? Kolo štěstí</button>`:""}<button class="btn alt" id="again">Další kolo s novejma filmama</button><button class="btn alt" id="home">Začít znova</button>`,"flow");
+ if($("#spin"))$("#spin").onclick=()=>wheel(top.map(x=>x.f.id),id=>chosen(id));
  bindMore();on("[data-id]","click",e=>chosen(+e.currentTarget.dataset.id));
  $("#again").onclick=()=>again();$("#home").onclick=home}
 async function again(){
@@ -686,8 +687,79 @@ function ticket(f){
  <button class="btn" id="o">Naše filmy</button><button class="btn alt" id="h">Domů</button></div>`,"flow");
  $("#o").onclick=ours;$("#h").onclick=home}
 
+
+// ================= modal / join / wheel / want / backup =================
+function popSheet(html){closeSheet();const bg=document.createElement("div");bg.className="sheet-bg";const sh=document.createElement("div");sh.className="sheet";sh.innerHTML=`<div class="grab"></div>${html}`;bg.onclick=closeSheet;document.body.append(bg,sh);return sh}
+let joinAsked=LS.get("joinAsked",null);
+function maybeJoinPop(){
+ const n=liveActive();if(!n||!ME||n.host===ME||n.status==="done")return;
+ if(live.p[ME]&&live.p[ME].sid===n.sid)return;if(["flow","wait","setup"].includes(view)||joinAsked===n.sid||document.querySelector(".sheet"))return;
+ joinAsked=n.sid;LS.set("joinAsked",n.sid);buzz([60,80,60]);
+ const sh=popSheet(`<div style="text-align:center;padding:8px 4px 4px"><div style="display:flex;justify-content:center;margin:6px 0 10px"><span class="av" style="background:${PCOL[n.host]};width:64px;height:64px;font-size:28px">${INI[n.host]}</span></div>
+  <h2 style="margin:0">${esc(nm(n.host))} spustil${n.host==="verca"?"a":""} výběr filmu 🍿</h2><p class="sub">Vyplníš svůj kvíz a pak budete swipovat stejný filmy. Na konci uvidíte, na čem se shodnete.</p>
+  <button class="btn" id="jY">Jdu do toho</button><button class="btn alt" id="jN">Teď ne</button></div>`);
+ sh.querySelector("#jY").onclick=()=>{closeSheet();S.liveSid=n.sid;routeLive()};sh.querySelector("#jN").onclick=closeSheet}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(maybeJoinPop,600)});
+
+function wheel(ids,onPick){
+ ids=ids.filter(id=>BYID.get(id)).slice(0,12);if(ids.length<2)return ids[0]&&onPick(ids[0]);
+ const n=ids.length,cols=["#c4183a","#0e8a8c","#f2b134","#7a3fb0","#e8673a","#2f6fd6"],R=150,seg=360/n;
+ const pt=a=>[R+R*Math.cos((a-90)*Math.PI/180),R+R*Math.sin((a-90)*Math.PI/180)];
+ const short=t=>t.length>16?t.slice(0,15)+"…":t;
+ const svg=`<svg viewBox="0 0 300 300" width="100%" style="max-width:320px;display:block;margin:0 auto">${ids.map((id,i)=>{const a0=i*seg,a1=a0+seg,[x0,y0]=pt(a0),[x1,y1]=pt(a1),c=cols[i%cols.length]===cols[0]&&i===n-1&&n%cols.length===1?cols[1]:cols[i%cols.length],mid=a0+seg/2;
+  return`<path d="M150 150L${x0} ${y0}A150 150 0 ${seg>180?1:0} 1 ${x1} ${y1}Z" fill="${c}" stroke="#fff" stroke-width="2"/><text x="150" y="150" transform="rotate(${mid-90} 150 150) translate(${n>8?52:44} 0)" fill="${c==="#f2b134"?"#3a2300":"#fff"}" font-size="${n>8?10:12}" font-weight="800" font-family="Archivo,sans-serif" dominant-baseline="middle">${esc(short(BYID.get(id).t))}</text>`}).join("")}<circle cx="150" cy="150" r="22" fill="#fff"/><text x="150" y="151" text-anchor="middle" dominant-baseline="middle" font-size="20">🍿</text></svg>`;
+ const sh=popSheet(`<h2 style="text-align:center;margin:4px 0">Kolo štěstí</h2><p class="sub" style="text-align:center;margin-top:0">Zatočte a pustíte, co padne. Žádný reklamace 😄</p>
+  <div style="position:relative;margin:10px auto;max-width:320px"><div style="position:absolute;left:50%;top:-6px;transform:translateX(-50%);z-index:2;width:0;height:0;border-left:14px solid transparent;border-right:14px solid transparent;border-top:26px solid var(--ink)"></div>
+  <div id="wh" style="transition:transform 4.2s cubic-bezier(.12,.75,.12,1)">${svg}</div></div>
+  <div id="wres" style="min-height:20px"></div><button class="btn" id="spin">Zatočit</button><button class="btn alt" id="wx">Zavřít</button>`);
+ let rot=0,busy=false;
+ sh.querySelector("#wx").onclick=closeSheet;
+ sh.querySelector("#spin").onclick=()=>{if(busy)return;busy=true;const k=Math.floor(Math.random()*n),off=(Math.random()*.7+.15)*seg;
+  rot+=360*5+((360-(k*seg+off))-(rot%360)+360)%360;const w=sh.querySelector("#wh");w.style.transform=`rotate(${rot}deg)`;buzz(10);sh.querySelector("#wres").innerHTML="";
+  setTimeout(()=>{busy=false;const f=BYID.get(ids[k]);buzz([30,60,30]);confetti();
+   sh.querySelector("#wres").innerHTML=`<div class="card" style="margin:10px 0">${bigCard(f)}<div style="padding:0 16px 16px"><button class="btn teal" id="wgo" style="margin:0">Pouštíme ${esc(f.t)}</button></div></div>`;
+   sh.querySelector("#spin").textContent="Točit znova";sh.querySelector("#wgo").onclick=()=>{closeSheet();onPick(ids[k])};sh.querySelector("#wres").scrollIntoView({behavior:"smooth",block:"center"})},4300)}}
+
+function wantPick(){
+ const st=LS.get("lastSetup",{});
+ const all=Object.entries(D.seen).filter(([,x])=>(x.wf||x.wv)&&!x.t).map(([id,x])=>({f:BYID.get(+id),x})).filter(o=>o.f);
+ let only=S.wOnly||"any";const plat=st.plat||[];
+ const draw=()=>{
+  let L=all.filter(o=>only==="both"?o.x.wf&&o.x.wv:true).filter(o=>!(o.x.f&&o.x.v));
+  L.sort((a,b)=>((b.x.wf&&b.x.wv)-(a.x.wf&&a.x.wv))||(b.f.vb-a.f.vb));
+  const onPl=o=>!plat.length||o.f.pv.some(p=>plat.includes(p));
+  L.sort((a,b)=>onPl(b)-onPl(a));
+  S={mode:"quick",players:[...COUPLE],wOnly:only,setup:{}};
+  render(`<span class="who" style="padding-left:12px">Chceme vidět</span><h2>Z vašeho seznamu</h2><p class="sub">Filmy, co jste si dali do „Chci vidět“. Nahoře ty, co chcete oba${plat.length?" a co máte na streamingu":""}.</p>
+  ${segH("wo",[["any","Aspoň jeden"],["both","Chceme oba"]],only)}
+  ${L.length>=2?`<button class="btn" id="spin" style="margin-top:12px">🎡 Nevíte? Kolo štěstí</button>`:""}
+  <div id="list">${L.slice(0,40).map(o=>filmRow(o.f,`<span class="small">${o.x.wf&&o.x.wv?"chcete oba 💛":o.x.wf?"chce Filip":"chce Verča"}${o.f.pv.length?" · "+esc(o.f.pv.map(p=>PNAME[p]).filter(Boolean).slice(0,2).join(", ")):""}</span><div><button class="link" data-go="${o.f.id}" style="padding:0;font-weight:800;color:var(--teal)">Pouštíme tohle ›</button></div>`)).join("")||`<div class="empty">${only==="both"?"Zatím nic, co chcete oba. Zkus „Aspoň jeden“.":"Seznam je prázdnej. U filmu ťukni na „Chci vidět“."}</div>`}</div>
+  <button class="btn alt" id="bk">Zpět</button>`,"flow");
+  bindRows();on("[data-go]","click",e=>{e.stopPropagation();chosen(+e.currentTarget.dataset.go)});
+  on("#wo button","click",e=>{only=e.currentTarget.dataset.v;draw()});
+  if($("#spin"))$("#spin").onclick=()=>wheel(L.slice(0,12).map(o=>o.f.id),id=>chosen(id));
+  $("#bk").onclick=home};
+ draw()}
+
+function backupData(){
+ const data={app:"fida-a-unka",v:1,date:new Date().toISOString(),seen:D.seen,prof:D.prof};
+ const name=`fida-a-unka-zaloha-${today()}.json`,blob=new Blob([JSON.stringify(data)],{type:"application/json"});
+ LS.set("lastBackup",Date.now());
+ const file=new File([blob],name,{type:"application/json"});
+ if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:"Záloha Fíďa a Unka"}).catch(()=>{});return}
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast("Záloha stažená do Stažených souborů")}
+function restoreData(file){
+ const r=new FileReader();r.onload=()=>{let d;try{d=JSON.parse(r.result)}catch(e){return toast("Tohle není záloha z appky")}
+  if(!d||d.app!=="fida-a-unka"||!d.seen)return toast("Tohle není záloha z appky");
+  const n=Object.keys(d.seen).length;
+  const sh=popSheet(`<h2>Obnovit zálohu?</h2><p class="sub">Záloha z ${new Date(d.date).toLocaleDateString("cs")} má ${n} filmů. Doplní se k tomu, co už máte. Nic se nesmaže, u stejnýho filmu vyhraje novější údaj ze zálohy.</p><button class="btn" id="rY">Obnovit</button><button class="btn alt" id="rN">Zrušit</button>`);
+  sh.querySelector("#rN").onclick=closeSheet;
+  sh.querySelector("#rY").onclick=()=>{for(const[id,x]of Object.entries(d.seen))D.seen[id]={...(D.seen[id]||{}),...x};saveSeenAll();
+   if(d.prof)COUPLE.forEach(k=>{if(d.prof[k]){D.prof[k]={...(d.prof[k]||{}),...(D.prof[k]||{})};saveProf(k)}});closeSheet();toast("Obnoveno ✓");settings()}};
+ r.readAsText(file)}
+
 // ================= live routing =================
-function onLive(){if(S.mode==="live"&&S.liveSid&&["flow","wait"].includes(view))routeLive();else if(view==="home"&&!document.querySelector(".sheet"))home()}
+function onLive(){if(S.mode==="live"&&S.liveSid&&["flow","wait"].includes(view))routeLive();else{if(view==="home"&&!document.querySelector(".sheet"))home();maybeJoinPop()}}
 function routeLive(){
  const n=live.now;if(!n||!ME||!n.sid)return home();
  S.mode="live";S.liveSid=n.sid;S.players=[...COUPLE];
@@ -956,11 +1028,14 @@ function settings(){
  <div class="note">Pošli ${ME==="verca"?"mu":"jí"} odkaz. Otevře ho v mobilu, vybere svoje jméno a dá v prohlížeči <b>Přidat na plochu</b> (iPhone: Sdílet → Přidat na plochu, Android: ⋮ → Přidat na plochu). Odkaz obsahuje tajnej kód vašeho páru, nikomu jinýmu ho neposílej.</div>
  <button class="btn teal" id="inv">Poslat odkaz</button><p class="small" style="margin-top:8px">Kód páru: <b style="user-select:all">${esc(PAIR)}</b></p>
  ${(()=>{const P=D.prof[ME]||{};const b=P.banP||[],f=P.favP||[];return b.length||f.length?`<h3>Moji lidi</h3>${f.length?`<p class="small" style="margin:0 0 6px">♥ Oblíbení: ${f.map(n=>`<button class="pl pfav" data-person="${esc(n)}">${esc(n)}</button>`).join(", ")}</p>`:""}${b.length?`<p class="small" style="margin:0">🚫 Zabanovaní: ${b.map(n=>`<button class="pl pban" data-person="${esc(n)}">${esc(n)}</button>`).join(", ")}</p>`:""}<p class="small">Ťukni na jméno a můžeš to změnit.</p>`:""})()}
+ <h3>Záloha</h3><p class="small" style="margin:0 0 8px">Všechno je uložený v cloudu, tohle je pojistka navíc. Uloží viděný filmy, hvězdy a co máte rádi.${LS.get("lastBackup",0)?" Poslední záloha: "+new Date(LS.get("lastBackup",0)).toLocaleDateString("cs")+".":""}</p>
+ <div style="display:flex;gap:8px"><button class="btn teal" id="bkp" style="flex:1;margin:0">Uložit zálohu</button><button class="btn alt" id="rst" style="flex:1;margin:0">Obnovit</button></div><input type="file" id="rstF" accept="application/json,.json" hidden>
  <h3>Stav</h3><p class="small">${db?"Sdílený data zapnutý ✓":"Data jen v tomhle mobilu"} · ${n} označených filmů · ${DB.length.toLocaleString("cs")} filmů v databázi${window.BUILT?", aktualizováno "+new Date(window.BUILT).toLocaleString("cs",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"}):""}. Filmy se aktualizujou samy každej den.</p>
  <p class="small">Data o filmech a plakáty: TMDB. Tahle appka používá TMDB API, ale TMDB ji neschválilo ani nepodporuje.</p>
  <button class="btn alt" id="bk">Hotovo</button>`,"set");
  on(".seg button","click",e=>{ME=e.currentTarget.dataset.k;LS.set("me",ME);meBtn();settings()});
- $("#inv").onclick=invite;$("#bk").onclick=home;bindPeople()}
+ $("#inv").onclick=invite;$("#bk").onclick=home;bindPeople();
+ $("#bkp").onclick=backupData;$("#rst").onclick=()=>$("#rstF").click();$("#rstF").onchange=e=>{const f=e.target.files[0];if(f)restoreData(f)}}
 
 // ================= wiring =================
 $("#logo").onclick=()=>{S={};home()};$("#meBtn").onclick=()=>{if(PAIR)settings()};
