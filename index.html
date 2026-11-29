@@ -189,6 +189,7 @@ input[type=search],input[type=text]{width:100%;font:16px Archivo,sans-serif;padd
 .toast{position:fixed;left:50%;top:calc(66px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:700;font-size:14px;z-index:60;animation:in .2s;white-space:nowrap}
 .pick{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}
 .pick button{background:var(--panel);border:1.5px solid var(--line);border-radius:22px;padding:26px 10px;font:400 30px Anton,sans-serif;box-shadow:var(--sh)}
+.pick button{position:relative;display:flex;flex-direction:column;align-items:center}.pick button.last{border-color:var(--ink);border-width:2.5px}.pick small{display:block;font:600 12px Archivo,sans-serif;color:var(--soft);margin-top:6px}.pick em{position:absolute;top:10px;right:12px;font:700 10px Archivo,sans-serif;color:var(--soft);font-style:normal;text-transform:uppercase;letter-spacing:.05em}
 .pick .av{width:64px;height:64px;margin:0 auto 10px;font:400 28px Anton,sans-serif}
 .sheet-bg{position:fixed;inset:0;background:rgba(10,2,6,.55);z-index:40;animation:fade .2s}
 @keyframes fade{from{opacity:0}}
@@ -486,9 +487,12 @@ function pairScreen(){
  $("#pj").onclick=()=>{const v=$("#pc").value.trim(),m=v.match(/([a-z0-9]{16,})/);if(!m)return toast("Tohle nevypadá jako kód páru");PAIR=m[1];LS.set("pair",PAIR);history.replaceState(null,"","#p="+PAIR);boot2()}}
 // ================= who am I =================
 function whoAmI(){
- render(`<h2>Kdo jsi?</h2><p class="sub">Ať appka ví, čí je tenhle mobil. Jde to kdykoliv změnit nahoře vpravo.</p>
- <div class="pick">${COUPLE.map(k=>`<button data-k="${k}"><span class="av" style="background:${PCOL[k]}">${INI[k]}</span>${nm(k)}</button>`).join("")}</div>`,"who");
- on(".pick button","click",e=>{ME=e.currentTarget.dataset.k;LS.set("me",ME);meBtn();home();if(!LS.get("invited",0)&&ME==="filip"){LS.set("invited",1);setTimeout(()=>toast("Tip: v Profilu (vpravo nahoře) pošli odkaz Verče"),800)}})}
+ const info=k=>{const x=sk(k),E=Object.values(D.seen),n=E.filter(o=>o[x]||o.t).length,r=E.map(o=>o["r"+x]).filter(Boolean),w=E.filter(o=>o["w"+x]).length;return`${n} viděno${r.length?" · ø "+(r.reduce((a,b)=>a+b,0)/r.length).toFixed(1).replace(".",",")+"★":""}${w?" · "+w+" chce":""}`};
+ render(`<div style="text-align:center;padding-top:6vh"><h2 style="font-size:40px">Kdo se dívá?</h2><p class="sub">Vyber profil. Za toho druhýho můžeš pak taky hodnotit.</p></div>
+ <div class="pick">${COUPLE.map(k=>`<button data-k="${k}" class="${ME===k?"last":""}"><span class="av" style="background:${PCOL[k]}">${INI[k]}</span>${nm(k)}<small>${info(k)}</small>${ME===k?'<em>naposledy</em>':""}</button>`).join("")}</div>
+ ${PAIR&&ME?`<button class="btn alt" id="setB" style="margin-top:22px">⚙ Nastavení a záloha</button>`:""}`,"who");
+ on(".pick button","click",e=>{ME=e.currentTarget.dataset.k;LS.set("me",ME);MF.who=null;buzz(10);meBtn();home();setTimeout(maybeJoinPop,300);if(!LS.get("invited",0)&&ME==="filip"){LS.set("invited",1);setTimeout(()=>toast("Tip: v Nastavení pošli odkaz Verče"),800)}});
+ if($("#setB"))$("#setB").onclick=settings}
 function meBtn(){$("#meBtn").innerHTML=ME?`${av(ME)}${nm(ME)}`:`<span style="padding-left:8px">Kdo jsi?</span>`}
 
 // ================= home =================
@@ -507,6 +511,9 @@ function home(){
  ${(()=>{const n=ME?Object.values(D.seen).filter(x=>x[sk(ME)]||x.t).length:0;return`<button class="prog-card" id="rate" style="width:100%;border:0;text-align:left;background:var(--tealbg)"><span class="av" style="background:var(--teal);width:44px;height:44px;font-size:20px">★</span><span style="flex:1"><b>Swipuj: viděl${ME==="verca"?"a":""} / neviděl${ME==="verca"?"a":""}</b><br><span class="small">${n?`Máš označeno ${n} filmů. `:""}Za pár minut naplníš, co znáš.</span></span>›</button>`})()}
  ${pend?(()=>{const f=BYID.get(+pend[0]);return f?`<button class="prog-card" id="pend" style="width:100%;border:0;text-align:left">${ps(f,"","width:46px;height:68px;border-radius:8px;flex:none;padding:3px")}<span style="flex:1"><b>Jak se vám líbil ${esc(f.t)}?</b><br><span class="small">Ohodnoťte ho, ať appka ví, co máte rádi</span></span>›</button>`:""})():""}
  ${both.length||rest.length?`<h3 style="display:flex;justify-content:space-between;align-items:center">Chceme vidět${both.length?" · "+both.length+" oba":""} <button class="link" id="wantP" style="padding:0;min-height:0">Vybrat z nich ›</button></h3><div class="shelf">${[...both,...rest].slice(0,15).map(f=>`<button class="mini" data-id="${f.id}">${ps(f)}<b>${esc(f.t)}</b><span>${both.includes(f)?"oba":wants(f.id,"filip")?"Filip":"Verča"}</span></button>`).join("")}</div>`:""}
+ ${(()=>{const pl=LS.get("lastSetup",{}).plat||[],td=today(),lim=new Date(Date.now()-150*864e5).toISOString().slice(0,10);
+  const L=DB.filter(f=>f.pv.length&&(!pl.length||f.pv.some(p=>pl.includes(p)))&&f.d&&f.d>=lim&&f.d<=td&&!f.k&&!(ME&&seenBy(f.id,ME))).sort((a,b)=>b.n-a.n).slice(0,14);
+  return L.length?`<h3>Novinky${pl.length?" na vašem streamingu":" na streamingu"}</h3><div class="shelf">${L.map(f=>`<button class="mini" data-id="${f.id}">${ps(f)}<b>${esc(f.t)}</b><span>${esc(PNAME[(pl.length?f.pv.find(p=>pl.includes(p)):f.pv[0])]||"")}</span></button>`).join("")}</div>`:""})()}
  ${kino.length?`<h3 style="display:flex;justify-content:space-between;align-items:center">Teď v kinech <button class="link" id="kino" style="padding:0;min-height:0">Vybrat do kina ›</button></h3><div class="shelf">${kino.map(f=>`<button class="mini" data-id="${f.id}">${ps(f)}<b>${esc(f.t)}</b><span>★ ${f.v.toFixed(1)}</span></button>`).join("")}</div>`:""}
  <div class="stats"><div class="stat"><b>${tog.length}</b><span>spolu viděno</span></div><div class="stat"><b>${ME?all.filter(([,x])=>x[sk(ME)]||x.t).length:all.length}</b><span>${ME?"viděl"+(ME==="verca"?"a":"")+" jsem":"viděno"}</span></div><div class="stat"><b>${wl.length}</b><span>chceme vidět</span></div></div>
  
@@ -693,7 +700,7 @@ function popSheet(html){closeSheet();const bg=document.createElement("div");bg.c
 let joinAsked=LS.get("joinAsked",null);
 function maybeJoinPop(){
  const n=liveActive();if(!n||!ME||n.host===ME||n.status==="done")return;
- if(live.p[ME]&&live.p[ME].sid===n.sid)return;if(["flow","wait","setup"].includes(view)||joinAsked===n.sid||document.querySelector(".sheet"))return;
+ if(live.p[ME]&&live.p[ME].sid===n.sid)return;if(["flow","wait","setup","who"].includes(view)||joinAsked===n.sid||document.querySelector(".sheet"))return;
  joinAsked=n.sid;LS.set("joinAsked",n.sid);buzz([60,80,60]);
  const sh=popSheet(`<div style="text-align:center;padding:8px 4px 4px"><div style="display:flex;justify-content:center;margin:6px 0 10px"><span class="av" style="background:${PCOL[n.host]};width:64px;height:64px;font-size:28px">${INI[n.host]}</span></div>
   <h2 style="margin:0">${esc(nm(n.host))} spustil${n.host==="verca"?"a":""} výběr filmu 🍿</h2><p class="sub">Vyplníš svůj kvíz a pak budete swipovat stejný filmy. Na konci uvidíte, na čem se shodnete.</p>
@@ -892,10 +899,10 @@ function mine(keep){
   const opt=(v,t,cur)=>`<option value="${v}" ${String(cur)===String(v)?"selected":""}>${t}</option>`;
   const mr="r"+sk(ME);
   const extra=o=>{if(MF.tab==="want")return marks(o.f);
-   const st=`<div>${starsHtml(o.id,who,o.x[rk],0,!mineV)}</div>`,tg=o.x.t?'<span class="mk both" style="font-size:11px">Spolu</span>':"";
+   const st=`<div>${starsHtml(o.id,who,o.x[rk])}</div>`,tg=o.x.t?'<span class="mk both" style="font-size:11px">Spolu</span>':"";
    if(mineV)return st+tg;const myR=o.x[mr],iSaw=seenBy(o.id,ME);
    return st+`<span class="small">${iSaw?(myR?"Ty: "+fmtR(myR):"Tys to taky viděl"+(ME==="verca"?"a":"")):"Tys to neviděl"+(ME==="verca"?"a":"")}</span> ${tg}`};
-  body=`${mineV&&MF.tab==="seen"?`<div style="display:flex;gap:8px;margin-top:10px"><button class="btn teal" id="rate" style="flex:1.3;margin:0">Swipovat filmy</button><button class="btn alt" id="addSeen" style="flex:1;margin:0">+ Přidat viděný</button></div>`:""}
+  body=`${!mineV?`<div class="howto" style="margin-top:2px">Koukáš na ${who==="verca"?"Verčiny":"Filipovy"} filmy. Můžeš za ${who==="verca"?"ni":"něj"} i hodnotit a označovat, uloží se ${who==="verca"?"jí":"mu"} to.</div>`:""}${MF.tab==="seen"?`<div style="display:flex;gap:8px;margin-top:10px"><button class="btn teal" id="rate" style="flex:1.3;margin:0">${mineV?"Swipovat filmy":"Swipovat za "+esc(AKU[who])}</button><button class="btn alt" id="addSeen" style="flex:1;margin:0">+ Přidat viděný</button></div>`:""}
   <div class="sel">
    ${MF.tab==="seen"?`<select id="fsS" aria-label="Hvězdy">${opt("all","Všechny ★",MF.star)}${RVALS.map(v=>opt(v,fmtR(v),MF.star)).join("")}${opt("none","Bez hvězd",MF.star)}</select>`:""}
    <select id="fsG" aria-label="Žánr">${opt("","Všechny žánry",MF.g)}${GCZ.map((g,i)=>opt(i,g,MF.g)).join("")}</select>
@@ -909,7 +916,7 @@ function mine(keep){
  bindRows();bindStars(app,()=>{});bindPeople();
  on(".whosw button","click",e=>{MF.who=e.currentTarget.dataset.who;MF.n=60;mine(true)});
  on("#mt button","click",e=>{MF.tab=e.currentTarget.dataset.v;if(MF.tab!=="seen"&&MF.sort==="stars")MF.sort="date";MF.n=60;mine(true)});
- if($("#rate"))$("#rate").onclick=rateMode;
+ if($("#rate"))$("#rate").onclick=()=>rateMode(who);
  if($("#addSeen"))$("#addSeen").onclick=()=>{FF.q="";FF.hide=0;browse();setTimeout(()=>{const i=$("#q");i&&i.focus()},50)};
  if($("#fsS"))$("#fsS").onchange=e=>{MF.star=e.target.value;mine(true)};
  if($("#fsG"))$("#fsG").onchange=e=>{MF.g=e.target.value;mine(true)};
@@ -966,28 +973,29 @@ function statsView(who,seen){
  ${hist}${gen}${bst}${crowd}${dirs}${acts}${dec}${act}${cmp}`}
 
 // ================= Swipování viděl / neviděl =================
-function rateMode(){
+function rateMode(whoArg){
  if(!ME)return whoAmI();
- const me=sk(ME),skip=new Set(LS.get("rateSkip",[])),ver=ME==="verca"?"a":"";
+ const RW=COUPLE.includes(whoArg)?whoArg:ME,rsk="rateSkip_"+RW;if(RW===ME&&!LS.get(rsk,null)&&LS.get("rateSkip",null))LS.set(rsk,LS.get("rateSkip",[]));
+ const me=sk(RW),skip=new Set(LS.get(rsk,[])),ver=RW==="verca"?"a":"";
  const q=DB.filter(f=>!skip.has(f.id)&&!(D.seen[f.id]&&(D.seen[f.id][me]||D.seen[f.id].t||D.seen[f.id]["w"+me]))).slice(0,500);
  let i=0,cnt={s:0,n:0,w:0};const hist=[];
  const draw=()=>{const f=q[i];if(!f)return mine();
-  render(`<div style="display:flex;justify-content:space-between;align-items:center"><span class="who">${av(ME)}Viděl${ver} jsi to?</span><span class="small">✓ ${cnt.s} · ✕ ${cnt.n} · ♥ ${cnt.w}</span></div>
+  render(`<div style="display:flex;justify-content:space-between;align-items:center"><span class="who">${av(RW)}${RW===ME?"Viděl"+ver+" jsi to?":"Viděl"+ver+" to "+esc(nm(RW))+"?"}</span><span class="small">✓ ${cnt.s} · ✕ ${cnt.n} · ♥ ${cnt.w}</span></div>
   <p class="small" style="margin:6px 0 10px">Doprava = viděl${ver}, doleva = neviděl${ver}. Hvězdy jsou dobrovolný, klidně jen swipuj.</p>
   <div class="stack">${q[i+1]?'<div class="behind"></div>':""}<div class="card" id="cd"><span class="stamp yes">VIDĚL${ver.toUpperCase()}</span><span class="stamp nope">NEVIDĚL${ver.toUpperCase()}</span>
    <div class="big-ps">${ps(f,"","",1)}<div class="bp-info"><h4>${esc(f.t)}</h4>${f.ot?`<div class="ot">${esc(f.ot)}</div>`:""}<div class="small">${f.y} · ${esc(gtxt(f))}</div>${f.dr.length?`<div class="small">Režie: ${esc(f.dr[0])}</div>`:""}${f.c.length?`<div class="small">${esc(f.c.slice(0,2).join(", "))}</div>`:""}</div></div>
-   <div style="display:flex;flex-direction:column;align-items:center;padding:0 0 14px"><span class="small">Viděl${ver}? Přejeď prstem po hvězdách (jde i 3,5)</span>${starsHtml(f.id,ME,0,1)}</div></div></div>
-  <button class="link" id="want" style="display:block;margin:6px auto 0">♥ Neviděl${ver}, ale chci vidět</button>
+   <div style="display:flex;flex-direction:column;align-items:center;padding:0 0 14px"><span class="small">Viděl${ver}? Přejeď prstem po hvězdách (jde i 3,5)</span>${starsHtml(f.id,RW,0,1)}</div></div></div>
+  <button class="link" id="want" style="display:block;margin:6px auto 0">♥ Neviděl${ver}, ale ${RW===ME?"chci":"chce"} vidět</button>
   <div class="swbar"><button class="u" id="undo" aria-label="Zpět" ${hist.length?"":"disabled style='opacity:.35'"}>${IC.undo}</button><button class="n" id="no">${IC.x}Neviděl${ver}</button><button class="y" id="yes">${IC.ok}Viděl${ver}</button></div>
   <button class="btn alt" id="end" style="margin-bottom:70px">Hotovo</button>`,"flow");
   const cd=$("#cd");let x0=null,dx=0,busy=false;
   const go=(kind)=>{if(busy)return;busy=true;hist.push({i,id:f.id,kind});
-   if(kind==="s"){if(!(D.seen[f.id]||{})[me])saveSeen(f.id,{[me]:1});cnt.s++}else if(kind==="n"){skip.add(f.id);LS.set("rateSkip",[...skip].slice(-4000));cnt.n++}else{saveSeen(f.id,{["w"+me]:1});cnt.w++}
+   if(kind==="s"){if(!(D.seen[f.id]||{})[me])saveSeen(f.id,{[me]:1});cnt.s++}else if(kind==="n"){skip.add(f.id);LS.set(rsk,[...skip].slice(-4000));cnt.n++}else{saveSeen(f.id,{["w"+me]:1});cnt.w++}
    buzz(kind==="n"?8:15);cd.style.transition="transform .28s ease-in,opacity .28s";cd.style.transform=kind==="w"?"translateY(-120%)":`translateX(${kind==="s"?130:-130}%) rotate(${kind==="s"?14:-14}deg)`;cd.style.opacity=0;setTimeout(()=>{i++;draw()},200)};
   bindStars(cd,()=>{busy=true;hist.push({i,id:f.id,kind:"r"});cnt.s++;setTimeout(()=>{cd.style.transition="transform .28s,opacity .28s";cd.style.transform="translateX(130%) rotate(14deg)";cd.style.opacity=0;setTimeout(()=>{i++;draw()},200)},250)});
   $("#yes").onclick=()=>go("s");$("#no").onclick=()=>go("n");$("#want").onclick=()=>go("w");
   $("#undo").onclick=()=>{const h=hist.pop();if(!h)return;i=h.i;const x=D.seen[h.id]||{};
-   if(h.kind==="s"||h.kind==="r"){saveSeen(h.id,{[me]:0,["r"+me]:0});cnt.s--}else if(h.kind==="n"){skip.delete(h.id);LS.set("rateSkip",[...skip]);cnt.n--}else{saveSeen(h.id,{["w"+me]:0});cnt.w--}draw()};
+   if(h.kind==="s"||h.kind==="r"){saveSeen(h.id,{[me]:0,["r"+me]:0});cnt.s--}else if(h.kind==="n"){skip.delete(h.id);LS.set(rsk,[...skip]);cnt.n--}else{saveSeen(h.id,{["w"+me]:0});cnt.w--}draw()};
   $("#end").onclick=()=>{toast(cnt.s+cnt.n+cnt.w?`Díky! ${cnt.s} viděno, ${cnt.w} do Chci vidět`:"Kdykoliv příště");mine()};
   cd.onpointerdown=e=>{if(e.target.closest("button"))return;x0=e.clientX;cd.style.transition="none";cd.setPointerCapture(e.pointerId)};
   cd.onpointermove=e=>{if(x0==null)return;dx=e.clientX-x0;cd.style.transform=`translateX(${dx}px) rotate(${dx/22}deg)`;cd.querySelector(".yes").style.opacity=Math.max(0,dx/90);cd.querySelector(".nope").style.opacity=Math.max(0,-dx/90)};
@@ -1038,7 +1046,7 @@ function settings(){
  $("#bkp").onclick=backupData;$("#rst").onclick=()=>$("#rstF").click();$("#rstF").onchange=e=>{const f=e.target.files[0];if(f)restoreData(f)}}
 
 // ================= wiring =================
-$("#logo").onclick=()=>{S={};home()};$("#meBtn").onclick=()=>{if(PAIR)settings()};
+$("#logo").onclick=()=>{S={};home()};$("#meBtn").onclick=()=>{if(PAIR){closeSheet();whoAmI()}};
 document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{closeSheet();const t=b.dataset.t;if(t==="home"){S={};home()}else if(t==="find")browse();else if(t==="mine")mine();else ours()});
 meBtn();
 let dataReady=null;
@@ -1053,7 +1061,7 @@ async function loadFilms(){
 async function boot2(){
  initDb();
  try{await dataReady}catch(e){render(`<h2>Filmy se nenačetly</h2><p class="sub">Zkontroluj internet a otevři appku znova.</p>`,"err");return}
- ME?home():whoAmI()}
+ whoAmI()}
 (async()=>{
  dataReady=loadFilms();
  if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
