@@ -322,7 +322,8 @@ const nm=k=>NAMES[k]||(S.guests||{})[k]||k;
 
 // ================= storage =================
 const queues={};
-function q(path,fn){queues[path]=(queues[path]||Promise.resolve()).then(fn).catch(e=>{console.warn(path,e);if(e&&e.code==="invalid_argument")canWrite=false})}
+let warnedCloud=false;
+function q(path,fn){queues[path]=(queues[path]||Promise.resolve()).then(fn).catch(e=>{console.warn(path,e);if(e&&e.code==="invalid_argument")canWrite=false;if(e&&e.code==="permission-denied"&&!warnedCloud){warnedCloud=true;toast("Nejde uložit do cloudu, druhej to neuvidí")}})}
 function saveSeen(id,patch){
  const cur=D.seen[id]||{},f=BYID.get(id)||EXTRA.get(id);D.seen[id]={...cur,...patch,tt:cur.tt||(f&&f.t)||""};LS.set("seen",D.seen);
  if(!db)return;const ref=db.doc("app/seen"),body={films:{[id]:D.seen[id]}};
@@ -337,12 +338,30 @@ async function initDb(){
  try{
   if(!firebase.apps.length)firebase.initializeApp(CFG.firebase);
   const fs=firebase.firestore();try{fs.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
-  const wrap=s=>({exists:s.exists,data:()=>s.data()});
+  const wrap=s=>({exists:s.exists,data:()=>s.data(),fromCache:!!(s.metadata&&s.metadata.fromCache)});
   db={doc(path){const r=fs.doc("pairs/"+PAIR+"/"+path);return{get:async()=>wrap(await r.get()),set:d=>r.set(d),update:d=>r.set(d,{merge:true}),onSnapshot:(n,e)=>r.onSnapshot(x=>n(wrap(x)),e||(()=>{}))}}};
  }catch(e){console.warn(e);db=null;return}
- db.doc("app/seen").onSnapshot(s=>{if(s.exists){D.seen={...((s.data()||{}).films||{})};LS.set("seen",D.seen);migrate();softRender()}},()=>{});
+ let seenSynced=false;
+ db.doc("app/seen").onSnapshot(s=>{
+  const remote=s.exists?{...((s.data()||{}).films||{})}:{};
+  if(!seenSynced&&s.fromCache){D.seen={...D.seen,...remote};softRender&&softRender();return}
+  if(!seenSynced){
+   // first contact: push everything this phone marked before it was synced (offline, before pairing, older versions)
+   seenSynced=true;let push=false;const merged={...remote};
+   for(const[id,x]of Object.entries(D.seen)){const r=remote[id]||{};const m={...x,...r};if(JSON.stringify(m)!==JSON.stringify(r)){merged[id]=m;push=true}}
+   D.seen=merged;LS.set("seen",D.seen);
+   if(push)q("app/seen",()=>db.doc("app/seen").update({films:merged}));
+  }else if(s.exists){D.seen=remote;LS.set("seen",D.seen)}
+  migrate();softRender()},()=>{});
  db.doc("app/shown").onSnapshot(s=>{if(s.exists){const x=(s.data()||{}).ids||{};D.shown={...D.shown,...x};LS.set("shown",D.shown)}},()=>{});
- db.doc("app/prof").onSnapshot(s=>{if(s.exists){D.prof={...(s.data()||{})};LS.set("prof",D.prof)}},()=>{});
+ let profSynced=false;
+ db.doc("app/prof").onSnapshot(s=>{
+  const remote=s.exists?{...(s.data()||{})}:{};
+  if(!profSynced&&s.fromCache){D.prof={...D.prof,...remote};softRender&&0;return}
+  if(!profSynced){profSynced=true;const miss=Object.keys(D.prof).filter(k=>!(k in remote)&&D.prof[k]);
+   D.prof={...D.prof,...remote};LS.set("prof",D.prof);
+   if(miss.length){const body={};miss.forEach(k=>body[k]=D.prof[k]);q("app/prof",()=>db.doc("app/prof").update(body))}
+  }else if(s.exists){D.prof=remote;LS.set("prof",D.prof)}},()=>{});
  db.doc("live/now").onSnapshot(s=>{live.now=s.exists?{...s.data()}:null;onLive()},()=>{});
  COUPLE.forEach(k=>db.doc("live/p_"+k).onSnapshot(s=>{live.p[k]=s.exists?{...s.data()}:null;onLive()},()=>{}));
 }
