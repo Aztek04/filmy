@@ -1138,9 +1138,14 @@ function ours(keep){
 
 // ================= settings =================
 function shareUrl(){return location.origin+location.pathname+"#p="+PAIR}
-async function invite(){const url=shareUrl(),txt="Naše appka na výběr filmů 🎬 Otevři a dej Přidat na plochu:";
+async function invite(){const url=shareUrl(),txt=`Naše appka na výběr filmů 🎬 Otevři odkaz. Kdyby se ti otevřel v prohlížeči a ne v appce, dej v appce Nastavení → Připojit se k páru a vlož kód ${PAIR}`;
  try{if(navigator.share){await navigator.share({title:"Fíďa a Unka",text:txt,url});return}}catch(e){if(e.name==="AbortError")return}
  try{await navigator.clipboard.writeText(url);toast("Odkaz zkopírovanej, pošli ho Verče")}catch(e){prompt("Zkopíruj odkaz:",url)}}
+// přepnutí na kód toho druhýho: místní filmy zůstanou v mobilu a při prvním spojení se samy nahrají do novýho páru
+function joinPair(code){
+ const sh=popSheet(`<h2>Připojit k páru toho druhýho?</h2><p class="sub">Tenhle mobil se přepne na kód <b>${esc(code.slice(0,6))}…</b>. Filmy a hvězdy z tohohle mobilu se přenesou s sebou.</p><button class="btn" id="jY">Připojit</button><button class="btn alt" id="jN">Zrušit</button>`);
+ sh.querySelector("#jN").onclick=closeSheet;
+ sh.querySelector("#jY").onclick=()=>{LS.set("pair",code);LS.set("joinedNow",1);location.replace(location.pathname+"#p="+code);location.reload()}}
 async function pushAll(){
  const b=$("#pushAll");if(b){b.disabled=true;b.textContent="Nahrávám…"}
  try{
@@ -1158,9 +1163,14 @@ function settings(){
  const n=Object.values(D.seen).filter(x=>x.f||x.v||x.t).length;
  render(`<h2>Profil</h2>
  <h3>Tenhle mobil patří</h3><div class="seg">${COUPLE.map(k=>`<button data-k="${k}" class="${ME===k?"on":""}">${nm(k)}</button>`).join("")}</div>
- <h3>Pozvat ${ME==="verca"?"Filipa":"Verču"}</h3>
- <div class="note">Pošli ${ME==="verca"?"mu":"jí"} odkaz. Otevře ho v mobilu, vybere svoje jméno a dá v prohlížeči <b>Přidat na plochu</b> (iPhone: Sdílet → Přidat na plochu, Android: ⋮ → Přidat na plochu). Odkaz obsahuje tajnej kód vašeho páru, nikomu jinýmu ho neposílej.</div>
- <button class="btn teal" id="inv">Poslat odkaz</button><p class="small" style="margin-top:8px">Kód páru: <b style="user-select:all">${esc(PAIR)}</b></p>
+ <h3>Propojení</h3>
+ ${(()=>{const E=Object.values(D.seen),c=k=>E.filter(x=>x[sk(k)]||x.t||x["w"+sk(k)]).length;return`<div class="sbox" style="margin-top:6px"><p class="small" style="margin:0 0 6px">Na obou mobilech musí bejt <b>stejnej kód</b>. Pak vidíte filmy toho druhýho.</p>
+  <p style="margin:0;font-size:15px">Kód: <b style="user-select:all;letter-spacing:.04em">${esc(PAIR)}</b> <button class="link" id="cpy" style="padding:0">kopírovat</button></p>
+  <p class="small" style="margin:8px 0 0">V tomhle páru: ${COUPLE.map(k=>{const n=c(k);return`<b>${nm(k)}</b> ${n} ${n===1?"film":n>1&&n<5?"filmy":"filmů"}`}).join(" · ")}${COUPLE.filter(k=>!c(k)).length===1?`<br>${nm(COUPLE.find(k=>!c(k)))} tu zatím nic nemá. Jestli už filmy označoval${COUPLE.find(k=>!c(k))==="verca"?"a":""}, má nejspíš jinej kód, viz níž.`:""}</p></div>`})()}
+ <button class="btn teal" id="inv">Poslat ${ME==="verca"?"Filipovi":"Verče"} pozvánku</button>
+ <details class="sbox" style="margin-top:4px"><summary style="font-weight:800;cursor:pointer">Připojit se k páru toho druhýho</summary>
+  <p class="small">Když máte každej jinej kód: na mobilu, kterej se má připojit, sem vlož kód (nebo celej odkaz) z mobilu toho druhýho. Filmy, co jsou označený tady, se přenesou s sebou, nic se neztratí.</p>
+  <input type="text" id="jc" placeholder="Vlož kód nebo odkaz" autocomplete="off"><button class="btn" id="jb">Připojit</button></details>
  ${(()=>{const P=D.prof[ME]||{};const b=P.banP||[],f=P.favP||[];return b.length||f.length?`<h3>Moji lidi</h3>${f.length?`<p class="small" style="margin:0 0 6px">♥ Oblíbení: ${f.map(n=>`<button class="pl pfav" data-person="${esc(n)}">${esc(n)}</button>`).join(", ")}</p>`:""}${b.length?`<p class="small" style="margin:0">🚫 Zabanovaní: ${b.map(n=>`<button class="pl pban" data-person="${esc(n)}">${esc(n)}</button>`).join(", ")}</p>`:""}<p class="small">Ťukni na jméno a můžeš to změnit.</p>`:""})()}
  <h3>Hodnocení od ostatních</h3><label class="small" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="showR" ${SHOWR()?"checked":""} style="width:22px;height:22px;flex:none"> Ukazovat hodnocení z TMDB (hvězdy od ostatních lidí). Vypnutý = nic vás neovlivní, rozhodujete jen podle sebe.</label>
  <h3>Záloha</h3><p class="small" style="margin:0 0 8px">Všechno je uložený v cloudu, tohle je pojistka navíc. Uloží viděný filmy, hvězdy a co máte rádi.${LS.get("lastBackup",0)?" Poslední záloha: "+new Date(LS.get("lastBackup",0)).toLocaleDateString("cs")+".":""}</p>
@@ -1169,7 +1179,7 @@ function settings(){
  <p class="small">Data o filmech a plakáty: TMDB. Tahle appka používá TMDB API, ale TMDB ji neschválilo ani nepodporuje.</p>
  <button class="btn alt" id="bk">Hotovo</button>`,"set");
  on(".seg button","click",e=>{ME=e.currentTarget.dataset.k;LS.set("me",ME);meBtn();settings()});
- $("#inv").onclick=invite;$("#bk").onclick=home;bindPeople();if($("#pushAll"))$("#pushAll").onclick=pushAll;
+ $("#inv").onclick=invite;$("#cpy").onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(PAIR).then(()=>toast("Kód zkopírovanej"),()=>{})};$("#jb").onclick=()=>{const m=$("#jc").value.trim().match(/([a-z0-9]{16,})/);if(!m)return toast("Tohle nevypadá jako kód");if(m[1]===PAIR)return toast("Tohle už je váš kód, jste propojený ✓");joinPair(m[1])};$("#bk").onclick=home;bindPeople();if($("#pushAll"))$("#pushAll").onclick=pushAll;
  $("#showR").onchange=e=>{LS.set("showR",e.target.checked?1:0);toast(e.target.checked?"Hodnocení se ukazujou":"Hodnocení schovaný")};$("#bkp").onclick=backupData;$("#rst").onclick=()=>$("#rstF").click();$("#rstF").onchange=e=>{const f=e.target.files[0];if(f)restoreData(f)}}
 
 
