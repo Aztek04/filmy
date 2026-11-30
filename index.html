@@ -322,8 +322,8 @@ const nm=k=>NAMES[k]||(S.guests||{})[k]||k;
 
 // ================= storage =================
 const queues={};
-let warnedCloud=false;
-function q(path,fn){queues[path]=(queues[path]||Promise.resolve()).then(fn).catch(e=>{console.warn(path,e);if(e&&e.code==="invalid_argument")canWrite=false;if(e&&e.code==="permission-denied"&&!warnedCloud){warnedCloud=true;toast("Nejde uložit do cloudu, druhej to neuvidí")}})}
+let warnedCloud=false;const SYNC={server:false,cloudN:null,last:0,err:""};
+function q(path,fn){queues[path]=(queues[path]||Promise.resolve()).then(fn).catch(e=>{console.warn(path,e);SYNC.err=(e&&(e.code||e.message))||"chyba";if(e&&e.code==="invalid_argument")canWrite=false;if(e&&e.code==="permission-denied"&&!warnedCloud){warnedCloud=true;toast("Nejde uložit do cloudu, druhej to neuvidí")}})}
 function saveSeen(id,patch){
  const cur=D.seen[id]||{},f=BYID.get(id)||EXTRA.get(id);D.seen[id]={...cur,...patch,tt:cur.tt||(f&&f.t)||""};LS.set("seen",D.seen);
  if(!db)return;const ref=db.doc("app/seen"),body={films:{[id]:D.seen[id]}};
@@ -334,7 +334,7 @@ function saveProf(k){LS.set("prof",D.prof);if(!db)return;const ref=db.doc("app/p
 function writeLive(path,data,merge){if(!db)return Promise.resolve();return new Promise(res=>q(path,async()=>{try{const r=db.doc(path);if(merge){try{await r.update(data)}catch(e){await r.set(data)}}else await r.set(data)}finally{res()}}))}
 let migrated=false;
 async function initDb(){
- if(!PAIR||!CFG.firebase.projectId)return;
+ if(!PAIR)return;if(!CFG.firebase||!CFG.firebase.projectId){SYNC.err="chybí nastavení Firebase";return}
  try{
   if(!firebase.apps.length)firebase.initializeApp(CFG.firebase);
   const fs=firebase.firestore();try{fs.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
@@ -344,6 +344,7 @@ async function initDb(){
  let seenSynced=false;
  db.doc("app/seen").onSnapshot(s=>{
   const remote=s.exists?{...((s.data()||{}).films||{})}:{};
+  if(!s.fromCache){SYNC.server=true;SYNC.cloudN=Object.keys(remote).length;SYNC.last=Date.now()}
   if(!seenSynced&&s.fromCache){D.seen={...D.seen,...remote};softRender&&softRender();return}
   if(!seenSynced){
    // first contact: push everything this phone marked before it was synced (offline, before pairing, older versions)
@@ -352,7 +353,7 @@ async function initDb(){
    D.seen=merged;LS.set("seen",D.seen);
    if(push)q("app/seen",()=>db.doc("app/seen").update({films:merged}));
   }else if(s.exists){D.seen=remote;LS.set("seen",D.seen)}
-  migrate();softRender()},()=>{});
+  migrate();softRender()},e=>{SYNC.err=(e&&e.code)||"chyba čtení";toast("Cloud: "+SYNC.err)});
  db.doc("app/shown").onSnapshot(s=>{if(s.exists){const x=(s.data()||{}).ids||{};D.shown={...D.shown,...x};LS.set("shown",D.shown)}},()=>{});
  let profSynced=false;
  db.doc("app/prof").onSnapshot(s=>{
@@ -1140,6 +1141,19 @@ function shareUrl(){return location.origin+location.pathname+"#p="+PAIR}
 async function invite(){const url=shareUrl(),txt="Naše appka na výběr filmů 🎬 Otevři a dej Přidat na plochu:";
  try{if(navigator.share){await navigator.share({title:"Fíďa a Unka",text:txt,url});return}}catch(e){if(e.name==="AbortError")return}
  try{await navigator.clipboard.writeText(url);toast("Odkaz zkopírovanej, pošli ho Verče")}catch(e){prompt("Zkopíruj odkaz:",url)}}
+async function pushAll(){
+ const b=$("#pushAll");if(b){b.disabled=true;b.textContent="Nahrávám…"}
+ try{
+  const ref=firebase.firestore().doc("pairs/"+PAIR+"/app/seen");
+  const to=ms=>new Promise((_,rej)=>setTimeout(()=>rej({code:"server neodpovídá (internet?)"}),ms));
+  const snap=await Promise.race([ref.get({source:"server"}),to(12000)]);
+  const remote=(snap.exists&&(snap.data()||{}).films)||{};const merged={...remote};
+  for(const[id,x]of Object.entries(D.seen))merged[id]={...x,...(remote[id]||{})};
+  await Promise.race([ref.set({films:merged},{merge:true}),to(12000)]);
+  D.seen=merged;LS.set("seen",D.seen);SYNC.err="";SYNC.server=true;SYNC.cloudN=Object.keys(merged).length;SYNC.last=Date.now();
+  toast("Hotovo, v cloudu je "+SYNC.cloudN+" filmů")}
+ catch(e){SYNC.err=(e&&(e.code||e.message))||"chyba";toast("Nepovedlo se: "+SYNC.err)}
+ settings()}
 function settings(){
  const n=Object.values(D.seen).filter(x=>x.f||x.v||x.t).length;
  render(`<h2>Profil</h2>
@@ -1151,11 +1165,11 @@ function settings(){
  <h3>Hodnocení od ostatních</h3><label class="small" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="showR" ${SHOWR()?"checked":""} style="width:22px;height:22px;flex:none"> Ukazovat hodnocení z TMDB (hvězdy od ostatních lidí). Vypnutý = nic vás neovlivní, rozhodujete jen podle sebe.</label>
  <h3>Záloha</h3><p class="small" style="margin:0 0 8px">Všechno je uložený v cloudu, tohle je pojistka navíc. Uloží viděný filmy, hvězdy a co máte rádi.${LS.get("lastBackup",0)?" Poslední záloha: "+new Date(LS.get("lastBackup",0)).toLocaleDateString("cs")+".":""}</p>
  <div style="display:flex;gap:8px"><button class="btn teal" id="bkp" style="flex:1;margin:0">Uložit zálohu</button><button class="btn alt" id="rst" style="flex:1;margin:0">Obnovit</button></div><input type="file" id="rstF" accept="application/json,.json" hidden>
- <h3>Stav</h3><p class="small">${db?"Sdílený data zapnutý ✓":"Data jen v tomhle mobilu"} · ${n} označených filmů · ${DB.length.toLocaleString("cs")} filmů v databázi${window.BUILT?", aktualizováno "+new Date(window.BUILT).toLocaleString("cs",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"}):""}. Filmy se aktualizujou samy každej den.</p>
+ <h3>Stav</h3><div class="note" style="margin-bottom:8px">Cloud: ${!db?"nepřipojeno":SYNC.server?"připojeno ✓ · "+SYNC.cloudN+" filmů v cloudu · "+new Date(SYNC.last).toLocaleTimeString("cs",{hour:"2-digit",minute:"2-digit"}):"čekám na server…"}${SYNC.err?"<br><b>Chyba: "+esc(SYNC.err)+"</b>":""}<br>Kód páru končí na <b>…${esc((PAIR||"").slice(-5))}</b> (u obou musí být stejnej)</div>${db?`<button class="btn alt" id="pushAll" style="margin:0 0 8px">Nahrát moje filmy do cloudu</button>`:""}<p class="small">${db?"Sdílený data zapnutý ✓":"Data jen v tomhle mobilu"} · ${n} označených filmů · ${DB.length.toLocaleString("cs")} filmů v databázi${window.BUILT?", aktualizováno "+new Date(window.BUILT).toLocaleString("cs",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"}):""}. Filmy se aktualizujou samy každej den.</p>
  <p class="small">Data o filmech a plakáty: TMDB. Tahle appka používá TMDB API, ale TMDB ji neschválilo ani nepodporuje.</p>
  <button class="btn alt" id="bk">Hotovo</button>`,"set");
  on(".seg button","click",e=>{ME=e.currentTarget.dataset.k;LS.set("me",ME);meBtn();settings()});
- $("#inv").onclick=invite;$("#bk").onclick=home;bindPeople();
+ $("#inv").onclick=invite;$("#bk").onclick=home;bindPeople();if($("#pushAll"))$("#pushAll").onclick=pushAll;
  $("#showR").onchange=e=>{LS.set("showR",e.target.checked?1:0);toast(e.target.checked?"Hodnocení se ukazujou":"Hodnocení schovaný")};$("#bkp").onclick=backupData;$("#rst").onclick=()=>$("#rstF").click();$("#rstF").onchange=e=>{const f=e.target.files[0];if(f)restoreData(f)}}
 
 
