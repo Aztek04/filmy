@@ -303,6 +303,9 @@ const MOODS=[["smich","Zasmát se",{3:2,2:1,7:.8},["#f2a71b","#c4183a"]],["napet
 // nálada ve 2 verzích: klasické nálady, nebo hravé "scénáře"
 const MOODS2=[["gauc","Líná neděle na gauči",{3:1.6,7:1.4,2:1.2,13:1},["#f2a71b","#9b3d12"]],["drah","Horská dráha",{0:2,1:1.6,15:1.2,14:.8},["#e07a1f","#5a2408"]],["detek","Pátrání a záhady",{12:2,4:1.8,15:1.2},["#23395b","#070d1a"]],["vesm","Vesmír a jiný světy",{14:2,8:1.8,1:1.2},["#1f6feb","#1d0f4a"]],["emoce","Velký emoce",{6:2,13:1.6},["#6a3d9a","#22103a"]],["dum","Strašidelnej dům",{10:2.5,15:1.2},["#4b0a10","#050203"]],["pribeh","Skutečnej příběh",{9:2,5:1.6,16:1.2,6:.8},["#2f7d6d","#0d2f2a"]],["smich2","Smích do slz",{3:2.4},["#f0a020","#c4183a"]]];
 const MOODALL=[...MOODS,...MOODS2];
+// česky: český/slovenský filmy, animáky a rodinný filmy (dabing skoro vždycky) a filmy z českejch služeb (Prima+, Oneplay, Lepší.TV)
+const CZP=()=>Object.entries(PNAME).filter(([,n])=>/prima|oneplay|lep[sš]/i.test(n)).map(([id])=>+id);
+const czDub=f=>f.ol==="cs"||f.ol==="sk"||(f.g&((1<<2)|(1<<7)))>0||f.pv.some(p=>CZP().includes(p));
 const SHOWR=()=>LS.get("showR",0)===1;
 const has=(f,L)=>gl(f.g).some(g=>L.includes(g));
 // balík otázek – pokaždý se vylosujou jiný
@@ -507,6 +510,7 @@ function pool(ctx){
  return DB.filter(f=>{
   if(skip.has(f.id))return false;
   const cz=f.ol==="cs"||f.ol==="sk",w=wantAny(f.id);
+  if(st.cz&&st.where!=="kino"&&!czDub(f))return false;
   if(st.where==="kino"){if(!inCinema(f))return false}
   else{if(!atHome(f))return false;if(plat.length&&!st.rent&&!f.pv.some(p=>plat.includes(p)))return false;
    if(!w&&(cz?f.n<minCZ:f.n<minN))return false;
@@ -767,6 +771,7 @@ function drawSetup(){
   <li>Nakonec ukáže, na čem jste se shodli. Jde přidat i <b>host</b> (třeba kámoš na návštěvě).</li></ol>`}<button class="link" id="howOk" style="padding:0;display:block;margin-top:6px">Rozumím, skrýt</button></div>`}
  <h3>${S.solo?"Kde koukáš":"Kde koukáte"}</h3><div class="seg" id="wh"><button data-v="home" class="${s.where==="home"?"on":""}">Doma</button><button data-v="kino" class="${s.where==="kino"?"on":""}">V kině</button></div>
  ${s.where==="home"?`<h3>Co máte za streaming</h3><div class="chips" id="pf">${top.map(p=>`<button class="chip tl ${s.plat.includes(p[0])?"on":""}" data-v="${p[0]}">${esc(p[1])}</button>`).join("")}<button class="chip tl ${s.rent?"on":""}" id="rent">I filmy mimo streaming</button></div><p class="small">${s.rent||!s.plat.length?"Nabídnu cokoliv, ať to běží kdekoliv.":"Jen filmy, co na tom běží."} Pamatuju si to.</p>
+ <button class="blindsw ${s.cz?"on":""}" id="czB" aria-pressed="${!!s.cz}" style="margin-top:10px"><span class="bi">🇨🇿</span><span class="bt"><b>Jen česky ${s.cz?"· zapnuto":""}</b><small>Český filmy, animáky a filmy z Prima+, Oneplay a Lepší.TV, ty mají skoro vždycky dabing. U Netflixu a HBO dabing zatím poznat neumím.</small></span><i></i></button>
  <h3>Kolik máte času</h3><div class="chips" id="tm">${TIMES.map(t=>`<button class="chip ${s.time===t[0]?"on":""}" data-v="${t[0]}">${t[1]}</button>`).join("")}</div>`:`<p class="small">Jen filmy, co se teď hrajou v českých kinech.</p>`}
  <h3>Délka kvízu</h3><div class="seg" id="ql">${[[3,"Rychlej · 3"],[6,"Normál · 6"],[9,"Dlouhej · 9"],[12,"Maraton · 10"]].map(x=>`<button data-v="${x[0]}" class="${(s.len||6)===x[0]?"on":""}">${x[1]}</button>`).join("")}</div>
  <h3>${S.solo?"Co už jsi viděl"+(ME==="verca"?"a":""):"Co už jste viděli"}</h3><div class="opts" id="sm">${(S.solo?[["fresh","Nic, co jsem viděl"+(ME==="verca"?"a":""),"jen nový filmy"],["re","Něco, co znám a mám rád"+(ME==="verca"?"a":""),"na jistotu, znova"]]:SEENM).map(m=>`<button class="opt ${s.seen===m[0]?"on":""}" data-v="${m[0]}"><span>${m[1]}<small>${m[2]}</small></span></button>`).join("")}</div>
@@ -779,7 +784,7 @@ function drawSetup(){
  on("#md button","click",e=>{const v=e.currentTarget.dataset.v;if(v==="live"&&!db)return toast("Teď nejde připojit k internetu, zkus to za chvilku");S.mode=v;re()});
  on("#wh button","click",e=>{s.where=e.currentTarget.dataset.v;re()});
  on("#pf .chip[data-v]","click",e=>{const v=+e.currentTarget.dataset.v;s.plat=s.plat.includes(v)?s.plat.filter(x=>x!==v):[...s.plat,v];re()});
- if($("#rent"))$("#rent").onclick=()=>{s.rent=!s.rent;re()};
+ if($("#rent"))$("#rent").onclick=()=>{s.rent=!s.rent;re()};if($("#czB"))$("#czB").onclick=()=>{s.cz=!s.cz;buzz(8);re()};
  on("#tm .chip","click",e=>{s.time=e.currentTarget.dataset.v;re()});
  on("#sm .opt","click",e=>{s.seen=e.currentTarget.dataset.v;re()});
  if(S.mode==="one"&&!S.solo){
