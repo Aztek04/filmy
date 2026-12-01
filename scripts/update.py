@@ -66,6 +66,31 @@ def main():
         for res in ex.map(year, range(this_year + 1, 1914, -1)):
             for x in res:
                 base.setdefault(x["id"], x)
+    # české a slovenské filmy: mají málo hodnocení, tak pro ně nižší laťka
+    def disc(**params):
+        out, pg, tp = [], 1, 1
+        while pg <= tp:
+            d = get("/discover/movie", language="cs-CZ", sort_by="vote_count.desc", page=pg, **params)
+            if not d:
+                break
+            tp = min(d["total_pages"], 500)
+            out += d["results"]
+            pg += 1
+        return out
+    n0 = len(base)
+    for lang in ("cs", "sk"):
+        for x in disc(with_original_language=lang, **{"vote_count.gte": 3}):
+            base.setdefault(x["id"], x)
+    for x in disc(with_origin_country="CZ", **{"vote_count.gte": 3}):
+        base.setdefault(x["id"], x)
+    print(len(base) - n0, "českých/slovenských navíc", flush=True)
+    # všechno, co jde v ČR na streamingu (i méně známý filmy)
+    n0 = len(base)
+    ids = "|".join(str(k) for k, v in pname.items() if v in ("Netflix", "HBO Max", "Max", "Disney Plus", "Amazon Prime Video", "SkyShowtime", "Oneplay", "Prima Plus", "Canal+", "Lepsi TV", "Lepší.TV"))
+    if ids:
+        for x in disc(watch_region="CZ", with_watch_providers=ids, with_watch_monetization_types="flatrate", **{"vote_count.gte": 10}):
+            base.setdefault(x["id"], x)
+    print(len(base) - n0, "ze streamingu navíc", flush=True)
     print(len(base), "filmů v seznamu", round(time.time() - t0), "s", flush=True)
 
     def detail(i):

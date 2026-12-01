@@ -325,7 +325,7 @@ const queues={};
 let warnedCloud=false;const SYNC={server:false,cloudN:null,last:0,err:""};
 function q(path,fn){queues[path]=(queues[path]||Promise.resolve()).then(fn).catch(e=>{console.warn(path,e);SYNC.err=(e&&(e.code||e.message))||"chyba";if(e&&e.code==="invalid_argument")canWrite=false;if(e&&e.code==="permission-denied"&&!warnedCloud){warnedCloud=true;toast("Nejde uložit do cloudu, druhej to neuvidí")}})}
 function saveSeen(id,patch){
- const cur=D.seen[id]||{},f=BYID.get(id)||EXTRA.get(id);D.seen[id]={...cur,...patch,tt:cur.tt||(f&&f.t)||""};LS.set("seen",D.seen);
+ const cur=D.seen[id]||{},f=BYID.get(id)||EXTRA.get(id);if(f&&!BYID.has(id)&&!cur.fx)patch={...patch,fx:{t:f.t,y:f.y,d:f.d,g:f.g,p:f.p,ol:f.ol,r:f.r}};D.seen[id]={...cur,...patch,tt:cur.tt||(f&&f.t)||""};LS.set("seen",D.seen);
  if(!db)return;const ref=db.doc("app/seen"),body={films:{[id]:D.seen[id]}};
  q("app/seen",async()=>{try{await ref.update(body)}catch(e){if(e.code==="invalid_argument")await ref.set({films:D.seen});else throw e}})}
 function saveSeenAll(){LS.set("seen",D.seen);if(db)q("app/seen",()=>db.doc("app/seen").set({films:D.seen}))}
@@ -367,9 +367,15 @@ async function initDb(){
  COUPLE.forEach(k=>db.doc("live/p_"+k).onSnapshot(s=>{live.p[k]=s.exists?{...s.data()}:null;onLive()},()=>{}));
 }
 // older versions stored films under other ids: match by stored title
-function migrate(){
+// filmy přidaný z TMDB hledání (nejsou v denní databázi): uložíme si k nim základní údaje, ať jsou vidět všude a na obou mobilech
+let fxTried=new Set();
+function restoreExtra(){if(!BYID.size)return;const miss=[];
+ for(const[k,x]of Object.entries(D.seen)){const id=+k;if(BYID.has(id)||EXTRA.has(id))continue;
+  if(x.fx)EXTRA.set(id,{...fromApi({id,title:x.fx.t,release_date:x.fx.d,poster_path:x.fx.p,original_language:x.fx.ol,runtime:x.fx.r}),g:x.fx.g||0});else if(!fxTried.has(id))miss.push(id)}
+ miss.slice(0,25).forEach(async id=>{fxTried.add(id);try{const d=await tmdb("/movie/"+id);if(d&&d.id){const f=fromApi(d);EXTRA.set(id,f);saveSeen(id,{})}}catch(e){}})}
+function migrate(){restoreExtra();
  if(!DB.length)return;let ch=false;
- for(const k of Object.keys(D.seen)){if(BYID.has(+k))continue;const x=D.seen[k];const t=fold(x.tt);if(!t)continue;
+ for(const k of Object.keys(D.seen)){if(BYID.has(+k))continue;const x=D.seen[k];if(x.fx||EXTRA.has(+k))continue;const t=fold(x.tt);if(!t)continue;
   const f=DB.find(f=>fold(f.ot)===t||fold(f.t)===t);if(f){D.seen[f.id]={...x,...(D.seen[f.id]||{})};delete D.seen[k];ch=true}}
  if(ch&&!migrated){migrated=true;saveSeenAll()}}
 function softRender(){if(document.querySelector(".sheet")||document.activeElement?.matches("input"))return;if(view==="find")browse(true);else if(view==="mine")mine(true);else if(view==="ours")ours(true);else if(view==="home")home()}
@@ -1235,7 +1241,7 @@ async function loadFilms(){
  migrate()}
 async function boot2(){
  initDb();
- try{await dataReady}catch(e){render(`<h2>Filmy se nenačetly</h2><p class="sub">Zkontroluj internet a otevři appku znova.</p>`,"err");return}
+ try{await dataReady;restoreExtra()}catch(e){render(`<h2>Filmy se nenačetly</h2><p class="sub">Zkontroluj internet a otevři appku znova.</p>`,"err");return}
  whoAmI()}
 (async()=>{
  dataReady=loadFilms();
