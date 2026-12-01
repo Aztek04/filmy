@@ -237,7 +237,7 @@ input[type=search],input[type=text]{width:100%;font:16px Archivo,sans-serif;padd
 .note{background:var(--tealbg);border-radius:14px;padding:12px 14px;font-size:14px;margin:12px 0}
 .seg{display:flex;background:var(--bg2);border-radius:14px;padding:4px;gap:4px;margin:10px 0}
 .seg button{flex:1;border:0;background:none;border-radius:10px;min-height:42px;font-weight:700;font-size:14px;color:var(--soft)}
-.seg button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.seg button.on{background:var(--ink);color:var(--bg);box-shadow:0 2px 8px rgba(0,0,0,.18)}
 .toast{position:fixed;left:50%;top:calc(66px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:700;font-size:14px;z-index:60;animation:in .2s;white-space:nowrap}
 .pick{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}
 .pick button{background:var(--panel);border:1.5px solid var(--line);border-radius:22px;padding:26px 10px;font:400 30px Anton,sans-serif;box-shadow:var(--sh)}
@@ -516,7 +516,7 @@ function spr(f,big){return`background:url(${IMG}${big?"w342":"w185"}${f.p}) cent
 function ps(f,cls="",st="",big){return`<div class="ps ${cls} ${f.p?"has":""}" style="${f.p?spr(f,big):"background:"+grad(f)};${st}"><span class="py">${f.y||""}</span><span class="pt">${esc(f.t)}</span></div>`}
 function bindPs(){}
 function gtxt(f){return gl(f.g).slice(0,3).map(g=>GCZ[g]).join(" · ")}
-function marks(f){const s=D.seen[f.id]||{};if(!f.pv)f.pv=[];return`<div class="marks">${s.t?'<span class="mk both">Spolu</span>':`${s.f?'<span class="mk on">F</span>':""}${s.v?'<span class="mk on">V</span>':""}`}${s.wf||s.wv?'<span class="mk w">♥ '+[s.wf?"F":"",s.wv?"V":""].filter(Boolean).join("+")+"</span>":""}${inCinema(f)?'<span class="mk both">Kino</span>':""}</div>`}
+function marks(f){const s=D.seen[f.id]||{};if(!f.pv)f.pv=[];return`<div class="marks">${s.t?'<span class="mk both">Viděli spolu</span>':`${s.f?'<span class="mk on">Filip viděl</span>':""}${s.v?'<span class="mk on">Verča viděla</span>':""}`}${s.wf&&s.wv?'<span class="mk w">💛 chcete oba</span>':s.wf||s.wv?'<span class="mk w">♥ chce '+(s.wf?"Filip":"Verča")+"</span>":""}${inCinema(f)?'<span class="mk both">Kino</span>':""}</div>`}
 function blindCard(f,ctx,stamps){const dec=f.y?(f.y<2000?(String(f.y).slice(2,3)+"0. léta"):f.y<2010?"2000–2009":f.y<2020?"2010–2019":"2020+"):"";
  const tags=reasons(f,ctx).filter(r=>!/♥|top 10|Jako /.test(r[1]));
  return`${stamps?'<span class="stamp yes">JO</span><span class="stamp nope">NE</span>':""}<div class="big-ps"><div class="ps blindps" style="background:${grad(f)}"><span>?</span></div><div class="bp-info"><h4>Tajnej film 🙈</h4>
@@ -728,9 +728,9 @@ function drawSetup(){
  <h3>${S.solo?"Kde koukáš":"Kde koukáte"}</h3><div class="seg" id="wh"><button data-v="home" class="${s.where==="home"?"on":""}">Doma</button><button data-v="kino" class="${s.where==="kino"?"on":""}">V kině</button></div>
  ${s.where==="home"?`<h3>Co máte za streaming</h3><div class="chips" id="pf">${top.map(p=>`<button class="chip tl ${s.plat.includes(p[0])?"on":""}" data-v="${p[0]}">${esc(p[1])}</button>`).join("")}<button class="chip tl ${s.rent?"on":""}" id="rent">I filmy mimo streaming</button></div><p class="small">${s.rent||!s.plat.length?"Nabídnu cokoliv, ať to běží kdekoliv.":"Jen filmy, co na tom běží."} Pamatuju si to.</p>
  <h3>Kolik máte času</h3><div class="chips" id="tm">${TIMES.map(t=>`<button class="chip ${s.time===t[0]?"on":""}" data-v="${t[0]}">${t[1]}</button>`).join("")}</div>`:`<p class="small">Jen filmy, co se teď hrajou v českých kinech.</p>`}
- <button class="blindsw ${s.blind?"on":""}" id="blind" aria-pressed="${!!s.blind}"><span class="bi">🙈</span><span class="bt"><b>Naslepo</b><small>Bez názvů, plakátů a herců. Co jste vybrali, uvidíte až na konci.</small></span><i></i></button>
  <h3>Délka kvízu</h3><div class="seg" id="ql">${[[3,"Rychlej · 3"],[6,"Normál · 6"],[9,"Dlouhej · 9"],[12,"Maraton · 10"]].map(x=>`<button data-v="${x[0]}" class="${(s.len||6)===x[0]?"on":""}">${x[1]}</button>`).join("")}</div>
  <h3>${S.solo?"Co už jsi viděl"+(ME==="verca"?"a":""):"Co už jste viděli"}</h3><div class="opts" id="sm">${(S.solo?[["fresh","Nic, co jsem viděl"+(ME==="verca"?"a":""),"jen nový filmy"],["re","Něco, co znám a mám rád"+(ME==="verca"?"a":""),"na jistotu, znova"]]:SEENM).map(m=>`<button class="opt ${s.seen===m[0]?"on":""}" data-v="${m[0]}"><span>${m[1]}<small>${m[2]}</small></span></button>`).join("")}</div>
+ <h3>Navíc (nepovinný)</h3><button class="blindsw ${s.blind?"on":""}" id="blind" aria-pressed="${!!s.blind}"><span class="bi">🙈</span><span class="bt"><b>Hra naslepo ${s.blind?"· zapnuto":""}</b><small>Při swipování neuvidíte názvy ani plakáty, jen o čem film je. Co to bylo, se ukáže až na konci. Normálně nech vypnutý.</small></span><i></i></button>
  <p class="small" style="margin-top:14px">Vyhovuje tomu <b id="cnt">${pool({...S,players:S.mode==="one"?S.players:COUPLE}).length.toLocaleString("cs")}</b> filmů.</p>
  <button class="btn" id="go">${S.solo?"Začít":S.mode==="live"?"Spustit pro oba":"Začít kvíz"}</button><button class="btn alt" id="bk">Zpět</button>`,"setup");
  const re=()=>{LS.set("lastSetup",{plat:s.plat,rent:s.rent,len:s.len});drawSetup()};
@@ -1273,8 +1273,8 @@ async function pushAll(){
  settings()}
 function settings(){
  const n=Object.values(D.seen).filter(x=>x.f||x.v||x.t).length;
- render(`<h2>Profil</h2>
- <h3>Tenhle mobil patří</h3><div class="seg">${COUPLE.map(k=>`<button data-k="${k}" class="${ME===k?"on":""}">${nm(k)}</button>`).join("")}</div>
+ render(`<h2>Nastavení</h2>
+
  <h3>Propojení</h3>
  ${(()=>{const E=Object.values(D.seen),c=k=>E.filter(x=>x[sk(k)]||x.t||x["w"+sk(k)]).length;return`<div class="sbox" style="margin-top:6px"><p class="small" style="margin:0 0 6px">Na obou mobilech musí bejt <b>stejnej kód</b>. Pak vidíte filmy toho druhýho.</p>
   <p style="margin:0;font-size:15px">Kód: <b style="user-select:all;letter-spacing:.04em">${esc(PAIR)}</b> <button class="link" id="cpy" style="padding:0">kopírovat</button></p>
@@ -1287,10 +1287,9 @@ function settings(){
  <h3>Hodnocení od ostatních</h3><label class="small" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="showR" ${SHOWR()?"checked":""} style="width:22px;height:22px;flex:none"> Ukazovat hodnocení z TMDB (hvězdy od ostatních lidí). Vypnutý = nic vás neovlivní, rozhodujete jen podle sebe.</label>
  <h3>Záloha</h3><p class="small" style="margin:0 0 8px">Všechno je uložený v cloudu, tohle je pojistka navíc. Uloží viděný filmy, hvězdy a co máte rádi.${LS.get("lastBackup",0)?" Poslední záloha: "+new Date(LS.get("lastBackup",0)).toLocaleDateString("cs")+".":""}</p>
  <div style="display:flex;gap:8px"><button class="btn teal" id="bkp" style="flex:1;margin:0">Uložit zálohu</button><button class="btn alt" id="rst" style="flex:1;margin:0">Obnovit</button></div><input type="file" id="rstF" accept="application/json,.json" hidden>
- <h3>Stav</h3><div class="note" style="margin-bottom:8px">Cloud: ${!db?"nepřipojeno":SYNC.server?"připojeno ✓ · "+SYNC.cloudN+" filmů v cloudu · "+new Date(SYNC.last).toLocaleTimeString("cs",{hour:"2-digit",minute:"2-digit"}):"čekám na server…"}${SYNC.err?"<br><b>Chyba: "+esc(SYNC.err)+"</b>":""}<br>Kód páru končí na <b>…${esc((PAIR||"").slice(-5))}</b> (u obou musí být stejnej)</div>${db?`<button class="btn alt" id="pushAll" style="margin:0 0 8px">Nahrát moje filmy do cloudu</button>`:""}<p class="small">${db?"Sdílený data zapnutý ✓":"Data jen v tomhle mobilu"} · ${n} označených filmů · ${DB.length.toLocaleString("cs")} filmů v databázi${window.BUILT?", aktualizováno "+new Date(window.BUILT).toLocaleString("cs",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"}):""}. Filmy se aktualizujou samy každej den.</p>
- <p class="small">Data o filmech a plakáty: TMDB. Tahle appka používá TMDB API, ale TMDB ji neschválilo ani nepodporuje.</p>
+ <details class="sbox" style="margin-top:16px"><summary style="font-weight:800;cursor:pointer">Technický info</summary><div class="note" style="margin:10px 0 8px">Cloud: ${!db?"nepřipojeno":SYNC.server?"připojeno ✓ · "+SYNC.cloudN+" filmů v cloudu · "+new Date(SYNC.last).toLocaleTimeString("cs",{hour:"2-digit",minute:"2-digit"}):"čekám na server…"}${SYNC.err?"<br><b>Chyba: "+esc(SYNC.err)+"</b>":""}<br>Kód páru končí na <b>…${esc((PAIR||"").slice(-5))}</b> (u obou musí být stejnej)</div>${db?`<button class="btn alt" id="pushAll" style="margin:0 0 8px">Nahrát moje filmy do cloudu</button>`:""}<p class="small">${db?"Sdílený data zapnutý ✓":"Data jen v tomhle mobilu"} · ${n} označených filmů · ${DB.length.toLocaleString("cs")} filmů v databázi${window.BUILT?", aktualizováno "+new Date(window.BUILT).toLocaleString("cs",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"}):""}. Filmy se aktualizujou samy každej den.</p>
+ <p class="small">Data o filmech a plakáty: TMDB. Tahle appka používá TMDB API, ale TMDB ji neschválilo ani nepodporuje.</p></details>
  <button class="btn alt" id="bk">Hotovo</button>`,"set");
- on(".seg button","click",e=>{ME=e.currentTarget.dataset.k;LS.set("me",ME);meBtn();settings()});
  $("#inv").onclick=invite;$("#cpy").onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(PAIR).then(()=>toast("Kód zkopírovanej"),()=>{})};$("#jb").onclick=()=>{const m=$("#jc").value.trim().match(/([a-z0-9]{16,})/);if(!m)return toast("Tohle nevypadá jako kód");if(m[1]===PAIR)return toast("Tohle už je váš kód, jste propojený ✓");joinPair(m[1])};$("#bk").onclick=home;bindPeople();if($("#pushAll"))$("#pushAll").onclick=pushAll;
  $("#showR").onchange=e=>{LS.set("showR",e.target.checked?1:0);toast(e.target.checked?"Hodnocení se ukazujou":"Hodnocení schovaný")};$("#bkp").onclick=backupData;$("#rst").onclick=()=>$("#rstF").click();$("#rstF").onchange=e=>{const f=e.target.files[0];if(f)restoreData(f)}}
 
