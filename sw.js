@@ -11,8 +11,9 @@ self.addEventListener("fetch",e=>{
    const hit=await c.match(e.request,{ignoreSearch:true});
    const net=fetch(e.request,{cache:"no-cache"}).then(r=>{if(r.ok)c.put(e.request,r.clone());return r});
    if(!hit)return net;
-   const wait=u.pathname.endsWith("films.json")?8000:3000;
-   return Promise.race([net.catch(()=>hit),new Promise(res=>setTimeout(()=>res(hit),wait))])}));
+   // filmy: hned z mobilu, čerstvý se stáhnou na pozadí (projeví se při dalším otevření)
+   if(u.pathname.endsWith("films.json")){e.waitUntil(net.catch(()=>{}));return hit}
+   return Promise.race([net.catch(()=>hit),new Promise(res=>setTimeout(()=>res(hit),1500))])}));
  }else if(u.hostname==="image.tmdb.org"){
   e.respondWith(caches.open("fv-v1-img").then(async c=>{const hit=await c.match(e.request);if(hit)return hit;
    try{const r=await fetch(e.request);if(r.ok||r.type==="opaque")c.put(e.request,r.clone());return r}catch(x){return Response.error()}}));

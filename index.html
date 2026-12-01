@@ -253,6 +253,7 @@ input[type=search],input[type=text]{width:100%;font:16px Archivo,sans-serif;padd
 .sheet .bd{position:absolute;left:0;right:0;top:0;height:240px;background:center/cover;-webkit-mask-image:linear-gradient(#000 35%,transparent);mask-image:linear-gradient(#000 35%,transparent);opacity:.55;z-index:0;pointer-events:none}
 .sheet>*:not(.bd){position:relative;z-index:1}.sheet .bd~.card{padding-top:60px}
 .ps.has{animation:psin .5s ease both}@keyframes psin{from{opacity:.4;filter:blur(4px)}to{opacity:1;filter:none}}
+.spin{width:38px;height:38px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--red2);margin:0 auto 14px;animation:rot .8s linear infinite}@keyframes rot{to{transform:rotate(360deg)}}
 .howto{background:var(--tealbg);border-radius:16px;padding:12px 14px;margin:10px 0 4px;font-size:14px;line-height:1.45}.howto ol{margin:6px 0;padding-left:20px}.howto li{margin:4px 0}
 .note{background:var(--tealbg);border-radius:14px;padding:12px 14px;font-size:14px;margin:12px 0}
 .seg{display:flex;background:var(--bg2);border-radius:14px;padding:4px;gap:4px;margin:10px 0}
@@ -550,7 +551,7 @@ function reasons(f,ctx){
 // ================= render helpers =================
 function setTab(t){view=t;const hb=document.getElementById("hBack");if(hb){hb.hidden=["home","who","boot","pair","err"].includes(t);if(!hb.hidden)armBack()}document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));$("#tabs").style.display=["home","find","mine","ours"].includes(t)?"flex":"none"}
 let lastR=0;
-function render(html,t){const anim=t!==view||Date.now()-lastR>1200;lastR=Date.now();BACK=null;setTab(t);app.innerHTML=`<div class="view${anim?" enter":""}">${html}</div>`;scrollTo(0,0);bindPs()}
+function render(html,t){const anim=t!==view;lastR=Date.now();BACK=null;setTab(t);app.innerHTML=`<div class="view${anim?" enter":""}">${html}</div>`;scrollTo(0,0);bindPs()}
 function spr(f,big){return`background:url(${IMG}${big?"w342":"w185"}${f.p}) center/cover no-repeat,${grad(f)}`}
 function ps(f,cls="",st="",big){return`<div class="ps ${cls} ${f.p?"has":""}" style="${f.p?spr(f,big):"background:"+grad(f)};${st}"><span class="py">${f.y||""}</span><span class="pt">${esc(f.t)}</span></div>`}
 function bindPs(){}
@@ -656,7 +657,7 @@ function whoAmI(){
  render(`<div style="text-align:center;padding-top:6vh"><h2 style="font-size:40px">Kdo se dívá?</h2><p class="sub">Vyber profil. Každej hodnotí jen za sebe.</p></div>
  <div class="pick">${COUPLE.map(k=>`<button data-k="${k}" class="${ME===k?"last":""}"><span class="av" style="background:${PCOL[k]}">${INI[k]}</span>${nm(k)}<small>${info(k)}</small>${ME===k?'<em>naposledy</em>':""}</button>`).join("")}</div>
  ${PAIR&&ME?`<button class="btn alt" id="setB" style="margin-top:22px">⚙ Nastavení a záloha</button>`:""}`,"who");
- on(".pick button","click",e=>{ME=e.currentTarget.dataset.k;LS.set("me",ME);MF.who=null;buzz(10);meBtn();home();setTimeout(maybeJoinPop,300);if(!LS.get("invited",0)&&ME==="filip"){LS.set("invited",1);setTimeout(()=>toast("Tip: v Nastavení pošli odkaz Verče"),800)}});
+ on(".pick button","click",async e=>{ME=e.currentTarget.dataset.k;if(!DB.length){render(`<div style="text-align:center;padding-top:30vh"><div class="spin"></div><p class="sub">Chystám filmy…</p></div>`,"boot");try{await dataReady}catch(_){return}}LS.set("me",ME);MF.who=null;buzz(10);meBtn();home();setTimeout(maybeJoinPop,300);if(!LS.get("invited",0)&&ME==="filip"){LS.set("invited",1);setTimeout(()=>toast("Tip: v Nastavení pošli odkaz Verče"),800)}});
  if($("#setB"))$("#setB").onclick=settings}
 function meBtn(){$("#meBtn").innerHTML=ME?`${av(ME)}${nm(ME)}`:`<span style="padding-left:8px">Kdo jsi?</span>`}
 
@@ -1489,8 +1490,9 @@ async function loadFilms(){
  migrate()}
 async function boot2(){
  initDb();
- try{await dataReady;restoreExtra()}catch(e){render(`<h2>Filmy se nenačetly</h2><p class="sub">Zkontroluj internet a otevři appku znova.</p>`,"err");return}
- whoAmI()}
+ // výběr profilu hned, filmy se mezitím načítaj na pozadí
+ whoAmI();
+ try{await dataReady;restoreExtra()}catch(e){render(`<h2>Filmy se nenačetly</h2><p class="sub">Zkontroluj internet a otevři appku znova.</p>`,"err")}}
 (async()=>{
  dataReady=loadFilms();
  if("serviceWorker"in navigator){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{});navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!window.__rl&&["who","home","boot","err"].includes(view)){window.__rl=1;location.reload()}})}
