@@ -190,6 +190,7 @@ input[type=search],input[type=text]{width:100%;font:16px Archivo,sans-serif;padd
 .wantbox{background:var(--panel);border:1.5px solid var(--line);border-radius:20px;padding:14px 16px 6px;margin:16px 0;overflow:hidden}.wantbox h4{margin:14px 0 6px;font-size:14px}.wantbox .shelf{margin:0 -16px;padding:2px 16px 8px}
 .wantline{display:flex;gap:10px;align-items:flex-start;background:var(--goldbg);border-radius:14px;padding:10px 12px;margin:10px 0 0;font-size:14px}.wantline.both{background:color-mix(in srgb,var(--red2) 14%,var(--panel))}
 .wantrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 0}.wantrow button{border:1.5px solid var(--line);background:var(--panel);border-radius:14px;padding:11px 6px;font-weight:800;font-size:14px;color:var(--soft)}.wantrow button.w{color:var(--red2);border-color:color-mix(in srgb,var(--red2) 45%,var(--line))}.wantrow button:active{transform:scale(.97)}
+.row .tx .rx{display:block;margin-top:2px}
 .howto{background:var(--tealbg);border-radius:16px;padding:12px 14px;margin:10px 0 4px;font-size:14px;line-height:1.45}.howto ol{margin:6px 0;padding-left:20px}.howto li{margin:4px 0}
 .note{background:var(--tealbg);border-radius:14px;padding:12px 14px;font-size:14px;margin:12px 0}
 .seg{display:flex;background:var(--bg2);border-radius:14px;padding:4px;gap:4px;margin:10px 0}
@@ -890,7 +891,7 @@ function bindStars(root=app,after){root.querySelectorAll(".stars:not(.ro)").forE
  sp.onpointercancel=()=>{on=false;sp.classList.remove("drag");paintStars(sp,+sp.dataset.v||0)};
  sp.onclick=e=>e.stopPropagation();
  sp.onkeydown=e=>{const d={ArrowRight:.5,ArrowUp:.5,ArrowLeft:-.5,ArrowDown:-.5}[e.key];if(d==null)return;e.preventDefault();commitStars(sp,Math.max(0,Math.min(5,(+sp.dataset.v||0)+d)),after)}})}
-function filmRow(f,extra=""){return`<div class="row" data-id="${f.id}" role="button" tabindex="0">${ps(f)}<div class="tx"><b>${esc(f.t)}</b><span>${f.y||""}${f.v&&SHOWR()?" · ★ "+f.v.toFixed(1):""}${f.r?" · "+mins(f.r):""}</span>${extra}</div></div>`}
+function filmRow(f,extra=""){return`<div class="row" data-id="${f.id}" role="button" tabindex="0">${ps(f)}<div class="tx"><b>${esc(f.t)}</b><span>${f.y||""}${f.v&&SHOWR()?" · ★ "+f.v.toFixed(1):""}${f.r?" · "+mins(f.r):""}</span>${extra?`<div class="rx">${extra}</div>`:""}</div></div>`}
 function bindRows(root=app){root.querySelectorAll(".row[data-id]").forEach(r=>r.onclick=e=>{if(e.target.closest(".stars"))return;sheet(+r.dataset.id)})}
 const segH=(id,opts,cur)=>`<div class="seg" id="${id}">${opts.map(o=>`<button data-v="${o[0]}" class="${String(cur)===String(o[0])?"on":""}">${o[1]}</button>`).join("")}</div>`;
 const chipsH=(id,opts,cur,multi)=>`<div class="hs" id="${id}">${opts.map(o=>`<button class="chip ${(multi?cur.includes(o[0]):String(cur)===String(o[0]))?"on":""}" data-v="${o[0]}">${o[1]}</button>`).join("")}</div>`;
