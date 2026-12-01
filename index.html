@@ -564,6 +564,18 @@ function whoAmI(){
 function meBtn(){$("#meBtn").innerHTML=ME?`${av(ME)}${nm(ME)}`:`<span style="padding-left:8px">Kdo jsi?</span>`}
 
 // ================= home =================
+// tipy bez kvízu: počítají se jednou za otevření appky, ať Domů neposkakuje
+let TIPS=null;
+function tipsCalc(){
+ if(TIPS||!DB.length)return TIPS;const st=LS.get("lastSetup",{});
+ const ctx={mode:"quick",players:[...COUPLE],ans:{},bans:{},setup:{where:"home",time:"any",seen:"fresh",plat:st.plat||[],rent:!!st.rent}};
+ let both=[];try{both=candidates(ctx,14).map(id=>BYID.get(id)).filter(Boolean)}catch(e){}
+ TIPS={both,bc:null};
+ const fav=Object.entries(D.seen).filter(([id,x])=>x.rf>=4&&x.rv>=4&&BYID.get(+id)).sort((a,b)=>(b[1].rf+b[1].rv)-(a[1].rf+a[1].rv)).slice(0,6);
+ if(fav.length){const[id]=fav[Math.floor(Math.random()*fav.length)],src=BYID.get(+id);
+  tmdb("/movie/"+id+"/recommendations").then(d=>{const L=(d.results||[]).map(x=>BYID.get(x.id)).filter(f=>f&&f.n>=250&&!seenBy(f.id,"filip")&&!seenBy(f.id,"verca")&&!(D.seen[f.id]||{}).xf&&!(D.seen[f.id]||{}).xv).slice(0,12);
+   if(L.length>=3){TIPS.bc={src,L};if(view==="home"&&!document.querySelector(".sheet"))home()}}).catch(()=>{})}
+ return TIPS}
 function home(){
  S={};const ln=liveActive(),hr=new Date().getHours(),mo=new Date().getMonth(),ver=ME==="verca"?"a":"";
  const greet=(hr<10?"Dobré ráno":hr<18?"Ahoj":"Dobrej večer")+(ME?", "+(ME==="filip"?"Filipe":"Verčo"):"");
@@ -587,6 +599,9 @@ function home(){
   <div class="row2"><button id="solo">Jen pro mě</button><button id="quick">Překvap nás</button></div></div>
  <div class="qa"><button id="rate"><span>★</span>Označit viděný</button><button id="findSeen"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="var(--teal)" stroke-width="2.6" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Najít film</button></div>
  ${nudge}
+ ${(()=>{const T=tipsCalc();if(!T||!T.both.length)return"";const lab=f=>esc(GCZ[gl(f.g)[0]]||"")+(f.y?" · "+f.y:"");
+  return hd("💡 Tipy pro vás dva",`<button class="link" id="tipsR">Jiný ›</button>`)+`<p class="small" style="margin:-4px 0 8px">Podle vašich hvězd a co máte rádi, bez kvízu.</p>`+shelf(T.both,lab)
+   +(T.bc?hd(`Protože se vám líbil ${esc(T.bc.src.t)}`)+shelf(T.bc.L,lab):"")})()}
  ${(()=>{if(!both.length&&!rest.length)return"";const o=COUPLE.find(k=>k!==ME)||"verca",mine_=rest.filter(f=>ME&&wants(f.id,ME)),his=rest.filter(f=>!(ME&&wants(f.id,ME)));
   return`<div class="wantbox"><div class="hh" style="margin:0"><h3 style="margin:0">Chci vidět</h3><button class="link" id="wantP">Vybrat z nich ›</button></div>
   <p class="small" style="margin:4px 0 0">💛 <b>Shoda</b> = chcete to oba, appka to nabízí jako první. Filmy jen jednoho se stanou shodou, když si je přidá i ten druhej.</p>
@@ -600,7 +615,7 @@ function home(){
  $("#rate").onclick=()=>rateMenu(ME);if($("#rate2"))$("#rate2").onclick=()=>rateMenu(ME);
  $("#findSeen").onclick=()=>{FF.q="";FF.hide=0;browse();setTimeout(()=>{const i=$("#q");i&&i.focus()},60)};
  on(".mini","click",e=>sheet(+e.currentTarget.dataset.id));
- if($("#pend"))$("#pend").onclick=()=>sheet(+pend[0]);if($("#wantP"))$("#wantP").onclick=wantPick;if($("#wrapB"))$("#wrapB").onclick=wrapped;
+ if($("#pend"))$("#pend").onclick=()=>sheet(+pend[0]);if($("#wantP"))$("#wantP").onclick=wantPick;if($("#tipsR"))$("#tipsR").onclick=()=>{TIPS=null;home()};if($("#wrapB"))$("#wrapB").onclick=wrapped;
  if($("#joinL"))$("#joinL").onclick=()=>{S.liveSid=ln.sid;routeLive()}}
 function liveActive(){const n=live.now;if(!n||!n.sid)return null;if(Date.now()-(n.ts||0)>6*3600e3)return null;return n}
 
