@@ -20,13 +20,15 @@ jobs:
                   if m: ids.append(m.group(1))
           ids = list(dict.fromkeys(ids))[:3]
           print("NFIDS", ids)
+          import http.client
           for i in ids:
+              rq = urllib.request.Request(f"https://www.netflix.com/cz/title/{i}", headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131 Safari/537.36", "Accept-Language": "cs-CZ,cs;q=0.9"})
               try:
-                  rq = urllib.request.Request(f"https://www.netflix.com/cz/title/{i}", headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131 Safari/537.36", "Accept-Language": "cs-CZ,cs;q=0.9"})
-                  h = urllib.request.urlopen(rq, timeout=30).read().decode("utf-8", "ignore")
-                  print(i, len(h), re.findall(r"(?i)(audio[^<]{0,200})", h)[:3])
-                  k = h.find("Zvuk"); print("ZVUK", h[k:k+400] if k>=0 else None)
-                  k = h.find("audio"); print("AUD", h[k-100:k+400] if k>=0 else None)
-              except Exception as ex:
-                  print(i, "ERR", ex)
+                  h = urllib.request.urlopen(rq, timeout=30).read()
+              except http.client.IncompleteRead as ex:
+                  h = ex.partial
+              h = h.decode("utf-8", "ignore")
+              for kw in ["čeština", "Czech", "\\u010De\\u0161tina", "audioLanguages", "spokenLanguages", "Audio", "Zvuk", "Titulky", "subtitle"]:
+                  k = h.find(kw)
+                  print(i, kw, k, repr(h[max(0,k-150):k+250]) if k >= 0 else "")
           PY
