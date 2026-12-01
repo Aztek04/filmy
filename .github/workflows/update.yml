@@ -26,15 +26,15 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: films.json
-          key: films-${{ steps.d.outputs.day }}
+          key: films-${{ github.run_id }}
           restore-keys: films-
       - uses: actions/setup-python@v5
-        if: github.event_name != 'push' && steps.cache.outputs.cache-hit != 'true'
+        if: github.event_name != 'push'
         with:
           python-version: "3.12"
       - name: Stáhnout filmy z TMDB
         id: fetch
-        if: github.event_name != 'push' && steps.cache.outputs.cache-hit != 'true'
+        if: github.event_name != 'push'
         continue-on-error: true   # když TMDB zrovna nejde, web se nasadí s včerejšíma datama
         env:
           TMDB_KEY: ${{ secrets.TMDB_KEY }}
@@ -44,7 +44,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: films.json
-          key: films-${{ steps.d.outputs.day }}
+          key: films-${{ github.run_id }}
       - name: Připravit web
         run: |
           mkdir -p _site
