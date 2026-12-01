@@ -22,14 +22,55 @@ if not KEY:
     sys.exit(0)
 
 def call(cursor):
-    q = {"country": "cz", "catalogs": "netflix", "show_type": "movie", "order_by": "popularity_1year", "output_language": "en"}
+    q = {"country": "cz", "catalogs": "netflix", "show_type": "movie", "order_by": "popularity_alltime", "output_language": "en"}
     if cursor:
         q["cursor"] = cursor
     url = "https://api.movieofthenight.com/v4/shows/search/filters?" + urllib.parse.urlencode(q)
     r = urllib.request.Request(url, headers={"X-API-Key": KEY, "Accept": "application/json"})
     return json.loads(urllib.request.urlopen(r, timeout=40).read())
 
+def take(sh):
+    tid = str(sh.get("tmdbId", "")).split("/")[-1]
+    if not tid:
+        return
+    au, su = set(), set()
+    for o in (sh.get("streamingOptions") or {}).get("cz", []):
+        if (o.get("service") or {}).get("id") != "netflix":
+            continue
+        au |= {a.get("language") for a in o.get("audios", [])}
+        su |= {(s.get("locale") or {}).get("language") for s in o.get("subtitles", [])}
+    if not au and not su:
+        return
+    data["a"][tid] = sorted(x for x in au if x)
+    data["s"][tid] = sorted(x for x in su if x)
+    data["seen"][tid] = int(time.time() // 86400)
+
+def changes(kind):
+    q = {"country": "cz", "catalogs": "netflix", "change_type": kind, "item_type": "show", "show_type": "movie",
+         "from": int(time.time()) - 4 * 86400, "output_language": "en"}
+    url = "https://api.movieofthenight.com/v4/changes?" + urllib.parse.urlencode(q)
+    r = urllib.request.Request(url, headers={"X-API-Key": KEY, "Accept": "application/json"})
+    return json.loads(urllib.request.urlopen(r, timeout=40).read())
+
 n = 0
+# 1) co na Netflixu za poslední dny přibylo a co zmizelo (Netflix mění nabídku)
+for kind in ("new", "removed"):
+    try:
+        d = changes(kind); n += 1
+        shows = d.get("shows") or {}
+        for ch in d.get("changes", []):
+            sh = shows.get(ch.get("showId")) or {}
+            tid = str(sh.get("tmdbId", "")).split("/")[-1]
+            if not tid:
+                continue
+            if kind == "new":
+                take(sh)
+            else:
+                data["a"].pop(tid, None); data["s"].pop(tid, None); data["seen"].pop(tid, None)
+        print(kind, len(d.get("changes", [])))
+    except Exception as e:
+        print("changes chyba:", e)
+# 2) postupně celej katalog, nejznámější filmy první
 while n < DAILY:
     try:
         d = call(data.get("cur") or "")
@@ -38,18 +79,7 @@ while n < DAILY:
         break
     n += 1
     for sh in d.get("shows", []):
-        tid = str(sh.get("tmdbId", "")).split("/")[-1]
-        if not tid:
-            continue
-        au, su = set(), set()
-        for o in (sh.get("streamingOptions") or {}).get("cz", []):
-            if (o.get("service") or {}).get("id") != "netflix":
-                continue
-            au |= {a.get("language") for a in o.get("audios", [])}
-            su |= {(s.get("locale") or {}).get("language") for s in o.get("subtitles", [])}
-        data["a"][tid] = sorted(x for x in au if x)
-        data["s"][tid] = sorted(x for x in su if x)
-        data["seen"][tid] = int(time.time() // 86400)
+        take(sh)
     if d.get("hasMore"):
         data["cur"] = d.get("nextCursor", "")
     else:
