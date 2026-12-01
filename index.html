@@ -192,6 +192,18 @@ input[type=search],input[type=text]{width:100%;font:16px Archivo,sans-serif;padd
 .wantrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 0}.wantrow button{border:1.5px solid var(--line);background:var(--panel);border-radius:14px;padding:11px 6px;font-weight:800;font-size:14px;color:var(--soft)}.wantrow button.w{color:var(--red2);border-color:color-mix(in srgb,var(--red2) 45%,var(--line))}.wantrow button:active{transform:scale(.97)}
 .row .tx .rx{display:block;margin-top:2px}
 .prow{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}.prow .pn{flex:1;min-width:0;text-align:left;background:none;border:0;padding:0;color:var(--ink);display:flex;flex-direction:column}.prow .pn b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.prow .pb{width:44px;height:40px;border-radius:12px;border:1.5px solid var(--line);background:var(--panel);font-size:18px;color:var(--soft);flex:none}.prow .pb.on{background:var(--red2);border-color:var(--red2);color:#fff}.prow .pb.ban.on{background:var(--ink);border-color:var(--ink)}
+.topbox{display:block;width:100%;background:var(--panel);border:1.5px solid var(--line);border-radius:20px;padding:14px 16px 8px;margin:12px 0;overflow:hidden;color:var(--ink)}.topbox.empty{display:flex;align-items:center;gap:12px;text-align:left;padding:14px 16px}
+.topbox .shelf{margin:8px -16px 0;padding:2px 16px 8px}.shelf.tops .mini{position:relative}.shelf.tops .rk,.trow .rk{position:absolute;left:-2px;top:-4px;z-index:2;font:400 34px/1 Anton,sans-serif;color:var(--gold);text-shadow:0 2px 6px rgba(0,0,0,.55)}
+.mini.addt{display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px dashed var(--line);border-radius:14px;aspect-ratio:2/3;height:auto;color:var(--soft)}.mini.addt span{font-size:34px;line-height:1}
+.trow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);position:relative}.trow .rk{position:static;width:26px;text-align:center;font-size:26px;text-shadow:none}.trow b{flex:1;min-width:0;font-size:15px}
+.trow button{width:38px;height:38px;border-radius:11px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);font-weight:800;flex:none}.trow button:disabled{opacity:.3}.trow .plus{width:auto;padding:0 12px;color:var(--teal)}.trow.add>span:first-child{width:0}
+.pgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:8px}
+.pcard{background:var(--panel);border:1.5px solid var(--line);border-radius:18px;padding:10px 6px 8px;display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0}
+.pcard.fav{border-color:var(--red2)}.pcard.ban{opacity:.6}
+.pcard .pin{background:none;border:0;padding:0;color:var(--ink);display:flex;flex-direction:column;align-items:center;width:100%;min-width:0}
+.pcard .ph{width:64px;height:64px;border-radius:50%;background:var(--bg2) center/cover;display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--soft);margin-bottom:6px}
+.pcard b{font-size:13px;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.pcard .small{font-size:11px;margin-top:2px}
+.pcard .pbt{display:flex;gap:6px;margin-top:8px}.pcard .pbt button{width:36px;height:32px;border-radius:10px;border:1.5px solid var(--line);background:none;color:var(--soft);font-size:15px}.pcard .pbt button.on{background:var(--red2);border-color:var(--red2);color:#fff}.pcard .pbt button.ban.on{background:var(--ink);border-color:var(--ink)}
 .howto{background:var(--tealbg);border-radius:16px;padding:12px 14px;margin:10px 0 4px;font-size:14px;line-height:1.45}.howto ol{margin:6px 0;padding-left:20px}.howto li{margin:4px 0}
 .note{background:var(--tealbg);border-radius:14px;padding:12px 14px;font-size:14px;margin:12px 0}
 .seg{display:flex;background:var(--bg2);border-radius:14px;padding:4px;gap:4px;margin:10px 0}
@@ -331,7 +343,8 @@ function saveSeen(id,patch){
  if(!db)return;const ref=db.doc("app/seen"),body={films:{[id]:D.seen[id]}};
  q("app/seen",async()=>{try{await ref.update(body)}catch(e){if(e.code==="invalid_argument")await ref.set({films:D.seen});else throw e}})}
 function saveSeenAll(){LS.set("seen",D.seen);if(db)q("app/seen",()=>db.doc("app/seen").set({films:D.seen}))}
-function saveProf(k){LS.set("prof",D.prof);if(!db)return;const ref=db.doc("app/prof"),body={[k]:D.prof[k]};
+let PROF_T=0;
+function saveProf(k){PROF_T=Date.now();LS.set("prof",D.prof);if(!db)return;const ref=db.doc("app/prof"),body={[k]:D.prof[k]};
  q("app/prof",async()=>{try{await ref.update(body)}catch(e){if(e.code==="invalid_argument")await ref.set(D.prof);else throw e}})}
 function writeLive(path,data,merge){if(!db)return Promise.resolve();return new Promise(res=>q(path,async()=>{try{const r=db.doc(path);if(merge){try{await r.update(data)}catch(e){await r.set(data)}}else await r.set(data)}finally{res()}}))}
 let migrated=false;
@@ -364,7 +377,7 @@ async function initDb(){
   if(!profSynced){profSynced=true;const miss=Object.keys(D.prof).filter(k=>!(k in remote)&&D.prof[k]);
    D.prof={...D.prof,...remote};LS.set("prof",D.prof);
    if(miss.length){const body={};miss.forEach(k=>body[k]=D.prof[k]);q("app/prof",()=>db.doc("app/prof").update(body))}
-  }else if(s.exists){D.prof=remote;LS.set("prof",D.prof)}},()=>{});
+  }else if(s.exists){const keep=Date.now()-PROF_T<4000&&ME&&D.prof[ME];D.prof=keep?{...remote,[ME]:D.prof[ME]}:remote;LS.set("prof",D.prof)}},()=>{});
  db.doc("live/now").onSnapshot(s=>{live.now=s.exists?{...s.data()}:null;onLive()},()=>{});
  COUPLE.forEach(k=>db.doc("live/p_"+k).onSnapshot(s=>{live.p[k]=s.exists?{...s.data()}:null;onLive()},()=>{}));
 }
@@ -407,7 +420,8 @@ function score(f,k,ctx){
  {const mo=a.mood||[];if(gs.includes(5)&&!mo.some(m=>m==="real"||m==="pribeh"))s-=1.4;if(gs.includes(2)&&!mo.some(m=>m==="anim"||m==="gauc"))s-=.5;if(gs.includes(11)&&gs.length===1)s-=.4}
  if(NAMES[k]){const af=prof(k),P=D.prof[k]||{};s+=gs.reduce((t,g)=>t+(af[g]||0),0)/gs.length*1.4;if(wants(f.id,k))s+=1.8;
   if(P.act)s+=Math.max(-1.5,Math.min(1.5,f.c.slice(0,4).reduce((t,n)=>t+(P.act[pkey(n)]||0),0)*.45));if(P.dir)s+=Math.max(-1.5,Math.min(1.8,f.dr.reduce((t,n)=>t+(P.dir[pkey(n)]||0),0)*.7));
-  if(P.favP&&P.favP.length){const fp=[...f.c.slice(0,5),...f.dr].filter(n=>P.favP.includes(pkey(n))).length;s+=Math.min(2.4,fp*1.3)}}
+  if(P.favP&&P.favP.length){const fp=[...f.c.slice(0,5),...f.dr].filter(n=>P.favP.includes(pkey(n))).length;s+=Math.min(2.4,fp*1.3)}
+  s+=topBonus(f,k,gs)}
  if(a.era==null&&f.y)s-=f.y<1970?1.1:f.y<1985?.5:0;
  s+=(f.vb-6.3)*1.1;if((a.mood||[]).includes("mysl"))s+=(f.vb-6.6)*.6;if(a.fame==null)s+=(Math.log10(f.n+1)-3)*.3;
  for(const q of POOL)if(a[q.k]!=null)s+=q.fx(f,a[q.k]);
@@ -454,6 +468,7 @@ function markShown(ids,sw,players){const now=Date.now(),cp=players.length;
 function reasons(f,ctx){
  const r=[],cp=(ctx?ctx.players:COUPLE).filter(k=>NAMES[k]);
  const w=cp.filter(k=>wants(f.id,k));if(w.length===2)r.push(["g","Oba chcete vidět"]);else if(w.length)r.push(["g",nm(w[0])+" chce vidět"]);
+ cp.forEach(k=>{const T=topSig(k);if(!T.n)return;const d=f.dr.find(n=>T.dr.has(n));if(d)r.push(["g","Jako "+T.dr.get(d)+" z top 10 ("+nm(k)+")"])});
  if(ctx&&ctx.ans){const ms=new Set();ctx.players.forEach(k=>(ctx.ans[k]?.mood||[]).forEach(m=>ms.add(m)));
   ms.forEach(id=>{const m=MOODALL.find(x=>x[0]===id);if(m&&gl(f.g).some(g=>(m[2][g]||0)>=1.5))r.push(["t","Sedí na: "+m[1]])});
   const hit=new Set();ctx.players.forEach(k=>{const a=ctx.ans[k]||{};POOL.forEach(q=>{const v=a[q.k];if(v==null||v==="any"||!q.opts)return;if(q.fx(f,v)>=1){const o=q.opts.find(o=>o[0]===v);if(o)hit.add(o[1])}})});
@@ -580,7 +595,7 @@ function tipsCalc(){
  const ctx={mode:"quick",players:[...COUPLE],ans:{},bans:{},setup:{where:"home",time:"any",seen:"fresh",plat:st.plat||[],rent:!!st.rent}};
  let both=[];try{both=candidates(ctx,14).map(id=>BYID.get(id)).filter(Boolean)}catch(e){}
  TIPS={both,bc:null};
- const fav=Object.entries(D.seen).filter(([id,x])=>x.rf>=4&&x.rv>=4&&BYID.get(+id)).sort((a,b)=>(b[1].rf+b[1].rv)-(a[1].rf+a[1].rv)).slice(0,6);
+ const fav=[...Object.entries(D.seen).filter(([id,x])=>x.rf>=4&&x.rv>=4&&BYID.get(+id)).sort((a,b)=>(b[1].rf+b[1].rv)-(a[1].rf+a[1].rv)).slice(0,6),...COUPLE.flatMap(k=>topIds(k).slice(0,5)).filter(id=>BYID.get(id)).map(id=>[String(id),{}])];
  if(fav.length){const[id]=fav[Math.floor(Math.random()*fav.length)],src=BYID.get(+id);
   tmdb("/movie/"+id+"/recommendations").then(d=>{const L=(d.results||[]).map(x=>BYID.get(x.id)).filter(f=>f&&f.n>=250&&!(f.col&&seqBlocked(f,COUPLE))&&!seenBy(f.id,"filip")&&!seenBy(f.id,"verca")&&!(D.seen[f.id]||{}).xf&&!(D.seen[f.id]||{}).xv).slice(0,12);
    if(L.length>=3){TIPS.bc={src,L};if(view==="home"&&!document.querySelector(".sheet"))home()}}).catch(()=>{})}
@@ -1016,12 +1031,12 @@ function mine(keep){
   <p class="small" style="margin:2px 0 0">${total} film${total===1?"":total>=2&&total<=4?"y":"ů"}${MF.star!=="all"||MF.g!==""?` · <button class="link" id="fsX" style="padding:0">zrušit filtr</button>`:""}</p>
   <div id="list">${L.map(o=>o.f?filmRow(o.f,extra(o)):`<div class="row"><div class="tx"><b>${esc(o.x.tt||"")}</b></div></div>`).join("")||`<div class="empty">${MF.tab==="want"?(mineV?"Nic tu není. Ťukni u filmu na „Chci vidět“.":nm(who)+" zatím nic nechce."):(mineV?"Zatím nic. Dej „Swipovat filmy“ nebo si filmy najdi v Hledat.":nm(who)+" zatím nic neoznačil"+a+".")}</div>`}</div>
   ${total>MF.n?`<button class="btn alt" id="more">Načíst další</button>`:""}`}
- const html=`<h2 style="margin:0">Filmy</h2>${head}${body}`;
+ const hi=head.indexOf("</div>")+6,html=`<h2 style="margin:0">Filmy</h2>${head.slice(0,hi)+topShelf(who)+head.slice(hi)}${body}`;
  if(keep&&view==="mine")keepScroll(()=>{setTab("mine");app.innerHTML=`<div>${html}</div>`});else render(html,"mine");
  bindRows();bindStars(app,()=>{});bindPeople();
  on(".whosw button","click",e=>{MF.who=e.currentTarget.dataset.who;MF.n=60;mine(true)});
  on("#mt button","click",e=>{MF.tab=e.currentTarget.dataset.v;if(MF.tab!=="seen"&&MF.sort==="stars")MF.sort="date";MF.n=60;mine(true)});
- if($("#rate"))$("#rate").onclick=()=>rateMenu(ME);if($("#pplB"))$("#pplB").onclick=()=>peopleScreen();
+ if($("#rate"))$("#rate").onclick=()=>rateMenu(ME);if($("#pplB"))$("#pplB").onclick=()=>peopleScreen();if($("#topE"))$("#topE").onclick=()=>topEdit();if($("#topA"))$("#topA").onclick=()=>topEdit();
  if($("#addSeen"))$("#addSeen").onclick=()=>{FF.q="";FF.hide=0;browse();setTimeout(()=>{const i=$("#q");i&&i.focus()},50)};
  if($("#fsS"))$("#fsS").onchange=e=>{MF.star=e.target.value;mine(true)};
  if($("#fsG"))$("#fsG").onchange=e=>{MF.g=e.target.value;mine(true)};
@@ -1248,27 +1263,70 @@ function wrapped(){
 function togglePerson(name,key){const k=pkey(name),other=key==="favP"?"banP":"favP",P=D.prof[ME]=D.prof[ME]||{aff:{}};
  P[key]=P[key]||[];P[other]=(P[other]||[]).filter(x=>x!==k);const on=!P[key].includes(k);P[key]=on?[...P[key],k]:P[key].filter(x=>x!==k);saveProf(ME);buzz(10);
  toast(on?(key==="favP"?"♥ "+name+" mezi oblíbenýma":"🚫 "+name+" se nebude nabízet"):"Odebráno");return on}
+// fotky herců a režisérů (TMDB), pamatujeme si je v mobilu
+let PPH=LS.get("pph",{});
+function loadPhotos(names){const need=names.filter(n=>PPH[n]===undefined).slice(0,24);if(!need.length)return;
+ Promise.all(need.map(n=>tmdb("/search/person",{query:n}).then(d=>{const r=(d.results||[])[0];PPH[n]=r&&r.profile_path||""}).catch(()=>{PPH[n]=""}))).then(()=>{LS.set("pph",PPH);
+  document.querySelectorAll(".pcard[data-pn]").forEach(c=>{const p=PPH[c.dataset.pn];const im=c.querySelector(".ph");if(p&&im&&!im.style.backgroundImage)im.style.backgroundImage=`url(https://image.tmdb.org/t/p/w185${p})`,im.textContent=""})})}
 function peopleScreen(q){
  if(!ME)return whoAmI();q=q||"";const P=D.prof[ME]||{},fav=P.favP||[],ban=P.banP||[],x=sk(ME),ver=ME==="verca"?"a":"";
- const fcnt=n=>DB.filter(f=>f.c.includes(n)||f.dr.includes(n)).length;
- // návrhy: lidi z filmů, kterým jsi dal(a) 4★ a víc
+ const fcnt=n=>DB.filter(f=>f.c.includes(n)||f.dr.includes(n)).length,isDir=n=>DB.some(f=>f.dr.includes(n));
  const m=new Map();Object.entries(D.seen).forEach(([id,s])=>{if((s["r"+x]||0)<4)return;const f=BYID.get(+id);if(!f)return;[...f.dr,...f.c.slice(0,4)].forEach(n=>{if(!n)return;const e=m.get(n)||{n,c:0,d:f.dr.includes(n)};e.c++;m.set(n,e)})});
  const sug=[...m.values()].filter(e=>e.c>=2&&!fav.includes(pkey(e.n))&&!ban.includes(pkey(e.n))).sort((a,b)=>b.c-a.c).slice(0,12);
- const row=(n,sub)=>{const st=fav.includes(pkey(n))?"fav":ban.includes(pkey(n))?"ban":"";return`<div class="prow"><button class="pn" data-person="${esc(n)}"><b>${esc(n)}</b><span class="small">${sub}</span></button><button class="pb ${st==="fav"?"on":""}" data-tf="${esc(n)}" aria-label="Oblíbený">♥</button><button class="pb ban ${st==="ban"?"on":""}" data-tb="${esc(n)}" aria-label="Zakázat">🚫</button></div>`};
- const fq=fold(q.trim()),res=fq.length<2?[]:PEOPLE.filter(n=>fold(n).includes(fq)).slice(0,15);
- render(`<h2>Herci a režiséři</h2><p class="sub">Dej ♥ těm, který máš rád${ver}. Jejich filmy dostanou v kvízu a v tipech přednost. 🚫 = jejich filmy se ti nenabídnou vůbec.</p>
- <input type="search" id="pq" placeholder="Hledej jméno, třeba Nolan, Trojan, DiCaprio…" value="${esc(q)}" autocomplete="off">
- <div id="pres">${res.map(n=>{const c=fcnt(n);return row(n,c+(c===1?" film":c>1&&c<5?" filmy":" filmů"))}).join("")||(fq.length>=2?'<p class="small">Nikoho takovýho nemám.</p>':"")}</div>
- ${fav.length?`<h3>♥ Tvoji oblíbení · ${fav.length}</h3>${fav.map(n=>row(n,"oblíbený")).join("")}`:""}
- ${sug.length?`<h3>Mohli by tě bavit</h3><p class="small" style="margin:-4px 0 6px">Jsou ve filmech, kterým jsi dal${ver} 4★ a víc.</p>${sug.map(e=>row(e.n,`${e.c}× ve tvejch top filmech${e.d?" · režisér":""}`)).join("")}`:""}
- ${ban.length?`<h3>🚫 Nechceš vidět · ${ban.length}</h3>${ban.map(n=>row(n,"nenabízí se")).join("")}`:""}
+ const ini=n=>esc(n.split(" ").map(w=>w[0]).slice(0,2).join(""));
+ const card=(n,sub)=>{const st=fav.includes(pkey(n))?"fav":ban.includes(pkey(n))?"ban":"",ph=PPH[n];
+  return`<div class="pcard ${st}" data-pn="${esc(n)}"><button class="pin" data-person="${esc(n)}"><span class="ph" style="${ph?`background-image:url(https://image.tmdb.org/t/p/w185${ph})`:""}">${ph?"":ini(n)}</span><b>${esc(n)}</b><span class="small">${sub}</span></button>
+  <div class="pbt"><button class="${st==="fav"?"on":""}" data-tf="${esc(n)}" aria-label="Oblíbený">♥</button><button class="ban ${st==="ban"?"on":""}" data-tb="${esc(n)}" aria-label="Nechci">🚫</button></div></div>`};
+ const fq=fold(q.trim()),res=fq.length<2?[]:PEOPLE.filter(n=>fold(n).includes(fq)).slice(0,12);
+ const pl=c=>c===1?"film":c>1&&c<5?"filmy":"filmů";
+ render(`<h2>Herci a režiséři</h2><p class="sub">Dej ♥ těm, který máš rád${ver}. Jejich filmy dostanou v kvízu a v tipech přednost.</p>
+ <input type="search" id="pq" placeholder="Hledej jméno, třeba Nolan, Trojan…" value="${esc(q)}" autocomplete="off">
+ ${fq.length>=2?`<div class="pgrid">${res.map(n=>{const c=fcnt(n);return card(n,c+" "+pl(c))}).join("")||'<p class="small">Nikoho takovýho nemám.</p>'}</div>`:""}
+ ${fav.length?`<h3>♥ Oblíbení · ${fav.length}</h3><div class="pgrid">${fav.map(n=>card(n,isDir(n)?"režisér":"herec")).join("")}</div>`:""}
+ ${sug.length&&fq.length<2?`<h3>Mohli by tě bavit</h3><p class="small" style="margin:-4px 0 8px">Hrajou nebo režírujou filmy, kterým jsi dal${ver} 4★ a víc.</p><div class="pgrid">${sug.map(e=>card(e.n,`${e.d?"režisér · ":""}${e.c}× v tvejch top`)).join("")}</div>`:""}
+ ${ban.length?`<details style="margin-top:14px"><summary class="small" style="cursor:pointer;font-weight:700">🚫 Nechceš vidět (${ban.length})</summary><div class="pgrid" style="margin-top:8px">${ban.map(n=>card(n,"nenabízí se")).join("")}</div></details>`:""}
  <button class="btn alt" id="bk" style="margin-top:16px">Zpět</button>`,"set");
- bindPeople();
+ bindPeople();loadPhotos([...res,...fav,...sug.map(e=>e.n),...ban]);
  on("[data-tf]","click",e=>{togglePerson(e.currentTarget.dataset.tf,"favP");peopleScreen($("#pq").value)});
  on("[data-tb]","click",e=>{togglePerson(e.currentTarget.dataset.tb,"banP");peopleScreen($("#pq").value)});
- let tm;$("#pq").oninput=e=>{clearTimeout(tm);tm=setTimeout(()=>{const v=e.target.value,pos=e.target.selectionStart;peopleScreen(v);const i=$("#pq");i.focus();try{i.setSelectionRange(pos,pos)}catch(_){}} ,250)};
- if(q){const i=$("#pq");i.focus();try{i.setSelectionRange(q.length,q.length)}catch(_){}}
+ let tm;$("#pq").oninput=e=>{clearTimeout(tm);tm=setTimeout(()=>{const v=e.target.value;peopleScreen(v);const i=$("#pq");i.focus();try{i.setSelectionRange(v.length,v.length)}catch(_){}},300)};
  BACK=()=>{MF.who=ME;mine()};$("#bk").onclick=BACK}
+
+// ================= Top 10 =================
+let TOPC={};
+function topIds(k){return((D.prof[k]||{}).top||[]).filter(id=>BYID.get(id)||EXTRA.get(id))}
+function topSig(k){const top=topIds(k),key=top.join(",");if(TOPC[k]&&TOPC[k].key===key)return TOPC[k];
+ const dr=new Map(),ac=new Map(),gm=new Map(),col=new Set();
+ top.forEach(id=>{const f=BYID.get(id)||EXTRA.get(id);f.dr.forEach(n=>dr.set(n,f.t));f.c.slice(0,3).forEach(n=>ac.set(n,f.t));gl(f.g).forEach(g=>gm.set(g,(gm.get(g)||0)+1));if(f.col)col.add(f.col)});
+ return TOPC[k]={key,dr,ac,gm,col,n:top.length}}
+function topBonus(f,k,gs){const T=topSig(k);if(!T.n)return 0;let b=0;if(f.dr.some(n=>T.dr.has(n)))b+=.8;if(f.c.slice(0,4).some(n=>T.ac.has(n)))b+=.35;
+ b+=gs.reduce((t,g)=>t+(T.gm.get(g)||0),0)/gs.length/T.n*.8;if(f.col&&T.col.has(f.col))b+=.5;return Math.min(1.6,b)}
+function topShelf(k){
+ const ids=topIds(k),ed=k===ME,ver=k==="verca"?"a":"";
+ if(!ids.length&&!ed)return`<div class="topbox"><h3 style="margin:0">🏆 Top 10 · ${nm(k)}</h3><p class="small" style="margin:6px 0 0">${nm(k)} si ještě nevybral${ver} svoje top filmy.</p></div>`;
+ if(!ids.length)return`<button class="topbox empty" id="topE"><span style="font-size:30px">🏆</span><span style="flex:1;text-align:left"><b>Vyber svých top 10 filmů</b><br><span class="small">Vystavíš si je tady a appka podle nich líp trefí, co pustit.</span></span>›</button>`;
+ return`<div class="topbox"><div class="hh" style="margin:0"><h3 style="margin:0">🏆 Top ${ids.length} · ${ed?"tvoje":nm(k)}</h3>${ed?`<button class="link" id="topE">Upravit ›</button>`:""}</div>
+ <div class="shelf tops">${ids.map((id,i)=>{const f=BYID.get(id)||EXTRA.get(id);return`<button class="mini" data-id="${id}"><span class="rk">${i+1}</span>${ps(f)}<b>${esc(f.t)}</b></button>`}).join("")}${ed&&ids.length<10?`<button class="mini addt" id="topA"><span>+</span><b>Přidat</b></button>`:""}</div></div>`}
+function topEdit(q){
+ if(!ME)return whoAmI();q=q||"";const x=sk(ME),ver=ME==="verca"?"a":"";
+ const P=D.prof[ME]=D.prof[ME]||{aff:{}};let top=topIds(ME);
+ const save=()=>{P.top=top;TOPC={};saveProf(ME);buzz(8)};
+ const fq=fold(q.trim());
+ const mineSeen=Object.entries(D.seen).filter(([,s])=>s[x]||s.t).map(([id,s])=>({f:BYID.get(+id)||EXTRA.get(+id),r:s["r"+x]||0})).filter(o=>o.f&&!top.includes(o.f.id));
+ let L;if(fq.length>=2){const a=mineSeen.filter(o=>fold(o.f.t).includes(fq)||fold(o.f.ot||"").includes(fq)).map(o=>o.f);const b=DB.filter(f=>!a.includes(f)&&!top.includes(f.id)&&(fold(f.t).includes(fq)||fold(f.ot||"").includes(fq))).slice(0,20);L=[...a,...b].slice(0,25)}
+ else L=mineSeen.sort((a,b)=>b.r-a.r||b.f.n-a.f.n).slice(0,30).map(o=>o.f);
+ render(`<h2>Tvoje top 10</h2><p class="sub">Vyber filmy, který máš nejradši. Uvidí je i ${esc(nm(COUPLE.find(k=>k!==ME)))} a appka podle nich hledá podobný.</p>
+ <div class="toplist">${top.map((id,i)=>{const f=BYID.get(id)||EXTRA.get(id);return`<div class="trow"><span class="rk">${i+1}</span>${ps(f,"","width:40px;height:60px;border-radius:7px;flex:none;padding:2px")}<b>${esc(f.t)}</b><button data-up="${i}" ${i?"":"disabled"} aria-label="Výš">↑</button><button data-dn="${i}" ${i<top.length-1?"":"disabled"} aria-label="Níž">↓</button><button data-rm="${i}" aria-label="Odebrat">✕</button></div>`}).join("")||'<p class="small">Zatím prázdný. Přidej filmy ze seznamu níž.</p>'}</div>
+ ${top.length<10?`<h3>Přidat (${top.length}/10)</h3><input type="search" id="tq" placeholder="Hledej film…" value="${esc(q)}" autocomplete="off">
+ <p class="small" style="margin:6px 0 0">${fq.length>=2?"Výsledky":"Tvoje nejlíp hodnocený filmy"}</p>
+ <div>${L.map(f=>`<div class="trow add"><span></span>${ps(f,"","width:40px;height:60px;border-radius:7px;flex:none;padding:2px")}<b>${esc(f.t)}<span class="small" style="display:block;font-weight:500">${f.y||""}${(D.seen[f.id]||{})["r"+x]?" · "+fmtR(D.seen[f.id]["r"+x]):""}</span></b><button class="plus" data-add="${f.id}">+ Přidat</button></div>`).join("")||'<p class="small">Nic jsem nenašel.</p>'}</div>`:`<p class="small" style="margin-top:12px">Máš plno. Když chceš přidat jinej, nejdřív nějakej odeber ✕.</p>`}
+ <button class="btn" id="tDone" style="margin-top:16px">Hotovo</button>`,"set");
+ on("[data-up]","click",e=>{const i=+e.currentTarget.dataset.up;[top[i-1],top[i]]=[top[i],top[i-1]];save();topEdit($("#tq")?$("#tq").value:"")});
+ on("[data-dn]","click",e=>{const i=+e.currentTarget.dataset.dn;[top[i+1],top[i]]=[top[i],top[i+1]];save();topEdit($("#tq")?$("#tq").value:"")});
+ on("[data-rm]","click",e=>{top.splice(+e.currentTarget.dataset.rm,1);save();topEdit($("#tq")?$("#tq").value:"")});
+ on("[data-add]","click",e=>{const id=+e.currentTarget.dataset.add;if(top.length>=10)return;top.push(id);save();if(!seenBy(id,ME))saveSeen(id,{[x]:1,...((D.seen[id]||{}).d?{}:{d:today(),od:1})});toast("Přidáno do top 10");topEdit("")});
+ let tm;if($("#tq"))$("#tq").oninput=e=>{clearTimeout(tm);tm=setTimeout(()=>{const v=e.target.value;topEdit(v);const i=$("#tq");if(i){i.focus();try{i.setSelectionRange(v.length,v.length)}catch(_){}}},250)};
+ BACK=()=>{MF.who=ME;mine()};$("#tDone").onclick=BACK}
 
 // ================= zpět (tlačítko vlevo nahoře i systémový zpět na Androidu) =================
 let BACK=null;
