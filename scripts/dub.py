@@ -78,8 +78,10 @@ while n < DAILY:
         print("chyba:", e)
         break
     n += 1
+    before = len(data["a"])
     for sh in d.get("shows", []):
         take(sh)
+    print("stránka:", len(d.get("shows", [])), "filmů, nových", len(data["a"]) - before)
     if d.get("hasMore"):
         data["cur"] = d.get("nextCursor", "")
     else:
