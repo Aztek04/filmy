@@ -219,6 +219,20 @@ input[type=search],input[type=text]{width:100%;font:16px Archivo,sans-serif;padd
 .disc{margin:18px 0 6px}.dtabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px 4px}.dtabs::-webkit-scrollbar{display:none}
 .dtabs button{flex:none;border:1.5px solid var(--line);background:var(--panel);color:var(--soft);border-radius:999px;padding:9px 15px;font-weight:800;font-size:14px;white-space:nowrap}
 .dtabs button.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}.disc .hint{margin:10px 0 6px}
+.decide{display:flex;flex-direction:column;align-items:center;gap:2px;margin:6px 0}.decide .btn{margin-bottom:2px}.decide .link{font-size:14px}
+.tour .tdots{display:flex;gap:5px;margin:8px 0 12px}.tour .tdots i{flex:1;height:5px;border-radius:3px;background:var(--line)}.tour .tdots i.done{background:var(--teal)}.tour .tdots i.on{background:var(--gold)}
+.tcard{display:flex;gap:14px;align-items:flex-start;width:100%;text-align:left;background:var(--panel);border:2px solid var(--line);border-radius:20px;padding:12px;color:var(--ink);transition:transform .2s,opacity .25s,border-color .2s;box-shadow:var(--sh)}
+.tcard:active{transform:scale(.98)}.tcard .ti{display:flex;flex-direction:column;gap:3px;min-width:0}.tcard b{font-size:18px;line-height:1.15}.tcard .tov{font-size:13px;color:var(--soft);line-height:1.35;margin-top:4px}
+.tcard.win{border-color:var(--teal);transform:scale(1.03)}.tcard.lose{opacity:.25;transform:scale(.96)}
+.vs{text-align:center;font:400 26px/1 Anton,sans-serif;color:var(--red2);margin:8px 0;letter-spacing:.06em}
+.vetob{position:absolute;right:10px;top:10px;z-index:3;border:0;border-radius:999px;background:rgba(0,0,0,.6);color:#fff;font-weight:800;font-size:13px;padding:7px 12px;backdrop-filter:blur(6px)}
+.card{position:relative}
+.reveal{text-align:center;background:var(--goldbg);border-radius:14px;padding:10px;font-weight:800;margin-bottom:6px}
+.blindsw{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--panel);border:1.5px solid var(--line);border-radius:18px;padding:12px 14px;margin:16px 0 4px;color:var(--ink)}
+.blindsw .bi{font-size:26px}.blindsw .bt{flex:1;display:flex;flex-direction:column}.blindsw small{color:var(--soft);font-size:12.5px;margin-top:2px;line-height:1.3}
+.blindsw i{width:46px;height:28px;border-radius:999px;background:var(--line);position:relative;flex:none;transition:background .2s}.blindsw i::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.blindsw.on{border-color:var(--teal)}.blindsw.on i{background:var(--teal)}.blindsw.on i::after{left:21px}
+.blindps{display:flex!important;align-items:center;justify-content:center}.blindps span{font:400 64px/1 Anton,sans-serif;color:rgba(255,255,255,.85)}
 .howto{background:var(--tealbg);border-radius:16px;padding:12px 14px;margin:10px 0 4px;font-size:14px;line-height:1.45}.howto ol{margin:6px 0;padding-left:20px}.howto li{margin:4px 0}
 .note{background:var(--tealbg);border-radius:14px;padding:12px 14px;font-size:14px;margin:12px 0}
 .seg{display:flex;background:var(--bg2);border-radius:14px;padding:4px;gap:4px;margin:10px 0}
@@ -503,7 +517,12 @@ function ps(f,cls="",st="",big){return`<div class="ps ${cls} ${f.p?"has":""}" st
 function bindPs(){}
 function gtxt(f){return gl(f.g).slice(0,3).map(g=>GCZ[g]).join(" · ")}
 function marks(f){const s=D.seen[f.id]||{};if(!f.pv)f.pv=[];return`<div class="marks">${s.t?'<span class="mk both">Spolu</span>':`${s.f?'<span class="mk on">F</span>':""}${s.v?'<span class="mk on">V</span>':""}`}${s.wf||s.wv?'<span class="mk w">♥ '+[s.wf?"F":"",s.wv?"V":""].filter(Boolean).join("+")+"</span>":""}${inCinema(f)?'<span class="mk both">Kino</span>':""}</div>`}
-function bigCard(f,ctx,stamps,noR){const hideR=!!ctx||noR||!SHOWR();
+function blindCard(f,ctx,stamps){const dec=f.y?(f.y<2000?(String(f.y).slice(2,3)+"0. léta"):f.y<2010?"2000–2009":f.y<2020?"2010–2019":"2020+"):"";
+ const tags=reasons(f,ctx).filter(r=>!/♥|top 10|Jako /.test(r[1]));
+ return`${stamps?'<span class="stamp yes">JO</span><span class="stamp nope">NE</span>':""}<div class="big-ps"><div class="ps blindps" style="background:${grad(f)}"><span>?</span></div><div class="bp-info"><h4>Tajnej film 🙈</h4>
+ <div class="small">${[dec,f.r?mins(f.r):""].filter(Boolean).join(" · ")}</div><div class="small">${esc(gtxt(f))}</div></div></div>
+ <div class="meta"><div class="tags">${tags.map(r=>`<span class="tag ${r[0]}">${esc(r[1])}</span>`).join("")}</div>${f.o?`<p class="ov">${esc(f.o)}</p>`:""}<p class="small">Název, plakát i herci se ukážou až na konci.</p></div>`}
+function bigCard(f,ctx,stamps,noR){if(ctx&&ctx.setup&&ctx.setup.blind)return blindCard(f,ctx,stamps);const hideR=!!ctx||noR||!SHOWR();
  const tg=[];COUPLE.forEach(p=>{if(seenBy(f.id,p)&&!together(f.id))tg.push(["",nm(p)+" už viděl"+(p==="verca"?"a":"")])});
  return`${stamps?'<span class="stamp yes">JO</span><span class="stamp nope">NE</span>':""}<div class="big-ps">${ps(f,"","",1)}<div class="bp-info"><h4>${esc(f.t)}</h4>${f.ot&&fold(f.ot)!==fold(f.t)?`<div class="ot">${esc(f.ot)}</div>`:""}
  ${hideR?"":`<div><span class="rate">★ ${f.v.toFixed(1)}</span> <span class="small">${f.n>=1000?Math.round(f.n/1000)+" tis.":f.n} hodnocení</span></div>`}
@@ -709,12 +728,13 @@ function drawSetup(){
  <h3>${S.solo?"Kde koukáš":"Kde koukáte"}</h3><div class="seg" id="wh"><button data-v="home" class="${s.where==="home"?"on":""}">Doma</button><button data-v="kino" class="${s.where==="kino"?"on":""}">V kině</button></div>
  ${s.where==="home"?`<h3>Co máte za streaming</h3><div class="chips" id="pf">${top.map(p=>`<button class="chip tl ${s.plat.includes(p[0])?"on":""}" data-v="${p[0]}">${esc(p[1])}</button>`).join("")}<button class="chip tl ${s.rent?"on":""}" id="rent">I filmy mimo streaming</button></div><p class="small">${s.rent||!s.plat.length?"Nabídnu cokoliv, ať to běží kdekoliv.":"Jen filmy, co na tom běží."} Pamatuju si to.</p>
  <h3>Kolik máte času</h3><div class="chips" id="tm">${TIMES.map(t=>`<button class="chip ${s.time===t[0]?"on":""}" data-v="${t[0]}">${t[1]}</button>`).join("")}</div>`:`<p class="small">Jen filmy, co se teď hrajou v českých kinech.</p>`}
+ <button class="blindsw ${s.blind?"on":""}" id="blind" aria-pressed="${!!s.blind}"><span class="bi">🙈</span><span class="bt"><b>Naslepo</b><small>Bez názvů, plakátů a herců. Co jste vybrali, uvidíte až na konci.</small></span><i></i></button>
  <h3>Délka kvízu</h3><div class="seg" id="ql">${[[3,"Rychlej · 3"],[6,"Normál · 6"],[9,"Dlouhej · 9"],[12,"Maraton · 10"]].map(x=>`<button data-v="${x[0]}" class="${(s.len||6)===x[0]?"on":""}">${x[1]}</button>`).join("")}</div>
  <h3>${S.solo?"Co už jsi viděl"+(ME==="verca"?"a":""):"Co už jste viděli"}</h3><div class="opts" id="sm">${(S.solo?[["fresh","Nic, co jsem viděl"+(ME==="verca"?"a":""),"jen nový filmy"],["re","Něco, co znám a mám rád"+(ME==="verca"?"a":""),"na jistotu, znova"]]:SEENM).map(m=>`<button class="opt ${s.seen===m[0]?"on":""}" data-v="${m[0]}"><span>${m[1]}<small>${m[2]}</small></span></button>`).join("")}</div>
  <p class="small" style="margin-top:14px">Vyhovuje tomu <b id="cnt">${pool({...S,players:S.mode==="one"?S.players:COUPLE}).length.toLocaleString("cs")}</b> filmů.</p>
  <button class="btn" id="go">${S.solo?"Začít":S.mode==="live"?"Spustit pro oba":"Začít kvíz"}</button><button class="btn alt" id="bk">Zpět</button>`,"setup");
  const re=()=>{LS.set("lastSetup",{plat:s.plat,rent:s.rent,len:s.len});drawSetup()};
- on("#ql button","click",e=>{s.len=+e.currentTarget.dataset.v;re()});
+ on("#ql button","click",e=>{s.len=+e.currentTarget.dataset.v;re()});if($("#blind"))$("#blind").onclick=()=>{s.blind=!s.blind;buzz(8);re()};
  if($("#howL"))$("#howL").onclick=()=>{const b=$("#howBox");b.hidden=!b.hidden};if($("#howOk"))$("#howOk").onclick=()=>{LS.set("howSeen",1);$("#howBox").hidden=true};
  on("#md button","click",e=>{const v=e.currentTarget.dataset.v;if(v==="live"&&!db)return toast("Teď nejde připojit k internetu, zkus to za chvilku");S.mode=v;re()});
  on("#wh button","click",e=>{s.where=e.currentTarget.dataset.v;re()});
@@ -813,13 +833,23 @@ async function swipeDone(){
 function results(){
  const P=S.players,sw=S.sw;if(S.markedRound!==(S.resRound||S.cand.join())){S.markedRound=S.resRound||S.cand.join();if(S.mode!=="live"||live.now?.host===ME)markShown(S.cand,sw,P.filter(k=>sw[k]))}
  const rk=S.cand.filter(id=>BYID.get(id)).map(id=>({f:BYID.get(id),y:P.filter(k=>sw[k]&&sw[k][id]).length})).sort((a,b)=>b.y-a.y);
- const m=rk.filter(x=>x.y===P.length),top=m.length?m:rk.filter(x=>rk[0]&&x.y===rk[0].y&&x.y>0);
+ const LV=S.mode==="live"&&live.now,vetoed=new Set((LV?live.now.vetoed:S.vetoed)||[]),vetoBy=(LV?live.now.vetoBy:S.vetoBy)||{};
+ const m0=rk.filter(x=>x.y===P.length),top0=m0.length?m0:rk.filter(x=>rk[0]&&x.y===rk[0].y&&x.y>0);
+ const keepV=L=>{const r=L.filter(x=>!vetoed.has(x.f.id));return r.length?r:L};const m=keepV(m0),top=keepV(top0);
+ const canVeto=top.length>=2?P.filter(k=>NAMES[k]&&!vetoBy[k]&&(!LV||k===ME)):[];
+ const blind=S.setup&&S.setup.blind,RS={...S,setup:{...(S.setup||{}),blind:false}};
  if(m.length){buzz([30,60,30]);confetti()}
- render(`<div style="text-align:center">${P.length===1?`<h2>${m.length?"Tohle se ti líbí":"Nic tě nechytlo"}</h2><p class="sub">${m.length?"Vyber, co si pustíš:":"Dáme další kolo."}</p>`:m.length?`<div class="big burst">MATCH!</div><p class="sub">${m.length>1?"Shoda na "+m.length+" filmech. Vyberte si:":"Tohle chcete "+(P.length===2?"oba":"všichni")+":"}</p>`
+ render(`${blind&&top.length?`<div class="reveal">🙈 Odhalení! Tohle jste vybírali naslepo</div>`:""}${vetoed.size?`<p class="small" style="text-align:center">🎟️ ${Object.entries(vetoBy).map(([k,id])=>esc(nm(k))+" vetoval"+(k==="verca"?"a":"")+" "+esc((BYID.get(id)||{}).t||"")).join(" · ")}</p>`:""}<div style="text-align:center">${P.length===1?`<h2>${m.length?"Tohle se ti líbí":"Nic tě nechytlo"}</h2><p class="sub">${m.length?"Vyber, co si pustíš:":"Dáme další kolo."}</p>`:m.length?`<div class="big burst">MATCH!</div><p class="sub">${m.length>1?"Shoda na "+m.length+" filmech. Vyberte si:":"Tohle chcete "+(P.length===2?"oba":"všichni")+":"}</p>`
   :top.length?`<h2>Těsně vedle</h2><p class="sub">Celá shoda nebyla. Nejvíc hlasů (${top[0].y}/${P.length}):</p>`:`<h2>Nic se nelíbilo</h2><p class="sub">Dáme další kolo s jinejma filmama.</p>`}</div>
- ${top.map(x=>`<div class="card" style="margin:14px 0">${bigCard(x.f,S)}<div style="padding:0 16px 16px"><div class="small" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">Jo dali: ${P.filter(k=>sw[k]&&sw[k][x.f.id]).map(k=>`<span class="who" style="padding-right:10px">${av(k)}${esc(nm(k))}</span>`).join("")||"nikdo"}</div><button class="btn teal" data-id="${x.f.id}">Pouštíme tohle</button></div></div>`).join("")}
- ${top.length>=2?`<button class="btn" id="spin">🎡 Nemůžete se rozhodnout? Kolo štěstí</button>`:""}<button class="btn alt" id="again">Další kolo s novejma filmama</button><button class="btn alt" id="home">Začít znova</button>`,"flow");
- if($("#spin"))$("#spin").onclick=()=>wheel(top.map(x=>x.f.id),id=>chosen(id));
+ ${top.map(x=>`<div class="card" style="margin:14px 0">${canVeto.length?`<button class="vetob" data-veto="${x.f.id}">🎟️ Veto</button>`:""}${bigCard(x.f,RS)}<div style="padding:0 16px 16px"><div class="small" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">Jo dali: ${P.filter(k=>sw[k]&&sw[k][x.f.id]).map(k=>`<span class="who" style="padding-right:10px">${av(k)}${esc(nm(k))}</span>`).join("")||"nikdo"}</div><button class="btn teal" data-id="${x.f.id}">Pouštíme tohle</button></div></div>`).join("")}
+ ${decideBtns(top.map(x=>x.f.id))}${canVeto.length?`<p class="small" style="text-align:center;margin:6px 0 0">🎟️ Každej má na večer jedno veto: film, kterej fakt nechcete, zmizí.</p>`:""}<button class="btn alt" id="again">Další kolo s novejma filmama</button><button class="btn alt" id="home">Začít znova</button>`,"flow");
+ bindDecide(top.map(x=>x.f.id),id=>chosen(id),results);
+ on("[data-veto]","click",async e=>{const id=+e.currentTarget.dataset.veto,f=BYID.get(id);
+  const doV=async k=>{closeSheet();toast(`🎟️ ${nm(k)} vetoval${k==="verca"?"a":""} ${f.t}`);buzz(20);
+   if(LV){await writeLive("live/now",{vetoed:[...vetoed,id],vetoBy:{...vetoBy,[k]:id},ts:Date.now()},true)}else{S.vetoed=[...vetoed,id];S.vetoBy={...vetoBy,[k]:id}}results()};
+  if(canVeto.length===1)return doV(canVeto[0]);
+  const sh=popSheet(`<h2>Kdo vetuje?</h2><p class="sub">${esc(f.t)} zmizí z výběru. Každej má jen jedno veto.</p><div class="pick">${canVeto.map(k=>`<button data-vk="${k}"><span class="av" style="background:${PCOL[k]}">${INI[k]}</span>${nm(k)}</button>`).join("")}</div>`);
+  sh.querySelectorAll("[data-vk]").forEach(b=>b.onclick=()=>doV(b.dataset.vk))});
  bindMore();on("[data-id]","click",e=>chosen(+e.currentTarget.dataset.id));
  $("#again").onclick=()=>again();$("#home").onclick=home}
 async function again(){
@@ -889,12 +919,12 @@ function wantPick(){
   S={mode:"quick",players:[...COUPLE],wOnly:only,setup:{}};
   render(`<span class="who" style="padding-left:12px">Chceme vidět</span><h2>Z vašeho seznamu</h2><p class="sub">Filmy, co jste si dali do „Chci vidět“. Nahoře ty, co chcete oba${plat.length?" a co máte na streamingu":""}.</p>
   ${segH("wo",[["any","Aspoň jeden"],["both","Chceme oba"]],only)}
-  ${L.length>=2?`<button class="btn" id="spin" style="margin-top:12px">🎡 Nevíte? Kolo štěstí</button>`:""}
+  ${decideBtns(L.slice(0,8).map(o=>o.f.id))}
   <div id="list">${L.slice(0,40).map(o=>filmRow(o.f,`<span class="small">${o.x.wf&&o.x.wv?"chcete oba 💛":o.x.wf?"chce Filip":"chce Verča"}${o.f.pv.length?" · "+esc(o.f.pv.map(p=>PNAME[p]).filter(Boolean).slice(0,2).join(", ")):""}</span><div><button class="link" data-go="${o.f.id}" style="padding:0;font-weight:800;color:var(--teal)">Pouštíme tohle ›</button></div>`)).join("")||`<div class="empty">${only==="both"?"Zatím nic, co chcete oba. Zkus „Aspoň jeden“.":"Seznam je prázdnej. U filmu ťukni na „Chci vidět“."}</div>`}</div>
   <button class="btn alt" id="bk">Zpět</button>`,"flow");BACK=home;
   bindRows();on("[data-go]","click",e=>{e.stopPropagation();chosen(+e.currentTarget.dataset.go)});
   on("#wo button","click",e=>{only=e.currentTarget.dataset.v;draw()});
-  if($("#spin"))$("#spin").onclick=()=>wheel(L.slice(0,12).map(o=>o.f.id),id=>chosen(id));
+  bindDecide(L.slice(0,8).map(o=>o.f.id),id=>chosen(id),wantPick);
   $("#bk").onclick=home};
  draw()}
 
@@ -1357,6 +1387,35 @@ function topEdit(q){
  on("[data-add]","click",e=>{const id=+e.currentTarget.dataset.add;if(top.length>=10)return;top.push(id);save();if(!seenBy(id,ME))saveSeen(id,{[x]:1,...((D.seen[id]||{}).d?{}:{d:today(),od:1})});toast("Přidáno do top 10");topEdit("")});
  let tm;if($("#tq"))$("#tq").oninput=e=>{clearTimeout(tm);tm=setTimeout(()=>{const v=e.target.value;topEdit(v);const i=$("#tq");if(i){i.focus();try{i.setSelectionRange(v.length,v.length)}catch(_){}}},250)};
  BACK=()=>{MF.who=ME;mine()};$("#tDone").onclick=BACK}
+
+// ================= Turnaj =================
+function tourney(ids,onPick,onBack){
+ let pool=ids.filter(id=>BYID.get(id)).slice(0,8).sort(()=>Math.random()-.5);if(pool.length<2)return onPick(pool[0]);
+ let round=pool,next=[],mi=0;
+ const rname=n=>n<=2?"Finále":n<=4?"Semifinále":"Čtvrtfinále";
+ const card=(f,side)=>`<button class="tcard" data-side="${side}">${ps(f,"","width:84px;height:126px;border-radius:12px;flex:none",1)}<span class="ti"><b>${esc(f.t)}</b><span class="small">${[f.y,GCZ[gl(f.g)[0]],f.r?mins(f.r):""].filter(Boolean).join(" · ")}</span>
+  ${f.o?`<span class="tov">${esc(f.o.length>110?f.o.slice(0,110).replace(/\s\S*$/,"")+"…":f.o)}</span>`:""}</span></button>`;
+ const draw=()=>{
+  if(mi*2+1>=round.length){if(mi*2<round.length)next.push(round[mi*2]);round=next;next=[];mi=0}
+  if(round.length===1)return win(round[0]);
+  const a=BYID.get(round[mi*2]),b=BYID.get(round[mi*2+1]),total=Math.floor(round.length/2);
+  render(`<div class="tour"><span class="who" style="padding-left:12px">⚔️ Turnaj</span><h2 style="margin:6px 0 2px">${rname(round.length)}</h2>
+  <p class="sub" style="margin:0 0 4px">${total>1?`Zápas ${mi+1} z ${total} · `:""}Ťukněte na film, kterej chcete víc.</p>
+  <div class="tdots">${Array.from({length:total},(_,i)=>`<i class="${i<mi?"done":i===mi?"on":""}"></i>`).join("")}</div>
+  ${card(a,0)}<div class="vs">VS</div>${card(b,1)}
+  <button class="btn alt" id="tbk" style="margin-top:14px">Zpět</button></div>`,"flow");
+  on(".tcard","click",e=>{const side=+e.currentTarget.dataset.side;e.currentTarget.classList.add("win");app.querySelectorAll(".tcard")[1-side].classList.add("lose");buzz(15);
+   next.push(round[mi*2+side]);mi++;setTimeout(draw,380)});
+  BACK=onBack||home;$("#tbk").onclick=BACK};
+ const win=id=>{const f=BYID.get(id);confetti();buzz([30,60,30]);
+  render(`<div class="tour" style="text-align:center"><div class="big burst" style="font-size:44px">VÍTĚZ!</div>
+  <div style="width:62%;margin:14px auto 12px">${ps(f,"","aspect-ratio:2/3;border-radius:18px;box-shadow:0 18px 40px rgba(0,0,0,.45)",1)}</div>
+  <h2 style="margin:0">${esc(f.t)}</h2><p class="sub">${[f.y,GCZ[gl(f.g)[0]],f.r?mins(f.r):""].filter(Boolean).join(" · ")}</p>
+  <button class="btn teal" id="tgo">▶ Pouštíme tohle</button><button class="btn alt" id="tre">Hrát znova</button></div>`,"flow");
+  $("#tgo").onclick=()=>onPick(id);$("#tre").onclick=()=>tourney(ids,onPick,onBack);BACK=onBack||home};
+ draw()}
+function decideBtns(ids,onPick,onBack){return ids.length>=2?`<div class="decide"><button class="btn" id="tour">⚔️ Nemůžete se rozhodnout? Turnaj</button><button class="link" id="spin">nebo nechte rozhodnout 🎡 kolo štěstí</button></div>`:""}
+function bindDecide(ids,onPick,onBack){if($("#tour"))$("#tour").onclick=()=>tourney(ids,onPick,onBack);if($("#spin"))$("#spin").onclick=()=>wheel(ids,onPick)}
 
 // ================= zpět (tlačítko vlevo nahoře i systémový zpět na Androidu) =================
 let BACK=null;
