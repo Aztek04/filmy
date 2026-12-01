@@ -5,30 +5,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          python3 - <<'PY'
-          import json, urllib.request, re
-          q = """query($c:Country!,$l:Language!,$f:TitleFilter){popularTitles(country:$c,first:5,filter:$f){totalCount edges{node{content(country:$c,language:$l){title externalIds{tmdbId}}
-            offers(country:$c,platform:WEB){standardWebURL package{clearName}}}}}}"""
-          body = json.dumps({"query": q, "variables": {"c": "CZ", "l": "cs", "f": {"packages": ["nfx"], "objectTypes": ["MOVIE"]}}}).encode()
-          r = urllib.request.Request("https://apis.justwatch.com/graphql", data=body, headers={"Content-Type": "application/json", "User-Agent": "Mozilla/5.0"})
-          d = json.loads(urllib.request.urlopen(r, timeout=30).read())
-          print(json.dumps(d)[:1500])
-          ids = []
-          for e in d["data"]["popularTitles"]["edges"]:
-              for o in e["node"]["offers"]:
-                  m = re.search(r"netflix\.com/title/(\d+)", o.get("standardWebURL") or "")
-                  if m: ids.append(m.group(1))
-          ids = list(dict.fromkeys(ids))[:3]
-          print("NFIDS", ids)
-          import http.client
-          for i in ids:
-              rq = urllib.request.Request(f"https://www.netflix.com/cz/title/{i}", headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131 Safari/537.36", "Accept-Language": "cs-CZ,cs;q=0.9"})
-              try:
-                  h = urllib.request.urlopen(rq, timeout=30).read()
-              except http.client.IncompleteRead as ex:
-                  h = ex.partial
-              h = h.decode("utf-8", "ignore")
-              for kw in ["čeština", "Czech", "\\u010De\\u0161tina", "audioLanguages", "spokenLanguages", "Audio", "Zvuk", "Titulky", "subtitle"]:
-                  k = h.find(kw)
-                  print(i, kw, k, repr(h[max(0,k-150):k+250]) if k >= 0 else "")
-          PY
+          for i in 70206672 70259170 81674662; do
+            curl -sL --compressed -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131 Safari/537.36" -H "Accept-Language: cs-CZ,cs;q=0.9" "https://www.netflix.com/cz/title/$i" -o p.html
+            echo "== $i $(wc -c < p.html)"
+            grep -o -i '.\{0,120\}\(zvuk\|audio\b\|titulky\|čeština\|\\u010de\\u0161tina\).\{0,200\}' p.html | grep -v 'abbr article' | head -6
+            python3 -c "import re;h=open('p.html',encoding='utf-8',errors='ignore').read();print([m for m in re.findall(r'\"(?:audio|subtitle)[A-Za-z]*\"\s*:\s*\[[^\]]{0,300}\]',h)][:4]);print([h[m.start()-80:m.start()+200] for m in re.finditer('itemprop|More Details|Další podrobnosti|Podrobnosti',h)][:3])"
+          done
