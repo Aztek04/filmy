@@ -240,6 +240,19 @@ input[type=search],input[type=text]{width:100%;font:16px Archivo,sans-serif;padd
 .pk .ck{position:absolute;top:8px;right:8px;width:26px;height:26px;border-radius:50%;background:var(--teal);color:#fff;display:none;align-items:center;justify-content:center;font-weight:900;z-index:2}
 .pk.on .ps{border-color:var(--teal)}.pk.on .ck{display:flex}.pk.on{transform:scale(1.03)}.pickg:has(.pk.on) .pk:not(.on) .ps{opacity:.55}
 .mood{flex-direction:column;justify-content:flex-end;align-items:flex-start}.mood .md{display:block;font:600 12.5px/1.2 Archivo,sans-serif;opacity:.85;margin-top:4px;letter-spacing:0;text-transform:none}
+@keyframes fu{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.view.enter>*{animation:fu .45s cubic-bezier(.2,.8,.2,1) both}
+.view.enter>*:nth-child(2){animation-delay:.04s}.view.enter>*:nth-child(3){animation-delay:.08s}.view.enter>*:nth-child(4){animation-delay:.12s}.view.enter>*:nth-child(5){animation-delay:.16s}.view.enter>*:nth-child(6){animation-delay:.2s}.view.enter>*:nth-child(n+7){animation-delay:.24s}
+@media (prefers-reduced-motion:reduce){.view.enter>*{animation:none}}
+.tabs{backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);background:color-mix(in srgb,var(--panel) 86%,transparent)}
+.tabs button{position:relative}.tabs button.on::before{content:"";position:absolute;top:7px;width:58px;height:32px;border-radius:16px;background:color-mix(in srgb,var(--red2) 16%,transparent);animation:fu .25s both}
+.tabs button svg{position:relative}
+.stat{position:relative;overflow:hidden}.stat b{background:linear-gradient(120deg,var(--ink),color-mix(in srgb,var(--red2) 70%,var(--ink)));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .btn{position:relative;overflow:hidden}.hero .btn::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,transparent,rgba(196,24,58,.18),transparent);animation:shine 4.5s ease-in-out infinite}
+@keyframes shine{0%,60%{left:-60%}100%{left:130%}}
+.sheet .bd{position:absolute;left:0;right:0;top:0;height:240px;background:center/cover;-webkit-mask-image:linear-gradient(#000 35%,transparent);mask-image:linear-gradient(#000 35%,transparent);opacity:.55;z-index:0;pointer-events:none}
+.sheet>*:not(.bd){position:relative;z-index:1}.sheet .bd~.card{padding-top:60px}
+.ps.has{animation:psin .5s ease both}@keyframes psin{from{opacity:.4;filter:blur(4px)}to{opacity:1;filter:none}}
 .howto{background:var(--tealbg);border-radius:16px;padding:12px 14px;margin:10px 0 4px;font-size:14px;line-height:1.45}.howto ol{margin:6px 0;padding-left:20px}.howto li{margin:4px 0}
 .note{background:var(--tealbg);border-radius:14px;padding:12px 14px;font-size:14px;margin:12px 0}
 .seg{display:flex;background:var(--bg2);border-radius:14px;padding:4px;gap:4px;margin:10px 0}
@@ -536,7 +549,8 @@ function reasons(f,ctx){
 
 // ================= render helpers =================
 function setTab(t){view=t;const hb=document.getElementById("hBack");if(hb){hb.hidden=["home","who","boot","pair","err"].includes(t);if(!hb.hidden)armBack()}document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));$("#tabs").style.display=["home","find","mine","ours"].includes(t)?"flex":"none"}
-function render(html,t){BACK=null;setTab(t);app.innerHTML=`<div class="view">${html}</div>`;scrollTo(0,0);bindPs()}
+let lastR=0;
+function render(html,t){const anim=t!==view||Date.now()-lastR>1200;lastR=Date.now();BACK=null;setTab(t);app.innerHTML=`<div class="view${anim?" enter":""}">${html}</div>`;scrollTo(0,0);bindPs()}
 function spr(f,big){return`background:url(${IMG}${big?"w342":"w185"}${f.p}) center/cover no-repeat,${grad(f)}`}
 function ps(f,cls="",st="",big){return`<div class="ps ${cls} ${f.p?"has":""}" style="${f.p?spr(f,big):"background:"+grad(f)};${st}"><span class="py">${f.y||""}</span><span class="pt">${esc(f.t)}</span></div>`}
 function bindPs(){}
@@ -568,10 +582,10 @@ function sheet(id){
  const f=BYID.get(id)||EXTRA.get(id);if(!f)return;closeSheet();
  const bg=document.createElement("div");bg.className="sheet-bg";const sh=document.createElement("div");sh.className="sheet";armBack();
  const draw=()=>{const s=D.seen[id]||{};const tb=(key,label,cls)=>(ME&&key===sk(COUPLE.find(k=>k!==ME)))?`<span class="tgb ro ${s[key]?"on":""}"><span class="bx">${s[key]?"✓":""}</span>${label}</span>`:`<button class="tgb ${cls||""} ${s[key]?"on":""}" data-k="${key}"><span class="bx">${s[key]?"✓":""}</span>${label}</button>`;
-  sh.innerHTML=`<div class="grab"></div><div class="card" style="box-shadow:none;border:0">${bigCard(f)}</div>
+  sh.innerHTML=`<div class="grab"></div>${X&&X.backdrop_path?`<div class="bd" style="background-image:url(${IMG}w780${X.backdrop_path})"></div>`:""}<div class="card" style="box-shadow:none;border:0;background:transparent">${bigCard(f)}</div>
   ${ME&&!seenBy(id,ME)?`<button class="btn teal" id="iSaw">✓ Viděl${ME==="verca"?"a":""} jsem to</button>`:""}
   <div class="tg">${tb("f","Filip viděl")}${tb("v","Verča viděla")}${tb("t","Viděli jsme spolu","both")}${tb(ME?"w"+sk(ME):"wf",ME?"Chci vidět ("+nm(ME)+")":"Chci vidět","w")}${ME?tb("x"+sk(ME),"Nechci vidět","x"):""}</div>
-  ${ME&&(s[sk(ME)]||s.t)&&s.od?`<div class="wantline">📅 <span>Označený zpětně, do statistik „kdy jste koukali“ se nepočítá. <button class="link" id="odNow" style="padding:0">Viděl${ME==="verca"?"a":""} jsem to teď</button></span></div>`:""}
+  ${ME&&(s[sk(ME)]||s.t)&&s.od?`<div class="wantline">📅 <span>Označený zpětně, do „Vašeho filmovýho roku“ se nepočítá. <button class="link" id="odNow" style="padding:0">Viděl${ME==="verca"?"a":""} jsem to teď</button></span></div>`:""}
   ${(()=>{if(!ME)return"";const o=COUPLE.find(k=>k!==ME),me_=wants(id,ME),ot=wants(id,o);return me_&&ot?`<div class="wantline both">💛 <span><b>Shoda!</b> Chcete to vidět oba. Ve výběru to dostane přednost.</span></div>`:ot?`<div class="wantline">💛 <span><b>${esc(nm(o))} to chce vidět.</b> Dej „Chci vidět“ taky a máte shodu.</span></div>`:me_?`<div class="wantline">⏳ <span>Zatím to chceš jen ty. Až si to přidá i ${esc(nm(o))}, bude z toho shoda.</span></div>`:""})()}
   ${COUPLE.some(k=>seenBy(id,k))?`<h3 style="margin-top:16px">Hodnocení</h3><div>${COUPLE.filter(k=>seenBy(id,k)).map(k=>`<div style="display:flex;align-items:center;justify-content:space-between"><span style="font-weight:700;display:flex;gap:8px;align-items:center">${av(k)}${nm(k)}</span>${starsHtml(id,k,s["r"+sk(k)],0,k!==ME)}</div>`).join("")}</div>`:""}
   <div id="xtra">${X?xtra(X):`<p class="small" style="margin-top:12px">Načítám trailer a podobný filmy…</p>`}</div>
@@ -1181,7 +1195,7 @@ function statsView(who,seen){
   <div class="stats" style="margin-top:6px">${stat(both.length,"viděli oba")}${stat(tog,"spolu")}${stat(shoda==null?"–":shoda+" %","shoda ve ★")}</div>
   ${br.length?`<p class="small" style="margin:8px 0 0">Shoda se počítá z ${br.length} filmů, který jste ohodnotili oba. ${diff<.5?"Máte skoro stejnej vkus 💛":diff<1?"Většinou se shodnete.":"Občas se dost rozcházíte 😄"}</p>`:`<p class="small" style="margin:8px 0 0">Až ohodnotíte stejný filmy oba, ukážu, jak moc se shodnete.</p>`}</div>`;
  return`<button class="btn" id="wrapS" style="background:linear-gradient(120deg,#a3122a,#7a3fb0);margin:10px 0 0">🎬 Váš filmovej rok</button><div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))">${stat(seen.length,"filmů viděno")}${stat(hrs+" h",hrs>=24?"u filmů ("+num1(hrs/24)+" dne)":"u filmů")}${stat(avg?num1(avg)+"★":"–","průměrný hodnocení")}${stat(thisY,"letos viděno")}</div>
- ${hist}${gen}${bst}${crowd}${dirs}${acts}${dec}${act}${cmp}`}
+ ${hist}${gen}${bst}${crowd}${dirs}${acts}${dec}${cmp}`}
 
 // ================= Swipování viděl / neviděl =================
 function rateMode(whoArg,opts){
