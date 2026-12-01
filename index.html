@@ -204,6 +204,18 @@ input[type=search],input[type=text]{width:100%;font:16px Archivo,sans-serif;padd
 .pcard .ph{width:64px;height:64px;border-radius:50%;background:var(--bg2) center/cover;display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--soft);margin-bottom:6px}
 .pcard b{font-size:13px;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.pcard .small{font-size:11px;margin-top:2px}
 .pcard .pbt{display:flex;gap:6px;margin-top:8px}.pcard .pbt button{width:36px;height:32px;border-radius:10px;border:1.5px solid var(--line);background:none;color:var(--soft);font-size:15px}.pcard .pbt button.on{background:var(--red2);border-color:var(--red2);color:#fff}.pcard .pbt button.ban.on{background:var(--ink);border-color:var(--ink)}
+.hero>*{position:relative;z-index:1}.hero .hcol{position:absolute;inset:0;z-index:0;display:grid;grid-template-columns:repeat(6,1fr);gap:6px;padding:6px;transform:rotate(-8deg) scale(1.35);opacity:.22;pointer-events:none}
+.hero .hcol i{display:block;aspect-ratio:2/3;border-radius:8px;background:center/cover}.hero .hcol i:nth-child(even){transform:translateY(26px)}
+.hero::before,.hero::after{z-index:1}
+.feat{position:relative;border-radius:22px;overflow:hidden;background:#1a0b10;color:#fff;margin:4px 0 6px;cursor:pointer;box-shadow:var(--sh)}
+.feat .fbg{position:absolute;inset:-20px;background:center/cover;filter:blur(22px) saturate(1.3);opacity:.55;transform:scale(1.1)}
+.feat::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(15,5,8,.75),rgba(15,5,8,.35))}
+.feat .fin{position:relative;z-index:1;display:flex;gap:14px;padding:16px}
+.feat .ft{display:block;font:400 26px/1.05 Anton,sans-serif;letter-spacing:.01em}.feat .fm{display:block;font-size:13px;opacity:.85;margin:4px 0 8px}
+.feat .fwhy{display:flex;flex-wrap:wrap;gap:6px}.feat .fwhy span{background:rgba(255,255,255,.16);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700}
+.feat .fgo{margin-top:12px;background:#fff;color:var(--red);border:0;border-radius:14px;padding:11px 14px;font-weight:800;font-size:15px;width:100%}
+.sub4{margin:14px 0 6px;font-size:14px;color:var(--soft)}
+.mini{transition:transform .15s}.mini:active{transform:scale(.95)}.mini .ps{box-shadow:0 6px 16px rgba(0,0,0,.25)}
 .howto{background:var(--tealbg);border-radius:16px;padding:12px 14px;margin:10px 0 4px;font-size:14px;line-height:1.45}.howto ol{margin:6px 0;padding-left:20px}.howto li{margin:4px 0}
 .note{background:var(--tealbg);border-radius:14px;padding:12px 14px;font-size:14px;margin:12px 0}
 .seg{display:flex;background:var(--bg2);border-radius:14px;padding:4px;gap:4px;margin:10px 0}
@@ -593,8 +605,13 @@ let TIPS=null;
 function tipsCalc(){
  if(TIPS||!DB.length)return TIPS;const st=LS.get("lastSetup",{});
  const ctx={mode:"quick",players:[...COUPLE],ans:{},bans:{},setup:{where:"home",time:"any",seen:"fresh",plat:st.plat||[],rent:!!st.rent}};
- let both=[];try{both=candidates(ctx,14).map(id=>BYID.get(id)).filter(Boolean)}catch(e){}
- TIPS={both,bc:null};
+ let both=[];try{both=candidates(ctx,20).map(id=>BYID.get(id)).filter(Boolean)}catch(e){}
+ // každej tip musí mít jasnej důvod; filmy s konkrétním důvodem (top 10, ♥ herec, Chci vidět, oblíbenej režisér) jdou dopředu
+ const why=f=>{const r=reasons(f,{players:[...COUPLE]});const g=r.find(x=>x[0]==="g");if(g)return{t:g[1],w:3};const t=r.find(x=>x[0]==="t"&&!/^★/.test(x[1]));if(t)return{t:t[1],w:2};
+  const af=COUPLE.map(k=>prof(k)),gs=gl(f.g),gb=gs.map(g=>[g,Math.min(...af.map(a=>a[g]||0))]).sort((a,b)=>b[1]-a[1])[0];
+  return gb&&gb[1]>.15?{t:"Oba máte rádi "+GCZ[gb[0]].toLowerCase(),w:1}:{t:GCZ[gs[0]]||"",w:0}};
+ both=both.map(f=>({f,y:why(f)})).sort((a,b)=>b.y.w-a.y.w).slice(0,14);
+ TIPS={both:both.map(o=>o.f),why:new Map(both.map(o=>[o.f.id,o.y.t])),bc:null};
  const fav=[...Object.entries(D.seen).filter(([id,x])=>x.rf>=4&&x.rv>=4&&BYID.get(+id)).sort((a,b)=>(b[1].rf+b[1].rv)-(a[1].rf+a[1].rv)).slice(0,6),...COUPLE.flatMap(k=>topIds(k).slice(0,5)).filter(id=>BYID.get(id)).map(id=>[String(id),{}])];
  if(fav.length){const[id]=fav[Math.floor(Math.random()*fav.length)],src=BYID.get(+id);
   tmdb("/movie/"+id+"/recommendations").then(d=>{const L=(d.results||[]).map(x=>BYID.get(x.id)).filter(f=>f&&f.n>=250&&!(f.col&&seqBlocked(f,COUPLE))&&!seenBy(f.id,"filip")&&!seenBy(f.id,"verca")&&!(D.seen[f.id]||{}).xf&&!(D.seen[f.id]||{}).xv).slice(0,12);
@@ -618,13 +635,19 @@ function home(){
   :showWrap?`<button class="prog-card" id="wrapB" style="width:100%;border:0;text-align:left;background:linear-gradient(120deg,#a3122a,#7a3fb0);color:#fff"><span style="font-size:30px">🎬</span><span style="flex:1"><b>Váš filmovej rok ${yd.Y}</b><br><span style="font-size:13px;opacity:.85">Kolik jste toho viděli a co vám sedlo</span></span>›</button>`
   :ME&&myN<40?`<button class="prog-card" id="rate2" style="width:100%;border:0;text-align:left;background:var(--tealbg)"><span class="av" style="background:var(--teal);width:44px;height:44px;font-size:20px">★</span><span style="flex:1"><b>Naučte appku váš vkus</b><br><span class="small">${myN?`Máš označeno ${myN} filmů. `:""}Projeď pár filmů, co jsi viděl${ver}. Čím víc, tím líp trefí výběr.</span></span>›</button>`:"";
  render(`${ln?`<button class="banner" id="joinL"><span class="dot"></span><span style="flex:1">${ln.status==="done"?"Máte vybráno! Ukázat film":esc(nm(ln.host))+" spustil"+(ln.host==="verca"?"a":"")+" výběr. Připoj se"}</span>›</button>`:""}
- <div class="hero"><small>${esc(greet)}</small><h2>Co dneska pustíme?</h2>
+ <div class="hero">${(()=>{const T=tipsCalc(),P=[...(T?T.both:[]),...kino].filter(f=>f.p).slice(0,6);return P.length>=3?`<div class="hcol">${P.map(f=>`<i style="background-image:url(${IMG}w185${f.p})"></i>`).join("")}</div>`:""})()}<small>${esc(greet)}</small><h2>Co dneska pustíme?</h2>
   <button class="btn" id="start">Vybrat film spolu</button>
   <div class="row2"><button id="solo">Jen pro mě</button><button id="quick">Překvap nás</button></div></div>
  <div class="qa"><button id="rate"><span>★</span>Označit viděný</button><button id="findSeen"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="var(--teal)" stroke-width="2.6" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Najít film</button></div>
  ${nudge}
  ${(()=>{const T=tipsCalc();if(!T||!T.both.length)return"";const lab=f=>esc(GCZ[gl(f.g)[0]]||"")+(f.y?" · "+f.y:"");
-  return hd("💡 Tipy pro vás dva",`<button class="link" id="tipsR">Jiný ›</button>`)+`<p class="small" style="margin:-4px 0 8px">Podle vašich hvězd a co máte rádi, bez kvízu.</p>`+shelf(T.both,lab)
+  const F=T.both[0],rest=T.both.slice(1),fr=reasons(F,{players:[...COUPLE]}).filter(x=>!/^★/.test(x[1])).slice(0,3);
+  return hd("💡 Tip na dnešek",`<button class="link" id="tipsR">Jinej tip ›</button>`)+`<div class="feat" data-fid="${F.id}"><div class="fbg" style="background-image:url(${IMG}w342${F.p})"></div>
+   <div class="fin">${ps(F,"","width:108px;height:162px;border-radius:14px;flex:none;box-shadow:0 10px 30px rgba(0,0,0,.45)",1)}<div style="min-width:0;flex:1"><b class="ft">${esc(F.t)}</b>
+   <span class="fm">${[F.y,GCZ[gl(F.g)[0]],F.r?mins(F.r):""].filter(Boolean).join(" · ")}</span>
+   <div class="fwhy">${(fr.length?fr.map(x=>x[1]):[T.why.get(F.id)]).map(t=>`<span>${esc(t)}</span>`).join("")}</div>
+   <button class="fgo" id="tipGo">▶ Pustíme tohle</button></div></div></div>`
+   +(rest.length?`<h4 class="sub4">Další tipy pro vás dva</h4>`+shelf(rest,f=>esc(T.why.get(f.id)||lab(f))):"")
    +(T.bc?hd(`Protože se vám líbil ${esc(T.bc.src.t)}`)+shelf(T.bc.L,lab):"")})()}
  ${(()=>{if(!both.length&&!rest.length)return"";const o=COUPLE.find(k=>k!==ME)||"verca",mine_=rest.filter(f=>ME&&wants(f.id,ME)),his=rest.filter(f=>!(ME&&wants(f.id,ME)));
   return`<div class="wantbox"><div class="hh" style="margin:0"><h3 style="margin:0">Chci vidět</h3><button class="link" id="wantP">Vybrat z nich ›</button></div>
@@ -639,7 +662,9 @@ function home(){
  $("#rate").onclick=()=>rateMenu(ME);if($("#rate2"))$("#rate2").onclick=()=>rateMenu(ME);
  $("#findSeen").onclick=()=>{FF.q="";FF.hide=0;browse();setTimeout(()=>{const i=$("#q");i&&i.focus()},60)};
  on(".mini","click",e=>sheet(+e.currentTarget.dataset.id));
- if($("#pend"))$("#pend").onclick=()=>sheet(+pend[0]);if($("#wantP"))$("#wantP").onclick=wantPick;if($("#tipsR"))$("#tipsR").onclick=()=>{TIPS=null;home()};if($("#wrapB"))$("#wrapB").onclick=wrapped;
+ if($("#pend"))$("#pend").onclick=()=>sheet(+pend[0]);if($("#wantP"))$("#wantP").onclick=wantPick;if($("#tipsR"))$("#tipsR").onclick=()=>{TIPS=null;home()};
+ if($(".feat"))$(".feat").onclick=e=>{if(e.target.closest("#tipGo"))return;sheet(+$(".feat").dataset.fid)};
+ if($("#tipGo"))$("#tipGo").onclick=e=>{e.stopPropagation();const st=LS.get("lastSetup",{});S={mode:"quick",players:[...COUPLE],ans:{},bans:{},setup:{where:"home",time:"any",seen:"fresh",plat:st.plat||[],rent:!!st.rent}};chosen(+$(".feat").dataset.fid)};if($("#wrapB"))$("#wrapB").onclick=wrapped;
  if($("#joinL"))$("#joinL").onclick=()=>{S.liveSid=ln.sid;routeLive()}}
 function liveActive(){const n=live.now;if(!n||!n.sid)return null;if(Date.now()-(n.ts||0)>6*3600e3)return null;return n}
 
