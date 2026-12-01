@@ -144,7 +144,8 @@ def main():
         ot = b.get("original_title") or ""
         rows.append([i, t, ot if ot != t else "", int(rd[:4]), rd, d.get("runtime") or 0, round(b.get("vote_average", 0), 1),
                      b.get("vote_count", 0), g, cast, dr, ",".join(map(str, pv)), rb, trim(d.get("overview") or b.get("overview"), 210 if (b.get("vote_count", 0) >= 150 or (b.get("original_language") in ("cs", "sk"))) else 120),
-                     1 if i in np else 0, b.get("poster_path") or "", b.get("original_language") or ""])
+                     1 if i in np else 0, b.get("poster_path") or "", b.get("original_language") or "",
+                     ((d.get("belongs_to_collection") or {}).get("id") or 0)])  # série (např. Harry Potter)
     rows.sort(key=lambda r: -r[7])
     prov_list = [[k, n] for n in order for k, v in pname.items() if v == n and k in keep_ids]
     if len(rows) < 3000:  # něco se pokazilo (TMDB nejede?) – radši nechat včerejší data

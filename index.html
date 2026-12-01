@@ -317,7 +317,7 @@ const av=k=>`<span class="av" style="background:${PCOL[k]||"#777"}">${INI[k]||es
 
 // ================= state =================
 const GTMDB=[28,12,16,35,80,99,18,10751,14,36,27,10402,9648,10749,878,53,10752,37],EXTRA=new Map();
-let DB=[],BYID=new Map(),PEOPLE=[],PROV=[],PNAME={},ME=LS.get("me",null);
+let COLL=new Map(),DB=[],BYID=new Map(),PEOPLE=[],PROV=[],PNAME={},ME=LS.get("me",null);
 const D={seen:LS.get("seen",{}),prof:LS.get("prof",{}),shown:LS.get("shown",{})};
 let PAIR=null,db=null,canWrite=true,live={now:null,p:{filip:null,verca:null}},view="boot",S={};
 const nm=k=>NAMES[k]||(S.guests||{})[k]||k;
@@ -375,7 +375,10 @@ function restoreExtra(){if(!BYID.size)return;const miss=[];
  for(const[k,x]of Object.entries(D.seen)){const id=+k;if(BYID.has(id)||EXTRA.has(id))continue;
   if(x.fx)EXTRA.set(id,{...fromApi({id,title:x.fx.t,release_date:x.fx.d,poster_path:x.fx.p,original_language:x.fx.ol,runtime:x.fx.r}),g:x.fx.g||0});else if(!fxTried.has(id))miss.push(id)}
  miss.slice(0,25).forEach(async id=>{fxTried.add(id);try{const d=await tmdb("/movie/"+id);if(d&&d.id){const f=fromApi(d);EXTRA.set(id,f);saveSeen(id,{})}}catch(e){}})}
-function migrate(){restoreExtra();
+function fixRetro(){if(LS.get("odFix",0)||!db||!Object.keys(D.seen).length)return;LS.set("odFix",1);
+ const by=new Map();for(const[id,x]of Object.entries(D.seen)){if(!x.d||x.od||x.t)continue;(by.get(x.d)||by.set(x.d,[]).get(x.d)).push(id)}
+ for(const[,ids]of by)if(ids.length>6)ids.forEach(id=>saveSeen(+id,{od:1}))}
+function migrate(){restoreExtra();setTimeout(fixRetro,4000);
  if(!DB.length)return;let ch=false;
  for(const k of Object.keys(D.seen)){if(BYID.has(+k))continue;const x=D.seen[k];if(x.fx||EXTRA.has(+k))continue;const t=fold(x.tt);if(!t)continue;
   const f=DB.find(f=>fold(f.ot)===t||fold(f.t)===t);if(f){D.seen[f.id]={...x,...(D.seen[f.id]||{})};delete D.seen[k];ch=true}}
@@ -410,6 +413,8 @@ function score(f,k,ctx){
  for(const q of POOL)if(a[q.k]!=null)s+=q.fx(f,a[q.k]);
  if(ctx.setup.seen==="re"){const r=D.seen[f.id]||{};const rs=[r.rf,r.rv].filter(Boolean);if(rs.length)s+=(rs.reduce((x,y)=>x+y)/rs.length-3)*1.2}
  return s}
+// díl série jen když jsou předchozí díly viděný (nedoporučí trojku, když jste neviděli jedničku)
+function seqBlocked(f,players){const L=COLL.get(f.col);if(!L)return false;const prev=L.filter(g=>g.id!==f.id&&g.d&&f.d&&g.d<f.d);return prev.some(g=>players.some(k=>!seenBy(g.id,k)))}
 function pool(ctx){
  const bans=Object.values(ctx.bans||{}).flat(),bg=bans.filter(b=>b.g!=null).map(b=>b.g),bp=bans.filter(b=>b.p).map(b=>fold(b.p));
  const cp=ctx.players.filter(k=>NAMES[k]),st=ctx.setup,skip=new Set(ctx.skip||[]),plat=st.plat||[];
@@ -423,6 +428,7 @@ function pool(ctx){
   if(st.where==="kino"){if(!inCinema(f))return false}
   else if(f.n<minN&&!(f.ol==="cs"||f.ol==="sk")&&!wantAny(f.id))return false;
   if(!wantAny(f.id)&&!inCinema(f)&&(f.vb<6.1||(f.n>=20&&f.v<5.8)))return false;
+  if(f.col&&!wantAny(f.id)&&seqBlocked(f,cp.length?cp:ctx.players))return false;
   else if((f.ol==="cs"||f.ol==="sk")&&f.n<minCZ&&!wantAny(f.id))return false;
   else{if(!atHome(f))return false;if(plat.length&&!st.rent&&!f.pv.some(p=>plat.includes(p)))return false}
   if(st.time!=="any"&&f.r&&f.r>+st.time)return false;
@@ -491,14 +497,15 @@ function sheet(id){
   sh.innerHTML=`<div class="grab"></div><div class="card" style="box-shadow:none;border:0">${bigCard(f)}</div>
   ${ME&&!seenBy(id,ME)?`<button class="btn teal" id="iSaw">✓ Viděl${ME==="verca"?"a":""} jsem to</button>`:""}
   <div class="tg">${tb("f","Filip viděl")}${tb("v","Verča viděla")}${tb("t","Viděli jsme spolu","both")}${tb(ME?"w"+sk(ME):"wf",ME?"Chci vidět ("+nm(ME)+")":"Chci vidět","w")}${ME?tb("x"+sk(ME),"Nechci vidět","x"):""}</div>
+  ${ME&&(s[sk(ME)]||s.t)&&s.od?`<div class="wantline">📅 <span>Označený zpětně, do statistik „kdy jste koukali“ se nepočítá. <button class="link" id="odNow" style="padding:0">Viděl${ME==="verca"?"a":""} jsem to teď</button></span></div>`:""}
   ${(()=>{if(!ME)return"";const o=COUPLE.find(k=>k!==ME),me_=wants(id,ME),ot=wants(id,o);return me_&&ot?`<div class="wantline both">💛 <span><b>Shoda!</b> Chcete to vidět oba. Ve výběru to dostane přednost.</span></div>`:ot?`<div class="wantline">💛 <span><b>${esc(nm(o))} to chce vidět.</b> Dej „Chci vidět“ taky a máte shodu.</span></div>`:me_?`<div class="wantline">⏳ <span>Zatím to chceš jen ty. Až si to přidá i ${esc(nm(o))}, bude z toho shoda.</span></div>`:""})()}
   ${COUPLE.some(k=>seenBy(id,k))?`<h3 style="margin-top:16px">Hodnocení</h3><div>${COUPLE.filter(k=>seenBy(id,k)).map(k=>`<div style="display:flex;align-items:center;justify-content:space-between"><span style="font-weight:700;display:flex;gap:8px;align-items:center">${av(k)}${nm(k)}</span>${starsHtml(id,k,s["r"+sk(k)],0,k!==ME)}</div>`).join("")}</div>`:""}
   <div id="xtra">${X?xtra(X):`<p class="small" style="margin-top:12px">Načítám trailer a podobný filmy…</p>`}</div>
   ${f.pv.length?`<p class="small" style="margin-top:12px"><b>Kde to běží:</b> ${esc(f.pv.map(p=>PNAME[p]).filter(Boolean).join(", "))}${f.rb?" · půjčovna":""}</p>`:f.rb?`<p class="small" style="margin-top:12px">K půjčení online</p>`:""}
   <button class="btn alt" id="shClose">Zavřít</button>`;
   bindMore(sh);sh.querySelectorAll("[data-sim]").forEach(b=>b.onclick=()=>sheet(+b.dataset.sim));
-  sh.querySelectorAll(".tgb").forEach(b=>b.onclick=()=>{const key=b.dataset.k,cur=(D.seen[id]||{})[key]?1:0,p={[key]:cur?0:1};if(!cur&&ME&&key==="x"+sk(ME))p["w"+sk(ME)]=0;if(!cur&&ME&&key==="w"+sk(ME))p["x"+sk(ME)]=0;if(ME&&key==="w"+sk(ME)&&!cur&&wants(id,COUPLE.find(k=>k!==ME))){setTimeout(()=>{toast("💛 Shoda! Oba to chcete vidět");confetti()},50)}if(key==="t"&&!cur){p.f=1;p.v=1;if(!(D.seen[id]||{}).d)p.d=today()}saveSeen(id,p);buzz(8);draw()});
-  bindStars(sh,()=>setTimeout(draw,150));if(sh.querySelector("#iSaw"))sh.querySelector("#iSaw").onclick=()=>{saveSeen(id,{[sk(ME)]:1,...((D.seen[id]||{}).d?{}:{d:today()})});buzz(10);toast("Uloženo, dej hvězdy");draw()};
+  sh.querySelectorAll(".tgb").forEach(b=>b.onclick=()=>{const key=b.dataset.k,cur=(D.seen[id]||{})[key]?1:0,p={[key]:cur?0:1};if(!cur&&ME&&key==="x"+sk(ME))p["w"+sk(ME)]=0;if(!cur&&ME&&key==="w"+sk(ME))p["x"+sk(ME)]=0;if(ME&&key==="w"+sk(ME)&&!cur&&wants(id,COUPLE.find(k=>k!==ME))){setTimeout(()=>{toast("💛 Shoda! Oba to chcete vidět");confetti()},50)}if(key==="t"&&!cur){p.f=1;p.v=1;if(!(D.seen[id]||{}).d){p.d=today();p.od=1}}saveSeen(id,p);buzz(8);draw()});
+  bindStars(sh,()=>setTimeout(draw,150));if(sh.querySelector("#odNow"))sh.querySelector("#odNow").onclick=()=>{saveSeen(id,{od:0,d:today()});toast("Uloženo jako dnešní");draw()};if(sh.querySelector("#iSaw"))sh.querySelector("#iSaw").onclick=()=>{saveSeen(id,{[sk(ME)]:1,...((D.seen[id]||{}).d?{}:{d:today(),od:1})});buzz(10);toast("Uloženo, dej hvězdy");draw()};
   sh.querySelector("#shClose").onclick=closeSheet};
  let X=null;
  draw();bg.onclick=closeSheet;document.body.append(bg,sh);
@@ -575,7 +582,7 @@ function tipsCalc(){
  TIPS={both,bc:null};
  const fav=Object.entries(D.seen).filter(([id,x])=>x.rf>=4&&x.rv>=4&&BYID.get(+id)).sort((a,b)=>(b[1].rf+b[1].rv)-(a[1].rf+a[1].rv)).slice(0,6);
  if(fav.length){const[id]=fav[Math.floor(Math.random()*fav.length)],src=BYID.get(+id);
-  tmdb("/movie/"+id+"/recommendations").then(d=>{const L=(d.results||[]).map(x=>BYID.get(x.id)).filter(f=>f&&f.n>=250&&!seenBy(f.id,"filip")&&!seenBy(f.id,"verca")&&!(D.seen[f.id]||{}).xf&&!(D.seen[f.id]||{}).xv).slice(0,12);
+  tmdb("/movie/"+id+"/recommendations").then(d=>{const L=(d.results||[]).map(x=>BYID.get(x.id)).filter(f=>f&&f.n>=250&&!(f.col&&seqBlocked(f,COUPLE))&&!seenBy(f.id,"filip")&&!seenBy(f.id,"verca")&&!(D.seen[f.id]||{}).xf&&!(D.seen[f.id]||{}).xv).slice(0,12);
    if(L.length>=3){TIPS.bc={src,L};if(view==="home"&&!document.querySelector(".sheet"))home()}}).catch(()=>{})}
  return TIPS}
 function home(){
@@ -903,7 +910,7 @@ function starsHtml(id,k,val,size,ro){val=val||0;if(ro&&!val)return`<span class="
  return`<span class="stars${cls}${ro?" ro":""}" data-id="${id}" data-k="${k}" data-v="${val}" ${ro?"":`role="slider" tabindex="0" aria-label="Hodnocení" aria-valuemin="0" aria-valuemax="5" aria-valuenow="${val}"`}><span class="rt">${starSvg("var(--line)")}<span class="fg" style="width:${val/5*100}%">${starSvg("var(--gold)")}</span></span><span class="stars-val">${val?fmtR(val):(size&&size!=="sm"&&!ro?'<span class="hint">přejeď</span>':"")}</span></span>`}
 function paintStars(sp,v){sp.querySelector(".fg").style.width=v/5*100+"%";const t=sp.querySelector(".stars-val");if(t)t.innerHTML=v?fmtR(v):"";sp.setAttribute("aria-valuenow",v)}
 function commitStars(sp,n,after){const id=+sp.dataset.id,k=sp.dataset.k;if(k!==ME){paintStars(sp,+sp.dataset.v||0);return toast("Hodnotit může jen "+nm(k)+" ve svým profilu")}const key="r"+sk(k),cur=D.seen[id]||{},old=cur[key]||0,f=BYID.get(id)||EXTRA.get(id);
- if(n===old)return;const p={[key]:n};if(n&&!cur[sk(k)]&&!cur.t){p[sk(k)]=1;if(!cur.d)p.d=today()}
+ if(n===old)return;const p={[key]:n};if(n&&!cur[sk(k)]&&!cur.t){p[sk(k)]=1;if(!cur.d){p.d=today();p.od=1}}
  if(f&&n)learn(k,f,(n-(old||3))*.25,1);saveProf(k);saveSeen(id,p);sp.dataset.v=n;buzz(12);paintStars(sp,n);if(!n)toast("Hvězdy smazány");after&&after(n)}
 function bindStars(root=app,after){root.querySelectorAll(".stars:not(.ro)").forEach(sp=>{
  let on=false,moved=false,x0=0,v=+sp.dataset.v||0;
@@ -1029,7 +1036,7 @@ function statsView(who,seen){
  const s=sk(who),rk="r"+s,a=who==="verca"?"a":"",ty=who===ME;
  if(!seen.length)return`<div class="empty">${ty?"Až označíš pár viděných filmů, ukážu ti tady statistiky.":nm(who)+" zatím nic neoznačil"+a+"."}</div>`;
  const F=seen.filter(o=>o.f),R=seen.filter(o=>o.x[rk]),avg=R.length?R.reduce((t,o)=>t+o.x[rk],0)/R.length:0;
- const hrs=Math.round(F.reduce((t,o)=>t+(o.f.r||0),0)/60),yr=String(new Date().getFullYear()),thisY=seen.filter(o=>(o.x.d||"").startsWith(yr)).length;
+ const hrs=Math.round(F.reduce((t,o)=>t+(o.f.r||0),0)/60),yr=String(new Date().getFullYear()),thisY=seen.filter(o=>!o.x.od&&(o.x.d||"").startsWith(yr)).length;
  const tog=seen.filter(o=>o.x.t).length;
  const stat=(b,t)=>`<div class="stat"><b>${b}</b><span>${t}</span></div>`;
  // histogram
@@ -1050,9 +1057,9 @@ function statsView(who,seen){
  const dec=dk.length>1?`<div class="sbox"><h3>Z jakých let</h3><div class="vbars" style="height:90px">${dk.map(d=>`<button tabindex="-1"><b>${D2.get(d)}</b><i style="height:${D2.get(d)/dm*70}%;background:var(--teal)"></i><span>${d<2000?"'"+String(d).slice(2):d}</span></button>`).join("")}</div></div>`:"";
  // activity last 12 months
  const now=new Date(),M=[];for(let i=11;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);M.push([d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"),d])}
- const mc=M.map(([k])=>seen.filter(o=>(o.x.d||"").startsWith(k)).length),mm=Math.max(1,...mc);
+ const mc=M.map(([k])=>seen.filter(o=>!o.x.od&&(o.x.d||"").startsWith(k)).length),mm=Math.max(1,...mc);
  const MN=["led","úno","bře","dub","kvě","čvn","čvc","srp","zář","říj","lis","pro"];
- const act=mc.some(Boolean)?`<div class="sbox"><h3>Kdy ${ty?"jsi ":""}koukal${a}</h3><p class="small" style="margin:0">Podle data, kdy byl film označenej</p><div class="vbars" style="height:90px">${M.map(([k,d],i)=>`<button tabindex="-1"><b>${mc[i]||""}</b><i style="height:${mc[i]/mm*70}%;background:var(--red2)"></i><span>${MN[d.getMonth()]}</span></button>`).join("")}</div></div>`:"";
+ const act=mc.some(Boolean)?`<div class="sbox"><h3>Kdy ${ty?"jsi ":""}koukal${a}</h3><p class="small" style="margin:0">Jen filmy viděný „naživo“, zpětně označený se nepočítaj</p><div class="vbars" style="height:90px">${M.map(([k,d],i)=>`<button tabindex="-1"><b>${mc[i]||""}</b><i style="height:${mc[i]/mm*70}%;background:var(--red2)"></i><span>${MN[d.getMonth()]}</span></button>`).join("")}</div></div>`:"";
  // best + vs crowd
  const best=R.filter(o=>o.f).sort((x,y)=>y.x[rk]-x.x[rk]||(y.f.vb||0)-(x.f.vb||0)).slice(0,10);
  const shelf=(L,lab)=>`<div class="shelf">${L.map(o=>`<button class="mini" data-id="${o.id}">${ps(o.f)}<b>${esc(o.f.t)}</b><span>${lab(o)}</span></button>`).join("")}</div>`;
@@ -1067,7 +1074,7 @@ function statsView(who,seen){
  const cmp=`<div class="sbox"><h3>${ty?"Ty":nm(who)} a ${nm(o2)}</h3>
   <div class="stats" style="margin-top:6px">${stat(both.length,"viděli oba")}${stat(tog,"spolu")}${stat(shoda==null?"–":shoda+" %","shoda ve ★")}</div>
   ${br.length?`<p class="small" style="margin:8px 0 0">Shoda se počítá z ${br.length} filmů, který jste ohodnotili oba. ${diff<.5?"Máte skoro stejnej vkus 💛":diff<1?"Většinou se shodnete.":"Občas se dost rozcházíte 😄"}</p>`:`<p class="small" style="margin:8px 0 0">Až ohodnotíte stejný filmy oba, ukážu, jak moc se shodnete.</p>`}</div>`;
- return`<button class="btn" id="wrapS" style="background:linear-gradient(120deg,#a3122a,#7a3fb0);margin:10px 0 0">🎬 Váš filmovej rok</button><div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))">${stat(seen.length,"filmů viděno")}${stat(hrs+" h",hrs>=24?"u filmů ("+num1(hrs/24)+" dne)":"u filmů")}${stat(avg?num1(avg)+"★":"–","průměrný hodnocení")}${stat(thisY,"letos označeno")}</div>
+ return`<button class="btn" id="wrapS" style="background:linear-gradient(120deg,#a3122a,#7a3fb0);margin:10px 0 0">🎬 Váš filmovej rok</button><div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))">${stat(seen.length,"filmů viděno")}${stat(hrs+" h",hrs>=24?"u filmů ("+num1(hrs/24)+" dne)":"u filmů")}${stat(avg?num1(avg)+"★":"–","průměrný hodnocení")}${stat(thisY,"letos viděno")}</div>
  ${hist}${gen}${bst}${crowd}${dirs}${acts}${dec}${act}${cmp}`}
 
 // ================= Swipování viděl / neviděl =================
@@ -1088,7 +1095,7 @@ function rateMode(whoArg,opts){
   <button class="btn alt" id="end" style="margin-bottom:70px">Hotovo</button>`,"flow");BACK=()=>{if(opts)return rateMenu(RW);MF.who=RW;mine()};
   const cd=$("#cd");let x0=null,dx=0,busy=false;
   const go=(kind)=>{if(busy)return;busy=true;hist.push({i,id:f.id,kind});
-   if(kind==="s"){if(!(D.seen[f.id]||{})[me])saveSeen(f.id,{[me]:1});cnt.s++}else if(kind==="n"){skip.add(f.id);LS.set(rsk,[...skip].slice(-4000));cnt.n++}else if(kind==="x"){saveSeen(f.id,{["x"+me]:1});learn(RW,f,-.35,1);saveProf(RW);cnt.n++}else{saveSeen(f.id,{["w"+me]:1});cnt.w++}
+   if(kind==="s"){if(!(D.seen[f.id]||{})[me])saveSeen(f.id,{[me]:1,...((D.seen[f.id]||{}).d?{}:{d:today(),od:1})});cnt.s++}else if(kind==="n"){skip.add(f.id);LS.set(rsk,[...skip].slice(-4000));cnt.n++}else if(kind==="x"){saveSeen(f.id,{["x"+me]:1});learn(RW,f,-.35,1);saveProf(RW);cnt.n++}else{saveSeen(f.id,{["w"+me]:1});cnt.w++}
    buzz(kind==="n"?8:15);cd.style.transition="transform .28s ease-in,opacity .28s";cd.style.transform=kind==="w"?"translateY(-120%)":`translateX(${kind==="s"?130:-130}%) rotate(${kind==="s"?14:-14}deg)`;cd.style.opacity=0;setTimeout(()=>{i++;draw()},200)};
   bindStars(cd,()=>{busy=true;hist.push({i,id:f.id,kind:"r"});cnt.s++;setTimeout(()=>{cd.style.transition="transform .28s,opacity .28s";cd.style.transform="translateX(130%) rotate(14deg)";cd.style.opacity=0;setTimeout(()=>{i++;draw()},200)},250)});
   $("#yes").onclick=()=>go("s");$("#no").onclick=()=>go("n");$("#want").onclick=()=>go("w");$("#nope").onclick=()=>go("x");
@@ -1216,7 +1223,7 @@ function settings(){
 // ================= Váš filmovej rok =================
 function yearData(){
  const Y=String(new Date().getMonth()===0?new Date().getFullYear()-1:new Date().getFullYear());
- const E=Object.entries(D.seen).map(([id,x])=>({id:+id,x,f:BYID.get(+id)||EXTRA.get(+id)})).filter(o=>o.f&&(o.x.d||"").startsWith(Y));
+ const E=Object.entries(D.seen).map(([id,x])=>({id:+id,x,f:BYID.get(+id)||EXTRA.get(+id)})).filter(o=>o.f&&!o.x.od&&(o.x.d||"").startsWith(Y));
  return{Y,E}}
 function wrapped(){
  const{Y,E}=yearData(),T=E.filter(o=>o.x.t),hrs=Math.round(T.reduce((a,o)=>a+(o.f.r||0),0)/60);
@@ -1284,8 +1291,8 @@ let dataReady=null;
 async function loadFilms(){
  const d=await(await fetch("films.json",{cache:"no-cache"})).json();
  window.BUILT=d.built;PROV=d.prov||[];PROV.forEach(p=>PNAME[p[0]]=p[1]);
- DB=d.rows.map(r=>({id:r[0],t:r[1],ot:r[2],y:r[3],d:r[4],r:r[5],v:r[6],n:r[7],g:r[8],c:r[9]?r[9].split("|"):[],dr:r[10]?r[10].split("|"):[],pv:r[11]?String(r[11]).split(",").map(Number):[],rb:r[12],o:r[13],k:r[14],p:r[15]||"",ol:r[16]||""}));
- const td=today();DB=DB.filter(f=>!f.d||f.d<=td||f.k);DB.forEach(f=>f.vb=(f.n*f.v+600*6.4)/(f.n+600));
+ DB=d.rows.map(r=>({id:r[0],t:r[1],ot:r[2],y:r[3],d:r[4],r:r[5],v:r[6],n:r[7],g:r[8],c:r[9]?r[9].split("|"):[],dr:r[10]?r[10].split("|"):[],pv:r[11]?String(r[11]).split(",").map(Number):[],rb:r[12],o:r[13],k:r[14],p:r[15]||"",ol:r[16]||"",col:r[17]||0}));
+ const td=today();DB=DB.filter(f=>!f.d||f.d<=td||f.k);COLL=new Map();DB.forEach(f=>{if(f.col){if(!COLL.has(f.col))COLL.set(f.col,[]);COLL.get(f.col).push(f)}});DB.forEach(f=>f.vb=(f.n*f.v+600*6.4)/(f.n+600));
  BYID=new Map();DB.forEach(f=>BYID.set(f.id,f));
  const cnt=new Map();DB.slice(0,6000).forEach(f=>[...f.c.slice(0,4),...f.dr].forEach(n=>n&&cnt.set(n,(cnt.get(n)||0)+1)));PEOPLE=[...cnt].sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
  migrate()}
