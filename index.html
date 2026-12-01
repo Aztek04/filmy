@@ -216,6 +216,9 @@ input[type=search],input[type=text]{width:100%;font:16px Archivo,sans-serif;padd
 .feat .fgo{margin-top:12px;background:#fff;color:var(--red);border:0;border-radius:14px;padding:11px 14px;font-weight:800;font-size:15px;width:100%}
 .sub4{margin:14px 0 6px;font-size:14px;color:var(--soft)}
 .mini{transition:transform .15s}.mini:active{transform:scale(.95)}.mini .ps{box-shadow:0 6px 16px rgba(0,0,0,.25)}
+.disc{margin:18px 0 6px}.dtabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px 4px}.dtabs::-webkit-scrollbar{display:none}
+.dtabs button{flex:none;border:1.5px solid var(--line);background:var(--panel);color:var(--soft);border-radius:999px;padding:9px 15px;font-weight:800;font-size:14px;white-space:nowrap}
+.dtabs button.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}.disc .hint{margin:10px 0 6px}
 .howto{background:var(--tealbg);border-radius:16px;padding:12px 14px;margin:10px 0 4px;font-size:14px;line-height:1.45}.howto ol{margin:6px 0;padding-left:20px}.howto li{margin:4px 0}
 .note{background:var(--tealbg);border-radius:14px;padding:12px 14px;font-size:14px;margin:12px 0}
 .seg{display:flex;background:var(--bg2);border-radius:14px;padding:4px;gap:4px;margin:10px 0}
@@ -645,23 +648,25 @@ function home(){
   return hd("💡 Tip na dnešek",`<button class="link" id="tipsR">Jinej tip ›</button>`)+`<div class="feat" data-fid="${F.id}"><div class="fbg" style="background-image:url(${IMG}w342${F.p})"></div>
    <div class="fin">${ps(F,"","width:108px;height:162px;border-radius:14px;flex:none;box-shadow:0 10px 30px rgba(0,0,0,.45)",1)}<div style="min-width:0;flex:1"><b class="ft">${esc(F.t)}</b>
    <span class="fm">${[F.y,GCZ[gl(F.g)[0]],F.r?mins(F.r):""].filter(Boolean).join(" · ")}</span>
-   <div class="fwhy">${(fr.length?fr.map(x=>x[1]):[T.why.get(F.id)]).map(t=>`<span>${esc(t)}</span>`).join("")}</div>
+   <div class="fwhy">${[T.why.get(F.id),...fr.map(x=>x[1])].filter((t,i,a)=>t&&a.indexOf(t)===i).slice(0,3).map(t=>`<span>${esc(t)}</span>`).join("")}</div>
    <button class="fgo" id="tipGo">▶ Pustíme tohle</button></div></div></div>`
-   +(rest.length?`<h4 class="sub4">Další tipy pro vás dva</h4>`+shelf(rest,f=>esc(T.why.get(f.id)||lab(f))):"")
-   +(T.bc?hd(`Protože se vám líbil ${esc(T.bc.src.t)}`)+shelf(T.bc.L,lab):"")})()}
- ${(()=>{if(!both.length&&!rest.length)return"";const o=COUPLE.find(k=>k!==ME)||"verca",mine_=rest.filter(f=>ME&&wants(f.id,ME)),his=rest.filter(f=>!(ME&&wants(f.id,ME)));
-  return`<div class="wantbox"><div class="hh" style="margin:0"><h3 style="margin:0">Chci vidět</h3><button class="link" id="wantP">Vybrat z nich ›</button></div>
-  <p class="small" style="margin:4px 0 0">💛 <b>Shoda</b> = chcete to oba, appka to nabízí jako první. Filmy jen jednoho se stanou shodou, když si je přidá i ten druhej.</p>
-  ${both.length?`<h4>💛 Chcete oba · ${both.length}</h4>${shelf(both.slice(0,15),()=>"💛 shoda")}`:`<p class="small" style="margin:10px 0 0"><b>Zatím žádná shoda.</b> Mrkněte, co chce ten druhej 👇</p>`}
-  ${his.length?`<h4>Chce ${esc(nm(o))} · přidáš se?</h4>${shelf(his.slice(0,15),()=>"chce "+esc(nm(o)))}`:""}
-  ${mine_.length?`<h4>Chceš jen ty · ${mine_.length}</h4>${shelf(mine_.slice(0,15),()=>"čeká na "+esc(AKU[o]))}`:""}</div>`})()}
- ${kino.length?hd("Teď v kinech",`<button class="link" id="kino">Vybrat do kina ›</button>`)+shelf(kino,f=>SHOWR()?"★ "+f.v.toFixed(1):(GCZ[gl(f.g)[0]]||"")):""}
- ${nov.length?hd(pl.length?"Novinky na vašem streamingu":"Novinky na streamingu")+shelf(nov,f=>esc(PNAME[(pl.length?f.pv.find(p=>pl.includes(p)):f.pv[0])]||"")):""}
+})()}
+ ${(()=>{// jeden blok se záložkama místo osmi řádků pod sebou
+  const T=tipsCalc()||{both:[]},o=COUPLE.find(k=>k!==ME)||"verca",lab=f=>esc(GCZ[gl(f.g)[0]]||"")+(f.y?" · "+f.y:"");
+  const tipL=[...T.both.slice(1),...(T.bc?T.bc.L:[])].filter((f,i,a)=>a.indexOf(f)===i).slice(0,16);
+  const wantL=[...both,...rest.filter(f=>!(ME&&wants(f.id,ME))),...rest.filter(f=>ME&&wants(f.id,ME))].slice(0,20);
+  const tabs=[["tips","Pro vás",tipL.length],["want",both.length?`Chci vidět 💛${both.length}`:"Chci vidět",wantL.length],["kino","V kině",kino.length],["nov","Novinky",nov.length]].filter(t=>t[2]);
+  if(!tabs.length)return"";let ht=LS.get("homeTab","tips");if(!tabs.some(t=>t[0]===ht))ht=tabs[0][0];
+  const body=ht==="tips"?`<p class="small hint">Podle vašich hvězd a co máte rádi. Pod každým je důvod.</p>${shelf(tipL,f=>esc(T.why.get(f.id)||lab(f)))}`
+   :ht==="want"?`<p class="small hint">💛 = chcete to oba${both.length?"":" (zatím žádná shoda, mrkněte, co chce ten druhej)"} · <button class="link" id="wantP" style="padding:0;min-height:0">Vybrat z nich ›</button></p>${shelf(wantL,f=>both.includes(f)?"💛 chcete oba":ME&&wants(f.id,ME)?"čeká na "+esc(AKU[o]):"chce "+esc(nm(o)))}`
+   :ht==="kino"?`<p class="small hint">Co teď dávaj v kinech · <button class="link" id="kino" style="padding:0;min-height:0">Vybrat do kina ›</button></p>${shelf(kino,f=>SHOWR()?"★ "+f.v.toFixed(1):(GCZ[gl(f.g)[0]]||""))}`
+   :`<p class="small hint">Posledních pár měsíců${pl.length?" na vašem streamingu":" na streamingu"}</p>${shelf(nov,f=>esc(PNAME[(pl.length?f.pv.find(p=>pl.includes(p)):f.pv[0])]||""))}`;
+  return`<div class="disc"><div class="dtabs">${tabs.map(t=>`<button data-ht="${t[0]}" class="${t[0]===ht?"on":""}">${t[1]}</button>`).join("")}</div>${body}</div>`})()}
  ${!db?`<p class="small" style="margin-top:16px">Teď to nejde připojit k internetu, data se uložej, až bude signál.</p>`:""}`,"home");
  $("#start").onclick=()=>setup();$("#solo").onclick=()=>setup({solo:1});$("#quick").onclick=quick;if($("#kino"))$("#kino").onclick=()=>setup({where:"kino"});
  $("#rate").onclick=()=>rateMenu(ME);if($("#rate2"))$("#rate2").onclick=()=>rateMenu(ME);
  $("#findSeen").onclick=()=>{FF.q="";FF.hide=0;browse();setTimeout(()=>{const i=$("#q");i&&i.focus()},60)};
- on(".mini","click",e=>sheet(+e.currentTarget.dataset.id));
+ on(".mini","click",e=>sheet(+e.currentTarget.dataset.id));on("[data-ht]","click",e=>{LS.set("homeTab",e.currentTarget.dataset.ht);keepScroll(home)});
  if($("#pend"))$("#pend").onclick=()=>sheet(+pend[0]);if($("#wantP"))$("#wantP").onclick=wantPick;if($("#tipsR"))$("#tipsR").onclick=()=>{TIPS=null;home()};
  if($(".feat"))$(".feat").onclick=e=>{if(e.target.closest("#tipGo"))return;sheet(+$(".feat").dataset.fid)};
  if($("#tipGo"))$("#tipGo").onclick=e=>{e.stopPropagation();const st=LS.get("lastSetup",{});S={mode:"quick",players:[...COUPLE],ans:{},bans:{},setup:{where:"home",time:"any",seen:"fresh",plat:st.plat||[],rent:!!st.rent}};chosen(+$(".feat").dataset.fid)};if($("#wrapB"))$("#wrapB").onclick=wrapped;
