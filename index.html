@@ -413,9 +413,15 @@ function pool(ctx){
  const bans=Object.values(ctx.bans||{}).flat(),bg=bans.filter(b=>b.g!=null).map(b=>b.g),bp=bans.filter(b=>b.p).map(b=>fold(b.p));
  const cp=ctx.players.filter(k=>NAMES[k]),st=ctx.setup,skip=new Set(ctx.skip||[]),plat=st.plat||[];
  cp.forEach(k=>((D.prof[k]||{}).banP||[]).forEach(n=>bp.push(fold(n))));
+ // do výsledků jen známější filmy; málo známý jen když chcete „Objev“, nebo český filmy, nebo je máte v Chci vidět
+ const A=Object.values(ctx.ans||{}),hid=A.some(a=>a&&a.fame==="hidden"),czq=A.some(a=>a&&a.origin==="cz");
+ const minN=hid?60:250,minCZ=czq?8:hid?20:40;
+ const wantAny=id=>{const x=D.seen[id];return!!(x&&(x.wf||x.wv))};
  return DB.filter(f=>{
   if(skip.has(f.id))return false;
   if(st.where==="kino"){if(!inCinema(f))return false}
+  else if(f.n<minN&&!(f.ol==="cs"||f.ol==="sk")&&!wantAny(f.id))return false;
+  else if((f.ol==="cs"||f.ol==="sk")&&f.n<minCZ&&!wantAny(f.id))return false;
   else{if(!atHome(f))return false;if(plat.length&&!st.rent&&!f.pv.some(p=>plat.includes(p)))return false}
   if(st.time!=="any"&&f.r&&f.r>+st.time)return false;
   if(gl(f.g).some(g=>bg.includes(g)))return false;
