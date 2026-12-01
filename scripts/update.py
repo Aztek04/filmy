@@ -96,9 +96,11 @@ def main():
     def detail(i):
         d = get(f"/movie/{i}", language="cs-CZ", append_to_response="credits,watch/providers")
         if d and not d.get("overview"):
-            e = get(f"/movie/{i}", language="en-US")
-            if e:
-                d["overview"] = e.get("overview", "")
+            for lang in ("sk-SK", "en-US"):  # radši slovensky než anglicky
+                e = get(f"/movie/{i}", language=lang)
+                if e and e.get("overview"):
+                    d["overview"] = e["overview"]
+                    break
         return i, d
 
     det = {}
