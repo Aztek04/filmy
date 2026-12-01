@@ -45,10 +45,30 @@ jobs:
         with:
           path: films.json
           key: films-${{ github.run_id }}
+      - name: Dabing – poslední stav
+        uses: actions/cache/restore@v4
+        with:
+          path: dub.json
+          key: dub-${{ github.run_id }}
+          restore-keys: dub-
+      - name: Dabing na Netflixu (po kouskách, bezplatnej limit)
+        id: dub
+        if: github.event_name != 'push'
+        continue-on-error: true
+        env:
+          MOTN_KEY: ${{ secrets.MOTN_KEY }}
+        run: python3 scripts/dub.py
+      - name: Dabing – uložit
+        if: steps.dub.outcome == 'success' && hashFiles('dub.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: dub.json
+          key: dub-${{ github.run_id }}
       - name: Připravit web
         run: |
           mkdir -p _site
           cp index.html manifest.webmanifest sw.js films.json _site/
+          python3 -c "import json,os;d=json.load(open('dub.json')) if os.path.exists('dub.json') else {'a':{},'s':{}};json.dump({'a':[int(k) for k,v in d['a'].items() if 'ces' in v],'s':[int(k) for k,v in d['s'].items() if 'ces' in v],'n':[int(k) for k in d['a']]},open('_site/dub.json','w'))"
           cp -r icons _site/
           python3 - <<'PY'
           import os
