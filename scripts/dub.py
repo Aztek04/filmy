@@ -8,7 +8,7 @@ Výstup dub.json: {"cur": kurzor, "round": n, "a": {tmdbId: [audio]}, "s": {tmdb
 import json, os, sys, time, urllib.parse, urllib.request
 
 KEY = os.environ.get("MOTN_KEY", "").strip()
-DAILY = int(os.environ.get("DUB_DAILY", "30"))
+DAILY = int(os.environ.get("DUB_DAILY", "26"))  # + 4 dotazy na top 10 = do 1000 měsíčně
 P = "dub.json"
 data = {"cur": "", "round": 0, "a": {}, "s": {}, "seen": {}}
 if os.path.exists(P):
@@ -70,7 +70,22 @@ for kind in ("new", "removed"):
         print(kind, len(d.get("changes", [])))
     except Exception as e:
         print("changes chyba:", e)
-# 2) postupně celej katalog, nejznámější filmy první
+# 2) oficiální top 10 v Česku (co se zrovna nejvíc kouká)
+data["top"] = data.get("top", {})
+for svc in ("netflix", "hbo", "disney", "canalplus"):
+    try:
+        q = {"country": "cz", "service": svc, "show_type": "movie", "output_language": "en"}
+        r = urllib.request.Request("https://api.movieofthenight.com/v4/shows/top?" + urllib.parse.urlencode(q), headers={"X-API-Key": KEY, "Accept": "application/json"})
+        arr = json.loads(urllib.request.urlopen(r, timeout=40).read())
+        n += 1
+        ids = [str(x.get("tmdbId", "")).split("/")[-1] for x in arr]
+        data["top"][svc] = [int(i) for i in ids if i.isdigit()][:10]
+        for x in arr:
+            take(x)
+        print("top", svc, len(data["top"][svc]))
+    except Exception as e:
+        print("top chyba", svc, e)
+# 3) postupně celej katalog, nejznámější filmy první
 while n < DAILY:
     try:
         d = call(data.get("cur") or "")
