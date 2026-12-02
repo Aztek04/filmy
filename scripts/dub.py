@@ -5,7 +5,7 @@ každej den max. DAILY stránek (20 filmů na stránku), pozice se pamatuje v du
 Když dojdeme na konec, začne se znova od začátku (tím se data obnovujou).
 Výstup dub.json: {"cur": kurzor, "round": n, "a": {tmdbId: [audio]}, "s": {tmdbId: [titulky]}}
 """
-import json, os, sys, time, urllib.parse, urllib.request
+import json, os, re, sys, time, urllib.parse, urllib.request
 
 KEY = os.environ.get("MOTN_KEY", "").strip()
 DAILY = int(os.environ.get("DUB_DAILY", "26"))  # + 4 dotazy na top 10 = do 1000 měsíčně
@@ -37,6 +37,9 @@ def take(sh):
     for o in (sh.get("streamingOptions") or {}).get("cz", []):
         if (o.get("service") or {}).get("id") != "netflix":
             continue
+        m = re.search(r"title/(\d+)", o.get("link") or "")
+        if m:
+            data.setdefault("l", {})[tid] = int(m.group(1))
         au |= {a.get("language") for a in o.get("audios", [])}
         su |= {(s.get("locale") or {}).get("language") for s in o.get("subtitles", [])}
     if not au and not su:
@@ -66,7 +69,7 @@ for kind in ("new", "removed"):
             if kind == "new":
                 take(sh)
             else:
-                data["a"].pop(tid, None); data["s"].pop(tid, None); data["seen"].pop(tid, None)
+                data["a"].pop(tid, None); data["s"].pop(tid, None); data["seen"].pop(tid, None); data.get("l", {}).pop(tid, None)
         print(kind, len(d.get("changes", [])))
     except Exception as e:
         print("changes chyba:", e)

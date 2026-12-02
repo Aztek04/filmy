@@ -68,7 +68,7 @@ jobs:
         run: |
           mkdir -p _site
           cp index.html manifest.webmanifest sw.js films.json _site/
-          python3 -c "import json,os;d=json.load(open('dub.json')) if os.path.exists('dub.json') else {'a':{},'s':{}};json.dump({'a':[int(k) for k,v in d['a'].items() if 'ces' in v],'s':[int(k) for k,v in d['s'].items() if 'ces' in v],'n':[int(k) for k in d['a']],'top':d.get('top',{})},open('_site/dub.json','w'))"
+          python3 -c "import json,os;d=json.load(open('dub.json')) if os.path.exists('dub.json') else {'a':{},'s':{}};json.dump({'a':[int(k) for k,v in d['a'].items() if 'ces' in v],'s':[int(k) for k,v in d['s'].items() if 'ces' in v],'n':[int(k) for k in d['a']],'top':d.get('top',{}),'l':d.get('l',{})},open('_site/dub.json','w'))"
           cp -r icons _site/
           python3 - <<'PY'
           import os
