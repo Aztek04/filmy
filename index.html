@@ -256,6 +256,13 @@ input[type=search],input[type=text]{width:100%;font:16px Archivo,sans-serif;padd
 .tkhome .ft{color:#fff;font:400 26px/1.05 Anton,Impact,sans-serif;display:block;margin-bottom:6px}
 .tkhome .wbtn.alt{color:#fff;border-color:rgba(255,255,255,.35)}
 .tkswap{width:100%;margin-top:12px;border:1.5px solid rgba(255,255,255,.4);background:rgba(255,255,255,.1);color:#fff;border-radius:14px;padding:11px;font-weight:800}
+.news{margin:14px 0;padding:14px;border-radius:18px;background:var(--panel);border:1.5px solid var(--line)}
+.nw{display:flex;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line);cursor:pointer}.nw:first-of-type{border-top:0}
+.nw b{display:block;font-size:14.5px}.nw span{display:block;font-size:13px;color:var(--soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nw .nx{border:0;background:none;color:var(--soft);font-size:16px;padding:8px}
+.mars{display:grid;gap:10px}.mar{display:flex;gap:12px;align-items:center;text-align:left;border:1.5px solid var(--line);background:var(--panel);border-radius:16px;padding:10px}
+.mps{width:58px;flex:none}.mps .ps{width:100%;height:auto;aspect-ratio:2/3;border-radius:10px}.mar b{display:block;font-size:16px}
+.mbar{height:6px;border-radius:9px;background:var(--bg2);margin:7px 0 3px;overflow:hidden}.mbar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--red2));border-radius:9px}
 .disc{margin:18px 0 6px}.dtabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px 4px}.dtabs::-webkit-scrollbar{display:none}
 .dtabs button{flex:none;border:1.5px solid var(--line);background:var(--panel);color:var(--soft);border-radius:999px;padding:9px 15px;font-weight:800;font-size:14px;white-space:nowrap}
 .dtabs button.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}.disc .hint{margin:10px 0 6px}
@@ -845,7 +852,7 @@ function home(){
  ${(()=>{if(curPlan()&&!S.showAll)return"";const tn=LS.get("tonight",null),ln2=live.now&&live.now.tday===today()&&live.now.tonight;const ids=[...new Set([...(tn&&tn.ids||[]),...(ln2||[])])],old=tn&&tn.day!==today();const L=ids.map(id=>BYID.get(id)).filter(f=>f&&!together(f.id));if(!L.length)return"";
   return`<div class="tonight home"><div class="hh" style="margin:0 0 4px;display:flex;justify-content:space-between;align-items:baseline"><b>🌙 ${old?"Uložený na večer":"Na dnešní večer"}</b><button class="link" id="tnClr" style="padding:0;min-height:0;color:#d9c8ff">Zrušit</button></div><p class="small" style="margin:0 0 10px">${old?"Zůstalo vám to z minula. Kdykoliv si z toho vyberte.":hr>=16?"Na co máte teď chuť? Ťukněte a jedem.":"Vybráno přes den. Večer ťukněte na ten, na kterej bude nálada."}</p>
   <div class="tn3">${L.map(f=>`<button data-tn="${f.id}">${ps(f,"","",1)}<span>${esc(f.t)}</span><small>${esc(GCZ[gl(f.g)[0]]||"")}</small></button>`).join("")}</div></div>`})()}
- ${curPlan()&&!S.showAll?"":nudge}
+ ${curPlan()&&!S.showAll?"":nudge}${curPlan()&&!S.showAll?"":newsCard()}
  ${(()=>{if(curPlan()&&!S.showAll)return"";const T=tipsCalc();if(!T||!T.both.length)return"";const lab=f=>esc(GCZ[gl(f.g)[0]]||"")+(f.y?" · "+f.y:"");
   const F=T.both[0],rest=T.both.slice(1),fr=reasons(F,{players:[...COUPLE]}).filter(x=>!/^★/.test(x[1])).slice(0,3);
   return hd("💡 Tip na dnešek",`<button class="link" id="tipsR">Jinej tip ›</button>`)+`<div class="feat" data-fid="${F.id}"><div class="fbg" style="background-image:url(${IMG}w342${F.p})"></div>
@@ -861,9 +868,11 @@ function home(){
   const wantL=[...both,...rest.filter(f=>!(ME&&wants(f.id,ME))),...rest.filter(f=>ME&&wants(f.id,ME))].slice(0,20);
   const SVN={netflix:"Netflix",hbo:"HBO Max",disney:"Disney+",canalplus:"Canal+"};
   const topL=TOP10?Object.entries(TOP10).flatMap(([sv,ids])=>ids.map((id,i)=>({f:BYID.get(id),l:`#${i+1} ${SVN[sv]||sv}`}))).filter(o=>KF(o.f)):[];
-  const tabs=[["wip","▶ Rozkoukaný",wip.length],["tips","Pro vás",tipL.length],["top","🔥 Teď frčí",topL.length],["want",both.length?`Chci vidět 💛${both.length}`:"Chci vidět",wantL.length],["kino","V kině",kino.length],["nov","Novinky",nov.length]].filter(t=>t[2]);
+  const MR=TV?[]:marathons();
+  const tabs=[["wip","▶ Rozkoukaný",wip.length],["tips","Pro vás",tipL.length],["top","🔥 Teď frčí",topL.length],["want",both.length?`Chci vidět 💛${both.length}`:"Chci vidět",wantL.length],["mar","🧙 Maratony",MR.length],["kino","V kině",kino.length],["nov","Novinky",nov.length]].filter(t=>t[2]);
   if(!tabs.length)return"";let ht=LS.get("homeTab","tips");if(!tabs.some(t=>t[0]===ht))ht=tabs[0][0];if(wip.length&&!LS.get("homeTabTV",0)&&TV)ht="wip";
-  const body=ht==="wip"?`<p class="small hint">Na čem jste skončili. Ťukni a posuň sérii.</p>${shelf(wip.map(o=>o.f),f=>{const z=(D.seen[f.id]||{}).sz;return z+". série"+(f.sez?" z "+f.sez:"")})}`
+  const body=ht==="mar"?`<p class="small hint">Celý série ve správným pořadí. Ťukni na další díl.</p><div class="mars">${MR.map(m=>`<button class="mar" data-id="${m.nx.id}"><div class="mps">${ps(m.nx,"","",1)}</div><div style="flex:1;min-width:0"><b>${esc(m.name)}</b><span class="small">${m.n?`Další: ${m.L.indexOf(m.nx)+1}. díl`:"Začít od 1. dílu"} · ${esc(m.nx.t)}</span><div class="mbar"><i style="width:${Math.round(m.n/m.L.length*100)}%"></i></div><span class="small">${m.n} z ${m.L.length}</span></div></button>`).join("")}</div>`
+   :ht==="wip"?`<p class="small hint">Na čem jste skončili. Ťukni a posuň sérii.</p>${shelf(wip.map(o=>o.f),f=>{const z=(D.seen[f.id]||{}).sz;return z+". série"+(f.sez?" z "+f.sez:"")})}`
    :ht==="tips"?`<p class="small hint">Podle vašich hvězd a co máte rádi. Pod každým je důvod.</p>${shelf(tipL,f=>esc(T.why.get(f.id)||lab(f)))}`
    :ht==="want"?`<p class="small hint">💛 = chcete to oba${both.length?"":" (zatím žádná shoda, mrkněte, co chce ten druhej)"} · <button class="link" id="wantP" style="padding:0;min-height:0">Vybrat z nich ›</button></p>${shelf(wantL,f=>!atHome(f)?"🎬 zatím jen v kině":both.includes(f)?"💛 chcete oba":ME&&wants(f.id,ME)?"čeká na "+esc(AKU[o]):"chce "+esc(nm(o)))}`
    :ht==="top"?`<p class="small hint">Oficiální top 10 v Česku, co se teď nejvíc kouká</p>${(()=>{const lab=new Map(topL.map(o=>[o.f.id,o.l]));return shelf([...new Set(topL.map(o=>o.f))],f=>esc(lab.get(f.id)))})()}`
@@ -874,7 +883,7 @@ function home(){
  $("#start").onclick=()=>setup();$("#solo").onclick=()=>setup({solo:1});$("#quick").onclick=quick;if($("#kino"))$("#kino").onclick=()=>setup({where:"kino"});
  $("#rate").onclick=()=>rateMenu(ME);if($("#rate2"))$("#rate2").onclick=()=>rateMenu(ME);
  $("#findSeen").onclick=()=>{FF.q="";FF.hide=0;browse();setTimeout(()=>{const i=$("#q");i&&i.focus()},60)};
- on(".mini","click",e=>sheet(+e.currentTarget.dataset.id));on("[data-mix]","click",e=>mixView(+e.currentTarget.dataset.mix));on("[data-ht]","click",e=>{LS.set("homeTab",e.currentTarget.dataset.ht);if(TV)LS.set("homeTabTV",1);keepScroll(home)});bindKind(()=>{home();scrollTo(0,0)});
+ on(".mini,.mar","click",e=>sheet(+e.currentTarget.dataset.id));bindNews();on("[data-mix]","click",e=>mixView(+e.currentTarget.dataset.mix));on("[data-ht]","click",e=>{LS.set("homeTab",e.currentTarget.dataset.ht);if(TV)LS.set("homeTabTV",1);keepScroll(home)});bindKind(()=>{home();scrollTo(0,0)});
  if($("#pend"))$("#pend").onclick=()=>sheet(+pend[0]);if($("#wantP"))$("#wantP").onclick=wantPick;if($("#tipsR"))$("#tipsR").onclick=()=>{TIPS=null;LS.set(CK("tipsC"),null);home()};
  if($(".feat"))$(".feat").onclick=e=>{if(e.target.closest("#tipGo"))return;sheet(+$(".feat").dataset.fid)};
  if($("#tipGo"))$("#tipGo").onclick=e=>{e.stopPropagation();const st=LS.get("lastSetup",{});S={mode:"quick",players:[...COUPLE],ans:{},bans:{},setup:{where:"home",time:"any",seen:"fresh",plat:st.plat||[],rent:!!st.rent}};chosen(+$(".feat").dataset.fid)};if($("#wrapB"))$("#wrapB").onclick=wrapped;
@@ -1096,6 +1105,33 @@ async function chosen(id){
  const hr=new Date().getHours();
  PLAN={id,day:today(),at:hr>=19||S.solo||(S.setup&&S.setup.where==="kino")?"now":"20:00",bk,who,solo:!!S.solo,kino:!!(S.setup&&S.setup.where==="kino"),st:0,ts:Date.now()};if(PLAN.at==="now")PLAN.ts0=Date.now();savePlan();
  ticket(f)}
+
+// ===== Novinky pro vás: nově na streamingu, nová série, noví filmy oblíbenejch lidí =====
+function newsCalc(){const day=today(),N=LS.get("news",{day:"",items:[],snap:null,ssnap:null,hid:[]});if(N.day===day)return N;
+ const pl=LS.get("lastSetup",{}).plat||[],items=[],now=new Set(N.items.map(x=>x.key));
+ // 1) z Chci vidět nově na vašem streamingu
+ const wl=Object.entries(D.seen).filter(([,x])=>(x.wf||x.wv)&&!x.t).map(([id])=>BYID.get(+id)).filter(Boolean),snap=N.snap||{};
+ if(N.snap)wl.forEach(f=>{const was=snap[f.id]||[],add=f.pv.filter(p=>!was.includes(p)&&(!pl.length||pl.includes(p)));if(add.length&&PNAME[add[0]])items.push({key:"pv"+f.id+add[0],id:f.id,ic:"🔔",t:"Konečně na "+PNAME[add[0]],s:"Máte to v Chci vidět"})});
+ const ns={};wl.forEach(f=>ns[f.id]=f.pv);
+ // 2) nová série u seriálu, co koukáte nebo jste viděli
+ const my=Object.entries(D.seen).filter(([id,x])=>+id>=OFF&&(x.sz||x.dn||x.t||x.f||x.v)).map(([id])=>BYID.get(+id)).filter(f=>f&&f.sez),ss=N.ssnap||{},nss={};
+ my.forEach(f=>{nss[f.id]=f.sez;if(N.ssnap&&ss[f.id]&&f.sez>ss[f.id])items.push({key:"sz"+f.id+f.sez,id:f.id,ic:"📺",t:"Vyšla "+f.sez+". série",s:"Pokračování seriálu, co znáte"})});
+ // 3) novej film od lidí, který máte rádi
+ const fav=new Set(COUPLE.flatMap(k=>[...((D.prof[k]||{}).favP||[]),...[...topSig(k).dr.keys()].slice(0,8)]).map(pkey)),lim=new Date(Date.now()-75*864e5).toISOString().slice(0,10);
+ if(fav.size)DB_F.filter(f=>f.d>=lim&&f.d<=day&&(f.pv.length||f.k)&&!COUPLE.some(k=>seenBy(f.id,k))).forEach(f=>{const who=[...f.dr,...f.c.slice(0,4)].find(n=>fav.has(pkey(n)));if(who)items.push({key:"np"+f.id,id:f.id,ic:"⭐",t:"Novinka: "+who,s:f.k?"Teď v kině":"Nově na "+(PNAME[f.pv[0]]||"streamingu")})});
+ const keep=N.items.filter(x=>days(x.day)<=6&&!N.hid.includes(x.key));
+ items.forEach(x=>{if(!now.has(x.key))keep.unshift({...x,day})});
+ const R={day,items:keep.slice(0,12),snap:ns,ssnap:{...ss,...nss},hid:N.hid.slice(-200)};LS.set("news",R);return R}
+function newsCard(){if(!DB_F.length)return"";const N=newsCalc(),L=N.items.filter(x=>!N.hid.includes(x.key)&&BYID.get(x.id)).slice(0,4);if(!L.length)return"";
+ return`<div class="news"><div class="hh" style="margin:0 0 8px"><b>🔔 Novinky pro vás</b></div>${L.map(x=>{const f=BYID.get(x.id);return`<div class="nw" data-nid="${f.id}">${ps(f,"","width:44px;height:66px;border-radius:8px;flex:none;padding:2px")}<div style="flex:1;min-width:0"><b>${x.ic} ${esc(x.t)}</b><span>${esc(f.t)} · ${esc(x.s)}</span></div><button class="nx" data-nx="${esc(x.key)}" aria-label="Skrýt">✕</button></div>`}).join("")}</div>`}
+function bindNews(){on("[data-nid]","click",e=>{if(e.target.closest("[data-nx]"))return;sheet(+e.currentTarget.dataset.nid)});
+ on("[data-nx]","click",e=>{e.stopPropagation();const N=LS.get("news",null);if(N){N.hid.push(e.currentTarget.dataset.nx);LS.set("news",N)}keepScroll(home)})}
+// ===== Maratony: filmový série ve správným pořadí =====
+function collName(L){const w=L.map(f=>f.t.split(/[\s:]+/));let n=0;while(w.every(x=>x[n]&&x[n]===w[0][n]))n++;const pre=w[0].slice(0,n).join(" ").replace(/[\s,:–-]+$/,"");return pre.length>=3?pre:L[0].t}
+function marathons(){const done=f=>ME?seenBy(f.id,ME)||together(f.id):together(f.id),out=[];
+ COLL.forEach((L0,id)=>{const L=[...L0].filter(f=>f.d&&atHome(f)).sort((a,b)=>a.d.localeCompare(b.d));if(L.length<3)return;const n=L.filter(done).length,nx=L.find(f=>!done(f));if(!nx)return;
+  const pop=L.reduce((t,f)=>t+f.n,0);out.push({id,name:collName(L),L,n,nx,sc:(n?1e6:0)+pop})});
+ return out.sort((a,b)=>b.sc-a.sc).slice(0,10)}
 // ===== Vstupenka na večer + večerní set =====
 let PLAN=LS.get("plan",null);
 function savePlan(){LS.set("plan",PLAN);if(db&&!(PLAN&&PLAN.solo))writeLive("live/now",{plan:PLAN},true).catch(()=>{})}
@@ -1720,11 +1756,13 @@ function mixesCalc(lazy){
  const mk=(players,flt,n=20)=>{try{return candidates({mode:"quick",players,ans:{},bans:{},setup:base,flt},n).map(id=>BYID.get(id)).filter(Boolean)}catch(e){return[]}};
  const L=[],add=(t,s,films,pl=[...COUPLE])=>{if(films.length>=6)L.push({t,s,films,c:MIXCOL[L.length%MIXCOL.length],pl})};
  add("Mix pro vás dva","Mělo by to sedět oběma",mk([...COUPLE]));
+ {const both=Object.entries(D.seen).map(([id,x])=>({f:BYID.get(+id),x})).filter(o=>o.f&&!!o.f.tv===(KIND==="tv")&&o.x.rf>=4.5&&o.x.rv>=4.5).sort(()=>Math.random()-.5)[0];
+  if(both){const A=both.f,L=mk([...COUPLE],f=>f.id!==A.id&&anchorSim(f,A)>=1,60).sort((a,b)=>anchorSim(b,A)-anchorSim(a,A)).slice(0,20);add("Jako "+A.t,"Oběma se vám to líbilo na 5★",L)}}
  COUPLE.forEach(k=>add(`${k==="verca"?"Verčin":"Filipův"} mix`,`Když kouká ${nm(k)} sám${k==="verca"?"a":""}`,mk([k]),[k]));
  const af=COUPLE.map(k=>prof(k)),gs=[0,3,4,6,8,10,12,13,14,15].map(g=>[g,Math.min(...af.map(a=>a[g]||0))]).sort((a,b)=>b[1]-a[1]);
  const gname={0:"Akční",3:"Komediální",4:"Krimi",6:"Dramatickej",8:"Fantasy",10:"Hororovej",12:"Záhadnej",13:"Romantickej",14:"Sci-fi",15:"Napínavej"};
  gs.slice(0,2).forEach(([g])=>add(`${gname[g]} mix`,"Váš společnej oblíbenej žánr",mk([...COUPLE],f=>has(f,[g]))));
- if(KIND==="tv"){add("Na pár večerů","Krátký seriály, 1–2 série",mk([...COUPLE],f=>f.sez&&f.sez<=2));add("Ukončený","Mají konec, nic nevisí",mk([...COUPLE],f=>f.st==="e"))}
+ if(KIND==="tv"){add("Na jeden víkend","Minisérie, jedna série a konec",mk([...COUPLE],f=>f.sez===1&&f.st==="e"));add("Na pár večerů","Krátký seriály, 1–2 série",mk([...COUPLE],f=>f.sez&&f.sez<=2));add("Ukončený","Mají konec, nic nevisí",mk([...COUPLE],f=>f.st==="e"))}
  else add("Do 100 minut","Na večery, kdy se nechce dlouho",mk([...COUPLE],f=>f.r&&f.r<=100));
  const people=[...new Set(COUPLE.flatMap(k=>[...((D.prof[k]||{}).favP||[]),...topSig(k).dr.keys()]))].sort(()=>Math.random()-.5);
  for(const pn of people){const fl=mk([...COUPLE],f=>f.dr.some(d=>pkey(d)===pkey(pn))||f.c.slice(0,5).some(c=>pkey(c)===pkey(pn)),20);if(fl.length>=6){add(`${pn.split(" ").slice(-1)[0]} a spol.`,"Od lidí, který máte rádi",fl);break}}
