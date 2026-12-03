@@ -257,6 +257,7 @@ input[type=search],input[type=text]{width:100%;font:16px Archivo,sans-serif;padd
 .tkhome .wbtn.alt{color:#fff;border-color:rgba(255,255,255,.35)}
 .tkswap{width:100%;margin-top:12px;border:1.5px solid rgba(255,255,255,.4);background:rgba(255,255,255,.1);color:#fff;border-radius:14px;padding:11px;font-weight:800}
 .sptf{text-decoration:none;margin-top:12px;display:flex;justify-content:center}
+.solohd{display:flex;gap:12px;align-items:center;background:var(--panel);border:1.5px solid var(--line);border-radius:16px;padding:12px 14px;margin:10px 0 4px}.solohd>div{flex:1;min-width:0}.solohd b{display:block;font-size:16px}.solohd .av{width:38px;height:38px;font-size:16px}
 .news{margin:14px 0;padding:14px;border-radius:18px;background:var(--panel);border:1.5px solid var(--line)}
 .nw{display:flex;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line);cursor:pointer}.nw:first-of-type{border-top:0}
 .nw b{display:block;font-size:14.5px}.nw span{display:block;font-size:13px;color:var(--soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -849,7 +850,7 @@ function home(){
  render(`${ln?`<div class="banner bwrap"><button id="joinL" class="bmain"><span class="dot"></span><span style="flex:1;text-align:left">${ln.status==="done"?"Máte vybráno! Ukázat film":ln.host===ME?"Tvůj výběr běží · pokračovat":esc(nm(ln.host))+" spustil"+(ln.host==="verca"?"a":"")+" výběr. Připoj se"}</span>›</button><button class="bx" id="endL" aria-label="Ukončit výběr">✕</button></div>`:""}
  ${planCard()}${curPlan()&&!S.showAll?"":kindSw()}<div class="hero" ${curPlan()&&!S.showAll?'style="display:none"':""}>${(()=>{const T=tipsCalc(),P=[...(T?T.both:[]),...kino].filter(f=>f.p).slice(0,6);return P.length>=3?`<div class="hcol">${P.map(f=>`<i style="background-image:url(${IMG}w185${f.p})"></i>`).join("")}</div>`:""})()}<small>${esc(greet)}</small><h2>Co dneska pustíme?</h2>
   <button class="btn" id="start">Vybrat ${W} spolu</button>
-  <div class="row2"><button id="solo">Jen pro mě</button><button id="quick">Překvap nás</button></div></div>
+  <div class="row2"><button id="solo">${ME?"Jen pro "+(AKU[ME]||nm(ME)):"Jen pro mě"}</button><button id="quick">Překvap nás</button></div></div>
  <div class="qa" ${curPlan()&&!S.showAll?'style="display:none"':""}><button id="rate"><span>★</span>Označit viděný</button><button id="findSeen"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="var(--teal)" stroke-width="2.6" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Najít ${W}</button></div>
  ${curPlan()&&!S.showAll?`<button class="link" id="showAll" style="display:block;margin:8px auto 0">Máte vybráno. Ukázat i ostatní tipy</button>`:""}
  ${(()=>{if(curPlan()&&!S.showAll)return"";const tn=LS.get("tonight",null),ln2=live.now&&live.now.tday===today()&&live.now.tonight;const ids=[...new Set([...(tn&&tn.ids||[]),...(ln2||[])])],old=tn&&tn.day!==today();const L=ids.map(id=>BYID.get(id)).filter(f=>f&&!together(f.id));if(!L.length)return"";
@@ -919,7 +920,7 @@ function setup(pre={}){
  drawSetup()}
 function drawSetup(){
  const s=S.setup,top=PROV.slice(0,9);
- render(`<span class="kpill">${KIND==="tv"?"📺 Vybíráte seriál":"🎬 Vybíráte film"}</span><h2>${S.solo?(KIND==="tv"?"Seriál jen pro tebe":"Film jen pro tebe"):s.where==="kino"?"Jdeme do kina":"Než začnete"}</h2>
+ render(`<span class="kpill">${KIND==="tv"?"📺 Vybíráte seriál":"🎬 Vybíráte film"}</span>${S.solo?(()=>{const n=Object.values(D.seen).filter(x=>x["r"+sk(ME)]).length,fv=((D.prof[ME]||{}).favP||[]).length;return`<div class="solohd">${av(ME)}<div><b>${KIND==="tv"?"Seriál":"Film"} pro ${esc(AKU[ME]||nm(ME))}</b><span class="small">${n?`Podle tvýho vkusu: ${n} hodnocení${fv?" · "+fv+" oblíbenejch lidí":""}${topIds(ME).length?" · tvoje top 10":""}`:"Zatím jsi nic nehodnotil"+(ME==="verca"?"a":"")+". Čím víc hvězd dáš, tím líp to sedne."}</span></div><button class="link" id="swMe">Nejsi ${esc(nm(ME))}?</button></div>`})():""}<h2>${S.solo?(KIND==="tv"?"Seriál jen pro tebe":"Film jen pro tebe"):s.where==="kino"?"Jdeme do kina":"Než začnete"}</h2>
  ${S.solo?"":`<h3>Jak budete vybírat</h3>`}${S.solo?"":`<div class="seg" id="md"><button data-v="live" class="${S.mode==="live"?"on":""}">Každej na svým mobilu</button><button data-v="one" class="${S.mode==="one"?"on":""}">Na jednom mobilu</button></div>`}
  ${S.solo?"":S.mode==="one"?`<div class="chips" id="pl">${COUPLE.map(k=>`<button class="chip ${S.players.includes(k)?"on":""}" data-k="${k}">${nm(k)}</button>`).join("")}${Object.entries(S.guests).map(([k,v])=>`<button class="chip on" data-g="${k}">${esc(v)} ✕</button>`).join("")}<button class="chip" id="addG">+ host</button></div><div id="gIn" hidden style="margin-top:8px"><input type="text" id="gName" placeholder="Jméno hosta a Enter" maxlength="16"></div>`:`<button class="link" id="howL" style="padding:0;margin-top:2px">Jak to funguje?</button>`}
  ${S.solo?"":`<div class="howto" id="howBox" ${LS.get("howSeen",0)?"hidden":""}>${S.mode==="live"?`<b>Každej na svým mobilu</b>
@@ -943,7 +944,7 @@ function drawSetup(){
  <p class="small" style="margin-top:14px">Vyhovuje tomu <b id="cnt">${pool({...S,players:S.mode==="one"?S.players:COUPLE}).length.toLocaleString("cs")}</b> ${KIND==="tv"?"seriálů":"filmů"}.</p>
  <button class="btn" id="go">${S.solo?"Začít":S.mode==="live"?"Spustit pro oba":"Začít kvíz"}</button><button class="btn alt" id="bk">Zpět</button>`,"setup");
  const re=()=>{LS.set("lastSetup",{plat:s.plat,rent:s.rent,len:s.len});drawSetup()};
- on("#ql button","click",e=>{s.len=+e.currentTarget.dataset.v;re()});on("#whn button","click",e=>{s.later=e.currentTarget.dataset.v==="1";buzz(8);keepScroll(drawSetup)});if($("#blind"))$("#blind").onclick=()=>{s.blind=!s.blind;buzz(8);re()};
+ on("#ql button","click",e=>{s.len=+e.currentTarget.dataset.v;re()});if($("#swMe"))$("#swMe").onclick=()=>{LS.set("me",null);ME=null;whoAmI()};on("#whn button","click",e=>{s.later=e.currentTarget.dataset.v==="1";buzz(8);keepScroll(drawSetup)});if($("#blind"))$("#blind").onclick=()=>{s.blind=!s.blind;buzz(8);re()};
  if($("#howL"))$("#howL").onclick=()=>{const b=$("#howBox");b.hidden=!b.hidden};if($("#howOk"))$("#howOk").onclick=()=>{LS.set("howSeen",1);$("#howBox").hidden=true};
  on("#md button","click",e=>{const v=e.currentTarget.dataset.v;if(v==="live"&&!db)return toast("Teď nejde připojit k internetu, zkus to za chvilku");S.mode=v;re()});
  on("#wh button","click",e=>{s.where=e.currentTarget.dataset.v;re()});
