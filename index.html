@@ -1142,12 +1142,15 @@ function browse(keep){if(!SHOWR())FF.min=0;
   if(FF.len!=="any"&&(!f.r||f.r>+FF.len))return false;
   if(FF.hide&&qv.length<2&&me&&D.seen[f.id]&&(D.seen[f.id][me]||D.seen[f.id].t))return false;
   return true});
- if(FF.sort==="rate")L=[...L].sort((a,b)=>b.vb-a.vb);else if(FF.sort==="new")L=[...L].sort((a,b)=>(b.d||"").localeCompare(a.d||""));
+ const srch=qv.length>=2;
+ // při hledání nahoru to, co sedí na název (přesně > začíná > obsahuje), pak herci a režiséři
+ if(srch){const rel=f=>{const t=fold(f.t),o=fold(f.ot||"");return t===qv||o===qv?0:t.startsWith(qv)||o.startsWith(qv)?1:t.includes(qv)||o.includes(qv)?2:3};L=[...L].sort((a,b)=>rel(a)-rel(b)||b.n-a.n)}
+ else if(FF.sort==="rate")L=[...L].sort((a,b)=>b.vb-a.vb);else if(FF.sort==="new")L=[...L].sort((a,b)=>(b.d||"").localeCompare(a.d||""));
  const total=L.length;L=L.slice(0,FF.n);
  const active=FF.g.length+(FF.dec!=="all")+FF.plat.length+(FF.min>0)+(FF.len!=="any");
  const html=`<h2>Hledat</h2>
  <input type="search" id="q" placeholder="Film, herec nebo režisér…" value="${esc(FF.q)}">
- <details id="flt" ${LS.get("fltOpen",0)?"open":""} style="margin-top:10px"><summary class="chip ${active?"on":""}" style="display:inline-flex;align-items:center;list-style:none;cursor:pointer">Filtry${active?" · "+active:""}</summary>
+ <details id="flt" ${LS.get("fltOpen",0)&&!srch?"open":""} style="margin-top:10px"><summary class="chip ${active?"on":""}" style="display:inline-flex;align-items:center;list-style:none;cursor:pointer">Filtry${active?" · "+active:""}</summary>
   <h3>Žánr</h3>${chipsH("fg",GCZ.map((g,i)=>[i,g]),FF.g,1)}
   <h3>Rok</h3>${chipsH("fd",DECS,FF.dec)}
   <h3>Streaming</h3>${chipsH("fp",PROV.slice(0,9).map(p=>[p[0],p[1]]),FF.plat,1)}
@@ -1155,11 +1158,11 @@ function browse(keep){if(!SHOWR())FF.min=0;
   <h3>Délka</h3>${chipsH("fl",[["any","Je to jedno"],["100","Do 1 h 40"],["130","Do 2 h 10"]],FF.len)}
   ${active?`<button class="link" id="fclr">Zrušit filtry</button>`:""}
  </details>
- <div style="display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap">${segH("fs",[["pop","Populární"],["rate","Nejlepší"],["new","Nejnovější"]],FF.sort)}</div>
- <label class="small" style="display:flex;gap:8px;align-items:center;margin:4px 0 8px"><input type="checkbox" id="fh" ${FF.hide?"checked":""} style="width:20px;height:20px"> Skrýt, co jsem už viděl${ME==="verca"?"a":""}</label>
+ ${srch?"":`<div style="display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap">${segH("fs",[["pop","Populární"],["rate","Nejlepší"],["new","Nejnovější"]],FF.sort)}</div>
+ <label class="small" style="display:flex;gap:8px;align-items:center;margin:4px 0 8px"><input type="checkbox" id="fh" ${FF.hide?"checked":""} style="width:20px;height:20px"> Skrýt, co jsem už viděl${ME==="verca"?"a":""}</label>`}
  ${qv.length>=3?(()=>{const ppl=PEOPLE.filter(n=>fold(n).includes(qv)).slice(0,6);return ppl.length?`<h3>Lidi</h3><div class="hs">${ppl.map(n=>`<button class="chip" data-person="${esc(n)}">${esc(n)}${personState(n)==="ban"?" 🚫":personState(n)==="fav"?" ♥":""}</button>`).join("")}</div><h3>Filmy</h3>`:""})():""}
  <p class="small" style="margin:0">${total.toLocaleString("cs")} filmů</p>
- <div id="list">${L.map(f=>filmRow(f,marks(f))).join("")||`<div class="empty">Nic tu není. Zkus uvolnit filtry.</div>`}</div>
+ <div id="list">${L.map(f=>filmRow(f,marks(f))).join("")||`<div class="empty">${srch?"Žádnej film s tímhle názvem. Appka má zatím jen filmy, seriály ne. Zkus hledat níž v celý databázi.":"Nic tu není. Zkus uvolnit filtry."}</div>`}</div>
  ${total>FF.n?`<button class="btn alt" id="more">Načíst další</button>`:""}
  ${qv.length>=3?`<button class="btn alt" id="web">Nenašel jsi to? Hledat v celý databázi TMDB</button><div id="webres"></div>`:""}`;
  if(keep&&view==="find")keepScroll(()=>{setTab("find");app.innerHTML=`<div>${html}</div>`});else render(html,"find");
@@ -1174,7 +1177,7 @@ function browse(keep){if(!SHOWR())FF.min=0;
  on("#fl .chip","click",e=>{FF.len=e.currentTarget.dataset.v;browse(true)});
  on("#fs button","click",e=>{FF.sort=e.currentTarget.dataset.v;browse(true)});
  if($("#fclr"))$("#fclr").onclick=()=>{FF={...FF,g:[],dec:"all",plat:[],min:0,len:"any"};browse(true)};
- $("#fh").onchange=e=>{FF.hide=e.target.checked?1:0;browse(true)};
+ if($("#fh"))$("#fh").onchange=e=>{FF.hide=e.target.checked?1:0;browse(true)};
  if($("#more"))$("#more").onclick=()=>{FF.n+=60;browse(true)};
  if($("#web"))$("#web").onclick=async()=>{$("#webres").innerHTML='<p class="small">Hledám…</p>';try{const d=await tmdb("/search/movie",{query:FF.q,include_adult:"false"});
   const L2=(d.results||[]).filter(x=>x.release_date).slice(0,15).map(x=>{const f=BYID.get(x.id)||fromApi(x);if(!BYID.has(f.id))EXTRA.set(f.id,f);return f});
