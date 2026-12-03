@@ -241,6 +241,9 @@ input[type=search],input[type=text]{width:100%;font:16px Archivo,sans-serif;padd
 .tn3 .ps{width:100%;aspect-ratio:2/3;height:auto;border-radius:12px;box-shadow:0 10px 24px -10px #000}
 .tn3 span{font-weight:800;font-size:13.5px;line-height:1.2}.tn3 small{opacity:.7;font-size:12px}
 .tonight .btn{margin-top:12px;background:#fff;color:#2a1450}
+.inplay{display:inline-flex;gap:6px;align-items:baseline;font-size:13px;color:var(--soft);background:var(--bg2);border-radius:999px;padding:4px 12px;margin:10px 0 -2px;animation:in .4s}.inplay b{color:var(--ink);font-size:15px}.inplay s{opacity:.6}
+.rlab{display:inline-block;margin-top:6px;font-size:12px;font-weight:800;padding:3px 9px;border-radius:999px;background:var(--tealbg);color:var(--teal)}.rlab.new{background:var(--goldbg);color:#b07a00}
+.togb{display:block;width:100%;margin:10px 0 0;border:1.5px solid var(--teal);background:var(--tealbg);color:var(--teal);font-weight:800;border-radius:14px;padding:11px}
 .disc{margin:18px 0 6px}.dtabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px 4px}.dtabs::-webkit-scrollbar{display:none}
 .dtabs button{flex:none;border:1.5px solid var(--line);background:var(--panel);color:var(--soft);border-radius:999px;padding:9px 15px;font-weight:800;font-size:14px;white-space:nowrap}
 .dtabs button.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}.disc .hint{margin:10px 0 6px}
@@ -438,9 +441,36 @@ function makeQuiz(len,setup){len=len||6;const ban=len>3,np=len<=3?2:len>=12?7:le
  // vezmi np otázek (2 navíc jsou náhradníci, kdyby je nálada přeskočila), seřaď je logicky
  pick.sort((x,y)=>QORDER.indexOf(QGRP[x.k])-QORDER.indexOf(QGRP[y.k]));
  LS.set("lastQs",pick.slice(0,np).map(q=>q.k));
- return{list:[QMOOD[Math.random()<.5?0:1],...pick,...(ban?[QBAN]:[])],np}}
-function trimQuiz(Q,mood){const m0=(mood||[]).map(m=>FU_ALIAS[m]||m).find(m=>QFOLLOW[m]),fu=m0?[QFOLLOW[m0]]:[],pk=[...fu,...Q.list.filter(q=>q.pick)],pool=Q.list.slice(1).filter(q=>!q.ban&&!q.pick);const keep=pool.filter(q=>!(QSKIP[q.k]&&QSKIP[q.k](mood||[]))).slice(0,Q.np);
+ return{list:[QMOOD[Math.random()<.5?0:1],...pick,...(ban?[QBAN]:[])],np,allow:ok}}
+function trimQuiz(Q,mood){const m0=(mood||[]).map(m=>FU_ALIAS[m]||m).find(m=>QFOLLOW[m]),fu=m0?[QFOLLOW[m0]]:[],pk=[...fu,...Q.list.filter(q=>q.pick)],pool=Q.list.slice(1).filter(q=>!q.ban&&!q.pick);const keep=Q.allow?Array.from({length:Q.np},(_,i)=>({slot:1,k:"_s"+i})):pool.filter(q=>!(QSKIP[q.k]&&QSKIP[q.k](mood||[]))).slice(0,Q.np);
  return[Q.list[0],...pk,...keep,...Q.list.filter(q=>q.ban)]}
+// ===== chytrej kvíz: další otázka podle toho, co nejvíc rozdělí filmy, který jsou ve hře =====
+// otázky, který po určitý odpovědi nedávaj smysl
+function qConf(key,a){const g=QGRP[key]||key,tired=a.energy==="tired"||a.occ==="sleep"||a.focus==="sleepy";
+ if(tired&&(g==="heavy"||key==="len"||key==="pace"))return true;
+ if(a.occ==="mara"&&key==="len")return true;
+ if(a.focus==="half"&&key==="brain")return true;
+ if((a.weight==="light"||a.brain==="off")&&key==="critic")return true;
+ return false}
+function qCtx(k){return{mode:S.mode,setup:S.setup||{},players:[k],ans:{[k]:S.ans[k]||{}},bans:{[k]:(S.bans||{})[k]||[]}}}
+function qBase(k){const ctx=qCtx(k);return pool(ctx).map(f=>({f,s:score(f,k,ctx)})).sort((x,y)=>y.s-x.s)}
+// kolik filmů je „ve hře“: ty, co maj skóre blízko nejlepším
+function inPlay(k){const ctx=qCtx(k),a=ctx.ans[k],P=pool(ctx),M={};
+ (a.mood||[]).forEach(id=>{const m=MOODALL.find(x=>x[0]===id);if(m)for(const g in m[2])if(m[2][g]>0)M[g]=1});const mo=Object.keys(M).length;
+ const Q=[...POOL,...Object.values(QFOLLOW)].filter(q=>!q.chips&&a[q.k]!=null&&a[q.k]!=="any");const hate=a.hate||[];
+ let n=0;for(const f of P){const gs=gl(f.g);if(mo&&!gs.some(g=>M[g]))continue;if(hate.length&&gs.some(g=>hate.includes(g)))continue;
+  const lim=Q.length>=3?1:0;let miss=0;for(const q of Q){if(q.fx(f,a[q.k])<=0&&++miss>lim)break}if(miss<=lim)n++}
+ return n}
+function fillSlot(k,QS,i,solo){
+ const a=S.ans[k]||{},mood=a.mood||[],asked=new Set(QS.filter(q=>!q.slot).map(q=>q.k)),usedG=new Set([...asked].map(x=>QGRP[x]||x)),last=LS.get("lastQs",[]);
+ const allow=(S.qraw[k].allow||[]).filter(q=>!asked.has(q.k)&&!usedG.has(QGRP[q.k]||q.k)&&!(QSKIP[q.k]&&QSKIP[q.k](mood))&&!qConf(q.k,a));
+ if(!allow.length){QS.splice(i,1);return null}
+ const B=qBase(k).slice(0,260);let best=null,bu=-9;
+ for(const q of allow){let u;
+  if(q.chips)u=.3;else{const opts=((solo&&q.optsSolo)||q.opts).filter(o=>o[0]!=="any"),tops=opts.map(o=>new Set(B.map(x=>({id:x.f.id,s:x.s+q.fx(x.f,o[0])})).sort((x,y)=>y.s-x.s).slice(0,30).map(x=>x.id)));
+   let ov=0,np=0;for(let x=0;x<tops.length;x++)for(let y=x+1;y<tops.length;y++){let c=0;tops[x].forEach(id=>{if(tops[y].has(id))c++});ov+=c/30;np++}u=1-(np?ov/np:1)}
+  u+=Math.random()*.12-(last.includes(q.k)?.08:0);if(u>bu){bu=u;best=q}}
+ QS[i]=best;LS.set("lastQs",[...new Set([best.k,...last])].slice(0,6));return best}
 const TIMES_F=[["100","Do 1 h 40"],["125","Do 2 h"],["155","Do 2,5 h"],["any","Je to jedno"]],TIMES_T=[["short","Krátkej · 1–2 série"],["mid","Do 5 sérií"],["done","Jen ukončenej"],["any","Je to jedno"]];
 const SEENM=[["fresh","Nic, co někdo z nás viděl","oba to uvidíme poprvé"],["one","Nevadí, když to jeden zná","jen ne to, co jsme viděli spolu"],["re","Něco, co známe a máme rádi","na jistotu, znova"]];
 const IC={x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
@@ -567,6 +597,7 @@ function score(f,k,ctx){
  if(a.origin==null&&f.ol&&!["en","cs","sk"].includes(f.ol))s-=.5;
  s+=(f.vb-6.3)*1.1;if((a.mood||[]).includes("mysl"))s+=(f.vb-6.6)*.6;if(a.fame==null)s+=(Math.log10(f.n+1)-3)*.3;
  for(const q of POOL)if(a[q.k]!=null)s+=q.fx(f,a[q.k]);
+ if(!f.tv&&f.r>125&&ctx.setup&&!ctx.setup.later&&ctx.mode!=="quick"&&new Date().getHours()>=22)s-=.8;
  if(ctx.setup.seen==="re"){const r=D.seen[f.id]||{};const rs=[r.rf,r.rv].filter(Boolean);if(rs.length)s+=(rs.reduce((x,y)=>x+y)/rs.length-3)*1.2}
  return s}
 // díl série jen když jsou předchozí díly viděný (nedoporučí trojku, když jste neviděli jedničku)
@@ -577,7 +608,7 @@ function pool(ctx){
  cp.forEach(k=>((D.prof[k]||{}).banP||[]).forEach(n=>bp.push(fold(n))));
  // do výsledků jen známější filmy; málo známý jen když chcete „Objev“, nebo český filmy, nebo je máte v Chci vidět
  const A=Object.values(ctx.ans||{}),hid=A.some(a=>a&&a.fame==="hidden"),czq=A.some(a=>a&&a.origin==="cz");
- const TV=KIND==="tv",minN=TV?(hid?50:250):hid?80:600,minCZ=czq?8:hid?20:TV?25:40,minVB=TV?6.6:6.1;
+ const TV=KIND==="tv",minN=TV?(hid?50:250):hid?80:400,minCZ=czq?8:hid?20:TV?25:40,minVB=TV?6.6:6.1;
  const wantAny=id=>{const x=D.seen[id];return!!(x&&(x.wf||x.wv))};
  return DB.filter(f=>{
   if(skip.has(f.id))return false;
@@ -915,8 +946,11 @@ function handoff(next){
  <p class="small">Ostatní nekoukat, odpovědi jsou tajný.</p><button class="btn teal" id="go">Jsem ${esc(nm(k))}, jedeme</button></div>`,"flow");
  $("#go").onclick=next}
 function quiz(){
- const k=curKey();S.qs=S.qs||{};S.qraw=S.qraw||{};if(!S.qraw[k])S.qraw[k]=makeQuiz(S.setup&&S.setup.len,S.setup);if(!S.qs[k]||(S.qi===1&&S.qsMood&&S.qsMood[k]!==JSON.stringify((S.ans[k]||{}).mood||[]))){S.qsMood=S.qsMood||{};S.qsMood[k]=JSON.stringify((S.ans[k]||{}).mood||[]);S.qs[k]=trimQuiz(S.qraw[k],(S.ans[k]||{}).mood)}const QS=S.qs[k];const solo=S.mode!=="live"&&(S.players||[]).filter(x=>x).length===1;const q=QS[S.qi];S.ans[k]=S.ans[k]||{};S.bans[k]=S.bans[k]||[];const a=S.ans[k];
- const head=`<div style="display:flex;justify-content:space-between;align-items:center"><span class="who">${av(k)}${esc(nm(k))}</span><span class="small">${S.qi+1} / ${QS.length}</span></div><div class="prog">${QS.map((_,i)=>`<i class="${i<=S.qi?"on":""}"></i>`).join("")}</div><h2>${solo&&q.ts?q.ts:q.t}</h2><p class="sub">${S.qi===0?(solo?"Vybíráme jen pro tebe. ":"Odpovídáš jen za sebe, "+esc(nm(COUPLE.find(x=>x!==k)||"verca"))+" vyplní svůj. Film pak musí sedět oběma. "):""}${q.s||QUIPS[(S.qi+k.length)%QUIPS.length]}</p>`;
+ const k=curKey();S.qs=S.qs||{};S.qraw=S.qraw||{};if(!S.qraw[k])S.qraw[k]=makeQuiz(S.setup&&S.setup.len,S.setup);if(!S.qs[k]||(S.qi===1&&S.qsMood&&S.qsMood[k]!==JSON.stringify((S.ans[k]||{}).mood||[]))){S.qsMood=S.qsMood||{};S.qsMood[k]=JSON.stringify((S.ans[k]||{}).mood||[]);S.qs[k]=trimQuiz(S.qraw[k],(S.ans[k]||{}).mood)}const QS=S.qs[k];const solo=S.mode!=="live"&&(S.players||[]).filter(x=>x).length===1;
+ if(QS[S.qi]&&QS[S.qi].slot){fillSlot(k,QS,S.qi,solo);if(S.qi>=QS.length)return quizDone();if(QS[S.qi].slot)return quiz()}
+ S.ip=S.ip||{};S.ip[k]=S.ip[k]||[];if(S.qi>0)S.ip[k][S.qi]=inPlay(k);
+ const ipH=S.qi>0&&S.ip[k][S.qi]?`<div class="inplay"><span>🎯 Ve hře</span>${S.ip[k][S.qi-1]&&S.ip[k][S.qi-1]>S.ip[k][S.qi]?`<s>${S.ip[k][S.qi-1].toLocaleString("cs")}</s> → `:""}<b>${S.ip[k][S.qi].toLocaleString("cs")}</b> ${KIND==="tv"?"seriálů":"filmů"}</div>`:"";const q=QS[S.qi];S.ans[k]=S.ans[k]||{};S.bans[k]=S.bans[k]||[];const a=S.ans[k];
+ const head=`<div style="display:flex;justify-content:space-between;align-items:center"><span class="who">${av(k)}${esc(nm(k))}</span><span class="small">${S.qi+1} / ${QS.length}</span></div><div class="prog">${QS.map((_,i)=>`<i class="${i<=S.qi?"on":""}"></i>`).join("")}</div>${ipH}<h2>${q.mood&&S.setup&&S.setup.later?(solo?"Na co budeš mít večer chuť?":"Na co budeš mít večer chuť?"):solo&&q.ts?q.ts:q.t}</h2><p class="sub">${S.qi===0?(solo?"Vybíráme jen pro tebe. ":"Odpovídáš jen za sebe, "+esc(nm(COUPLE.find(x=>x!==k)||"verca"))+" vyplní svůj. Film pak musí sedět oběma. "):""}${q.s||QUIPS[(S.qi+k.length)%QUIPS.length]}</p>`;
  const last=S.mode==="live"||S.pi===S.players.length-1,opts=solo&&q.optsSolo?q.optsSolo:q.opts,back=`<button class="btn alt" id="bk">Zpět</button>`;
  if(q.ban){
   render(head+`<div id="bl"></div><input type="search" id="bi" placeholder="Jméno herce nebo režiséra" autocomplete="off"><div class="sugg" id="sg"></div>
@@ -1346,15 +1380,24 @@ function rateMode(whoArg,opts){
  if(!ME)return whoAmI();
  const RW=ME,rsk="rateSkip_"+RW;if(RW===ME&&!LS.get(rsk,null)&&LS.get("rateSkip",null))LS.set(rsk,LS.get("rateSkip",[]));
  const me=sk(RW),skip=new Set(LS.get(rsk,[])),ver=RW==="verca"?"a":"";
- const q=((opts&&opts.films)||DB).filter(f=>!skip.has(f.id)&&!(D.seen[f.id]&&(D.seen[f.id][me]||D.seen[f.id].t||D.seen[f.id]["w"+me]||D.seen[f.id]["x"+me]))).slice(0,500);
+ const oth=COUPLE.find(x=>x!==RW),open_=f=>!skip.has(f.id)&&!(D.seen[f.id]&&(D.seen[f.id][me]||D.seen[f.id].t||D.seen[f.id]["w"+me]||D.seen[f.id]["x"+me]));
+ let q;if(opts&&opts.films)q=opts.films.filter(open_).slice(0,500);
+ else{// Mix: co viděl ten druhej (asi jste to viděli spolu) + novinky + známý filmy, prostřídaný
+  const lim=new Date(Date.now()-200*864e5).toISOString().slice(0,10),td=today(),base=DB.filter(open_);
+  const A=base.filter(f=>oth&&seenBy(f.id,oth)).slice(0,150),A1=new Set(A.map(f=>f.id));
+  const N=base.filter(f=>!A1.has(f.id)&&f.d>=lim&&f.d<=td&&!f.k&&f.n>=60).sort((x,y)=>y.n-x.n).slice(0,60),N1=new Set(N.map(f=>f.id));
+  const P=base.filter(f=>!A1.has(f.id)&&!N1.has(f.id));q=[];let ia=0,ib=0,ip=0;
+  for(let i=0;q.length<500&&(ia<A.length||ib<N.length||ip<P.length);i++){const slot=i%4;
+   if(slot===0&&ia<A.length)q.push(A[ia++]);else if(slot===2&&ib<N.length)q.push(N[ib++]);else if(ip<P.length)q.push(P[ip++]);else if(ia<A.length)q.push(A[ia++]);else if(ib<N.length)q.push(N[ib++])}}
  let i=0,cnt={s:0,n:0,w:0};const hist=[];
  const draw=()=>{const f=q[i];if(!f){if(opts){toast(cnt.s+cnt.n+cnt.w?"Hotovo, "+opts.title+" projetý 👍":"Tady už je všechno označený");return rateMenu(RW)}return mine()}
   render(`<div style="display:flex;justify-content:space-between;align-items:center"><span class="who">${av(RW)}${RW===ME?"Viděl"+ver+" jsi to?":"Viděl"+ver+" to "+esc(nm(RW))+"?"}</span><span class="small">✓ ${cnt.s} · ✕ ${cnt.n} · ♥ ${cnt.w}</span></div>
   ${opts?`<div class="small" style="margin:8px 0 2px;display:flex;justify-content:space-between"><b style="color:var(--ink)">${esc(opts.title)}</b><span>${i+1} / ${q.length}</span></div><div class="prog">${q.length<=40?q.map((_,j)=>`<i class="${j<=i?"on":""}"></i>`).join(""):`<i class="on" style="flex:${i+1}"></i><i style="flex:${q.length-i-1}"></i>`}</div>`:""}<p class="small" style="margin:6px 0 10px">Doprava = viděl${ver}, doleva = neviděl${ver}. Hvězdy jsou dobrovolný.</p>
   <div class="stack">${q[i+1]?'<div class="behind"></div>':""}<div class="card" id="cd"><span class="stamp yes">VIDĚL${ver.toUpperCase()}</span><span class="stamp nope">NEVIDĚL${ver.toUpperCase()}</span>
-   <div class="big-ps">${ps(f,"","",1)}<div class="bp-info"><h4>${esc(f.t)}</h4>${f.ot?`<div class="ot">${esc(f.ot)}</div>`:""}<div class="small">${f.y} · ${esc(gtxt(f))}</div>${f.dr.length?`<div class="small">${f.tv?"Tvůrce":"Režie"}: ${esc(f.dr[0])}</div>`:""}${f.c.length?`<div class="small">${esc(f.c.slice(0,2).join(", "))}</div>`:""}</div></div>
+   <div class="big-ps">${ps(f,"","",1)}<div class="bp-info"><h4>${esc(f.t)}</h4>${f.ot?`<div class="ot">${esc(f.ot)}</div>`:""}<div class="small">${f.y} · ${esc(gtxt(f))}</div>${f.dr.length?`<div class="small">${f.tv?"Tvůrce":"Režie"}: ${esc(f.dr[0])}</div>`:""}${f.c.length?`<div class="small">${esc(f.c.slice(0,2).join(", "))}</div>`:""}
+   ${oth&&seenBy(f.id,oth)?`<span class="rlab">👁 ${esc(nm(oth))} to ${oth==="verca"?"viděla":"viděl"}</span>`:f.d>=new Date(Date.now()-200*864e5).toISOString().slice(0,10)?`<span class="rlab new">🆕 Novinka</span>`:""}</div></div>
    <div style="display:flex;flex-direction:column;align-items:center;padding:0 0 14px"><span class="small">Viděl${ver}? Přejeď prstem po hvězdách (jde i 3,5)</span>${starsHtml(f.id,RW,0,1)}</div></div></div>
-  <div class="wantrow"><button id="nope">✕ Nechci vidět</button><button id="want" class="w">♥ Chci vidět</button></div>
+  ${oth&&seenBy(f.id,oth)&&!together(f.id)?`<button class="togb" id="tog">👫 Viděli jsme to spolu</button>`:""}<div class="wantrow"><button id="nope">✕ Nechci vidět</button><button id="want" class="w">♥ Chci vidět</button></div>
   <div class="swbar"><button class="u" id="undo" aria-label="Zpět" ${hist.length?"":"disabled style='opacity:.35'"}>${IC.undo}</button><button class="n" id="no">${IC.x}Neviděl${ver}</button><button class="y" id="yes">${IC.ok}Viděl${ver}</button></div>
   <button class="btn alt" id="end" style="margin-bottom:70px">Hotovo</button>`,"flow");BACK=()=>{if(opts)return rateMenu(RW);MF.who=RW;mine()};
   const cd=$("#cd");let x0=null,dx=0,busy=false;
@@ -1362,9 +1405,10 @@ function rateMode(whoArg,opts){
    if(kind==="s"){if(!(D.seen[f.id]||{})[me])saveSeen(f.id,{[me]:1,...((D.seen[f.id]||{}).d?{}:{d:today(),od:1})});cnt.s++}else if(kind==="n"){skip.add(f.id);LS.set(rsk,[...skip].slice(-4000));cnt.n++}else if(kind==="x"){saveSeen(f.id,{["x"+me]:1});learn(RW,f,-.35,1);saveProf(RW);cnt.n++}else{saveSeen(f.id,{["w"+me]:1});cnt.w++}
    buzz(kind==="n"?8:15);cd.style.transition="transform .28s ease-in,opacity .28s";cd.style.transform=kind==="w"?"translateY(-120%)":`translateX(${kind==="s"?130:-130}%) rotate(${kind==="s"?14:-14}deg)`;cd.style.opacity=0;setTimeout(()=>{i++;draw()},200)};
   bindStars(cd,()=>{busy=true;hist.push({i,id:f.id,kind:"r"});cnt.s++;setTimeout(()=>{cd.style.transition="transform .28s,opacity .28s";cd.style.transform="translateX(130%) rotate(14deg)";cd.style.opacity=0;setTimeout(()=>{i++;draw()},200)},250)});
+  if($("#tog"))$("#tog").onclick=()=>{saveSeen(f.id,{t:1,[me]:1,[sk(oth)]:1,...((D.seen[f.id]||{}).d?{}:{d:today(),od:1})});cnt.s++;hist.push({i,id:f.id,kind:"t"});buzz(15);toast("Uloženo jako společný");i++;draw()};
   $("#yes").onclick=()=>go("s");$("#no").onclick=()=>go("n");$("#want").onclick=()=>go("w");$("#nope").onclick=()=>go("x");
   $("#undo").onclick=()=>{const h=hist.pop();if(!h)return;i=h.i;const x=D.seen[h.id]||{};
-   if(h.kind==="s"||h.kind==="r"){saveSeen(h.id,{[me]:0,["r"+me]:0});cnt.s--}else if(h.kind==="n"){skip.delete(h.id);LS.set(rsk,[...skip]);cnt.n--}else if(h.kind==="x"){saveSeen(h.id,{["x"+me]:0});const hf=BYID.get(h.id)||EXTRA.get(h.id);if(hf){learn(RW,hf,.35,1);saveProf(RW)}cnt.n--}else{saveSeen(h.id,{["w"+me]:0});cnt.w--}draw()};
+   if(h.kind==="t"){saveSeen(h.id,{t:0,[me]:0});cnt.s--}else if(h.kind==="s"||h.kind==="r"){saveSeen(h.id,{[me]:0,["r"+me]:0});cnt.s--}else if(h.kind==="n"){skip.delete(h.id);LS.set(rsk,[...skip]);cnt.n--}else if(h.kind==="x"){saveSeen(h.id,{["x"+me]:0});const hf=BYID.get(h.id)||EXTRA.get(h.id);if(hf){learn(RW,hf,.35,1);saveProf(RW)}cnt.n--}else{saveSeen(h.id,{["w"+me]:0});cnt.w--}draw()};
   $("#end").onclick=()=>{toast(cnt.s+cnt.n+cnt.w?`Díky! ${cnt.s} viděno, ${cnt.w} do Chci vidět`:"Kdykoliv příště");if(opts)return rateMenu(RW);MF.who=RW;mine()};
   cd.onpointerdown=e=>{if(e.target.closest("button"))return;x0=e.clientX;cd.style.transition="none";cd.setPointerCapture(e.pointerId)};
   cd.onpointermove=e=>{if(x0==null)return;dx=e.clientX-x0;cd.style.transform=`translateX(${dx}px) rotate(${dx/22}deg)`;cd.querySelector(".yes").style.opacity=Math.max(0,dx/90);cd.querySelector(".nope").style.opacity=Math.max(0,-dx/90)};
