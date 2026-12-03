@@ -214,7 +214,7 @@ input[type=search],input[type=text]{width:100%;font:16px Archivo,sans-serif;padd
 .feat .fin{position:relative;z-index:1;display:flex;gap:14px;padding:16px}
 .feat .ft{display:block;font:400 26px/1.05 Anton,sans-serif;letter-spacing:.01em}.feat .fm{display:block;font-size:13px;opacity:.85;margin:4px 0 8px}
 .feat .fwhy{display:flex;flex-wrap:wrap;gap:6px}.feat .fwhy span{background:rgba(255,255,255,.16);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700}
-.feat .fgo{margin-top:12px;background:#fff;color:var(--red);border:0;border-radius:14px;padding:11px 14px;font-weight:800;font-size:15px;width:100%}
+.feat .fgo,.tkhome .fgo{margin-top:12px;background:#fff;color:var(--red);border:0;border-radius:14px;padding:11px 14px;font-weight:800;font-size:15px;width:100%}
 .sub4{margin:14px 0 6px;font-size:14px;color:var(--soft)}
 .mini{transition:transform .15s}.mini:active{transform:scale(.95)}.mini .ps{box-shadow:0 6px 16px rgba(0,0,0,.25)}
 /* Filmy | Seriály */
@@ -244,6 +244,18 @@ input[type=search],input[type=text]{width:100%;font:16px Archivo,sans-serif;padd
 .inplay{display:inline-flex;gap:6px;align-items:baseline;font-size:13px;color:var(--soft);background:var(--bg2);border-radius:999px;padding:4px 12px;margin:10px 0 -2px;animation:in .4s}.inplay b{color:var(--ink);font-size:15px}.inplay s{opacity:.6}
 .rlab{display:inline-block;margin-top:6px;font-size:12px;font-weight:800;padding:3px 9px;border-radius:999px;background:var(--tealbg);color:var(--teal)}.rlab.new{background:var(--goldbg);color:#b07a00}
 .togb{display:block;width:100%;margin:10px 0 0;border:1.5px solid var(--teal);background:var(--tealbg);color:var(--teal);font-weight:800;border-radius:14px;padding:11px}
+.tk2,.tkhome{position:relative;overflow:hidden;border-radius:24px;background:#120a18;color:#fff;margin:12px 0 6px;box-shadow:var(--sh)}
+.tkbg{position:absolute;inset:-20px;background-size:cover;background-position:center;filter:blur(22px) saturate(1.3);opacity:.45;transform:scale(1.1)}
+.tkin{position:relative;padding:20px 18px;background:linear-gradient(180deg,rgba(10,4,12,.2),rgba(10,4,12,.75))}
+.tkh{font-size:12.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;opacity:.85;margin-bottom:8px}
+.tk2 h2{color:#fff;text-align:center;margin:4px 0 12px}.tkps{width:48%;margin:0 auto 14px}.tkps .ps{width:100%;height:auto;aspect-ratio:2/3;border-radius:14px;box-shadow:0 16px 40px -14px #000}
+.tkrow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}.tkrow small{display:block;font-size:11px;opacity:.65;text-transform:uppercase;letter-spacing:.06em}.tkrow b{font-size:17px}
+.tkcut{border-top:2px dashed rgba(255,255,255,.3);margin:16px -18px 14px;position:relative}.tkcut::before,.tkcut::after{content:"";position:absolute;top:-12px;width:22px;height:22px;border-radius:50%;background:var(--bg)}.tkcut::before{left:-11px}.tkcut::after{right:-11px}
+.tktimes{display:flex;gap:6px;flex-wrap:wrap}.tktimes button{flex:1;min-width:58px;border:1.5px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;border-radius:12px;padding:9px 4px;font-weight:800}.tktimes button.on{background:#fff;color:#1a0d1f;border-color:#fff}
+.eset{display:grid;gap:8px}.eset>div{background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:10px 14px}.eset small{display:block;font-size:11px;font-weight:800;color:var(--soft);text-transform:uppercase;letter-spacing:.06em}.eset span{font-weight:700}
+.tkhome .ft{color:#fff;font:400 26px/1.05 Anton,Impact,sans-serif;display:block;margin-bottom:6px}
+.tkhome .wbtn.alt{color:#fff;border-color:rgba(255,255,255,.35)}
+.tkswap{width:100%;margin-top:12px;border:1.5px solid rgba(255,255,255,.4);background:rgba(255,255,255,.1);color:#fff;border-radius:14px;padding:11px;font-weight:800}
 .disc{margin:18px 0 6px}.dtabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px 4px}.dtabs::-webkit-scrollbar{display:none}
 .dtabs button{flex:none;border:1.5px solid var(--line);background:var(--panel);color:var(--soft);border-radius:999px;padding:9px 15px;font-weight:800;font-size:14px;white-space:nowrap}
 .dtabs button.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}.disc .hint{margin:10px 0 6px}
@@ -825,15 +837,16 @@ function home(){
   :showWrap?`<button class="prog-card" id="wrapB" style="width:100%;border:0;text-align:left;background:linear-gradient(120deg,#a3122a,#7a3fb0);color:#fff"><span style="font-size:30px">🎬</span><span style="flex:1"><b>Váš filmovej rok ${yd.Y}</b><br><span style="font-size:13px;opacity:.85">Kolik jste toho viděli a co vám sedlo</span></span>›</button>`
   :ME&&myN<40?`<button class="prog-card" id="rate2" style="width:100%;border:0;text-align:left;background:var(--tealbg)"><span class="av" style="background:var(--teal);width:44px;height:44px;font-size:20px">★</span><span style="flex:1"><b>Naučte appku váš vkus</b><br><span class="small">${myN?`Máš označeno ${myN} filmů. `:""}Projeď pár filmů, co jsi viděl${ver}. Čím víc, tím líp trefí výběr.</span></span>›</button>`:"";
  render(`${ln?`<div class="banner bwrap"><button id="joinL" class="bmain"><span class="dot"></span><span style="flex:1;text-align:left">${ln.status==="done"?"Máte vybráno! Ukázat film":ln.host===ME?"Tvůj výběr běží · pokračovat":esc(nm(ln.host))+" spustil"+(ln.host==="verca"?"a":"")+" výběr. Připoj se"}</span>›</button><button class="bx" id="endL" aria-label="Ukončit výběr">✕</button></div>`:""}
- ${kindSw()}<div class="hero">${(()=>{const T=tipsCalc(),P=[...(T?T.both:[]),...kino].filter(f=>f.p).slice(0,6);return P.length>=3?`<div class="hcol">${P.map(f=>`<i style="background-image:url(${IMG}w185${f.p})"></i>`).join("")}</div>`:""})()}<small>${esc(greet)}</small><h2>Co dneska pustíme?</h2>
+ ${planCard()}${curPlan()&&!S.showAll?"":kindSw()}<div class="hero" ${curPlan()&&!S.showAll?'style="display:none"':""}>${(()=>{const T=tipsCalc(),P=[...(T?T.both:[]),...kino].filter(f=>f.p).slice(0,6);return P.length>=3?`<div class="hcol">${P.map(f=>`<i style="background-image:url(${IMG}w185${f.p})"></i>`).join("")}</div>`:""})()}<small>${esc(greet)}</small><h2>Co dneska pustíme?</h2>
   <button class="btn" id="start">Vybrat ${W} spolu</button>
   <div class="row2"><button id="solo">Jen pro mě</button><button id="quick">Překvap nás</button></div></div>
- <div class="qa"><button id="rate"><span>★</span>Označit viděný</button><button id="findSeen"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="var(--teal)" stroke-width="2.6" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Najít ${W}</button></div>
- ${(()=>{const tn=LS.get("tonight",null),ln2=live.now&&live.now.tday===today()&&live.now.tonight;const ids=[...new Set([...(tn&&tn.ids||[]),...(ln2||[])])],old=tn&&tn.day!==today();const L=ids.map(id=>BYID.get(id)).filter(f=>f&&!together(f.id));if(!L.length)return"";
+ <div class="qa" ${curPlan()&&!S.showAll?'style="display:none"':""}><button id="rate"><span>★</span>Označit viděný</button><button id="findSeen"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="var(--teal)" stroke-width="2.6" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Najít ${W}</button></div>
+ ${curPlan()&&!S.showAll?`<button class="link" id="showAll" style="display:block;margin:8px auto 0">Máte vybráno. Ukázat i ostatní tipy</button>`:""}
+ ${(()=>{if(curPlan()&&!S.showAll)return"";const tn=LS.get("tonight",null),ln2=live.now&&live.now.tday===today()&&live.now.tonight;const ids=[...new Set([...(tn&&tn.ids||[]),...(ln2||[])])],old=tn&&tn.day!==today();const L=ids.map(id=>BYID.get(id)).filter(f=>f&&!together(f.id));if(!L.length)return"";
   return`<div class="tonight home"><div class="hh" style="margin:0 0 4px;display:flex;justify-content:space-between;align-items:baseline"><b>🌙 ${old?"Uložený na večer":"Na dnešní večer"}</b><button class="link" id="tnClr" style="padding:0;min-height:0;color:#d9c8ff">Zrušit</button></div><p class="small" style="margin:0 0 10px">${old?"Zůstalo vám to z minula. Kdykoliv si z toho vyberte.":hr>=16?"Na co máte teď chuť? Ťukněte a jedem.":"Vybráno přes den. Večer ťukněte na ten, na kterej bude nálada."}</p>
   <div class="tn3">${L.map(f=>`<button data-tn="${f.id}">${ps(f,"","",1)}<span>${esc(f.t)}</span><small>${esc(GCZ[gl(f.g)[0]]||"")}</small></button>`).join("")}</div></div>`})()}
- ${nudge}
- ${(()=>{const T=tipsCalc();if(!T||!T.both.length)return"";const lab=f=>esc(GCZ[gl(f.g)[0]]||"")+(f.y?" · "+f.y:"");
+ ${curPlan()&&!S.showAll?"":nudge}
+ ${(()=>{if(curPlan()&&!S.showAll)return"";const T=tipsCalc();if(!T||!T.both.length)return"";const lab=f=>esc(GCZ[gl(f.g)[0]]||"")+(f.y?" · "+f.y:"");
   const F=T.both[0],rest=T.both.slice(1),fr=reasons(F,{players:[...COUPLE]}).filter(x=>!/^★/.test(x[1])).slice(0,3);
   return hd("💡 Tip na dnešek",`<button class="link" id="tipsR">Jinej tip ›</button>`)+`<div class="feat" data-fid="${F.id}"><div class="fbg" style="background-image:url(${IMG}w342${F.p})"></div>
    <div class="fin">${ps(F,"","width:108px;height:162px;border-radius:14px;flex:none;box-shadow:0 10px 30px rgba(0,0,0,.45)",1)}<div style="min-width:0;flex:1"><b class="ft">${esc(F.t)}</b>
@@ -841,8 +854,8 @@ function home(){
    <div class="fwhy">${[T.why.get(F.id),...fr.map(x=>x[1])].filter((t,i,a)=>t&&a.indexOf(t)===i).slice(0,3).map(t=>`<span>${esc(t)}</span>`).join("")}</div>
    <button class="fgo" id="tipGo">▶ Pustíme tohle</button></div></div></div>`
 })()}
- ${mixCards()}
- ${(()=>{// jeden blok se záložkama místo osmi řádků pod sebou
+ ${curPlan()&&!S.showAll?"":mixCards()}
+ ${(()=>{if(curPlan()&&!S.showAll)return"";// jeden blok se záložkama místo osmi řádků pod sebou
   const T=tipsCalc()||{both:[]},o=COUPLE.find(k=>k!==ME)||"verca",lab=f=>esc(GCZ[gl(f.g)[0]]||"")+(f.y?" · "+f.y:"");
   const tipL=[...T.both.slice(1),...(T.bc?T.bc.L:[])].filter((f,i,a)=>a.indexOf(f)===i).slice(0,16);
   const wantL=[...both,...rest.filter(f=>!(ME&&wants(f.id,ME))),...rest.filter(f=>ME&&wants(f.id,ME))].slice(0,20);
@@ -865,7 +878,7 @@ function home(){
  if($("#pend"))$("#pend").onclick=()=>sheet(+pend[0]);if($("#wantP"))$("#wantP").onclick=wantPick;if($("#tipsR"))$("#tipsR").onclick=()=>{TIPS=null;LS.set(CK("tipsC"),null);home()};
  if($(".feat"))$(".feat").onclick=e=>{if(e.target.closest("#tipGo"))return;sheet(+$(".feat").dataset.fid)};
  if($("#tipGo"))$("#tipGo").onclick=e=>{e.stopPropagation();const st=LS.get("lastSetup",{});S={mode:"quick",players:[...COUPLE],ans:{},bans:{},setup:{where:"home",time:"any",seen:"fresh",plat:st.plat||[],rent:!!st.rent}};chosen(+$(".feat").dataset.fid)};if($("#wrapB"))$("#wrapB").onclick=wrapped;
- if($("#joinL"))$("#joinL").onclick=()=>{S.liveSid=ln.sid;routeLive()};
+ if($("#joinL"))$("#joinL").onclick=()=>{S.liveSid=ln.sid;routeLive()};bindPlan();if($("#showAll"))$("#showAll").onclick=()=>{S.showAll=1;keepScroll(home)};
  on("[data-tn]","click",e=>{const id=+e.currentTarget.dataset.tn,tn=LS.get("tonight",null);if(tn)LS.set("tonight",{...tn,ids:tn.ids.filter(x=>x!==id)});st=LS.get("lastSetup",{});S={mode:"quick",players:[...COUPLE],ans:{},bans:{},setup:{where:"home",time:"any",seen:"fresh",plat:st.plat||[],rent:!!st.rent}};chosen(id)});
  if($("#tnClr"))$("#tnClr").onclick=()=>{LS.set("tonight",null);if(live.now&&live.now.tonight)try{writeLive("live/now",{tonight:null},true)}catch(e){}home()};
  if($("#endL"))$("#endL").onclick=()=>endLive()}
@@ -1077,17 +1090,62 @@ async function chosen(id){
  if(S.mode==="live")await writeLive("live/now",{status:"done",pick:id,ts:Date.now()},true);
  const who=S.mode==="live"||S.mode==="quick"?COUPLE:S.players.filter(k=>NAMES[k]);
  const patch={d:today()};if(who.length===2)patch.t=1;who.forEach(k=>patch[sk(k)]=1);saveSeen(id,patch);
+ // záloha pro případ, že to po pár minutách nesedne
+ const tn=LS.get("tonight",null),sw=S.sw||{},yes=x=>Object.values(sw).some(v=>v&&v[x]);
+ const bk=[...((tn&&tn.ids)||[]),...((S.cand||[]).filter(yes)),...((S.cand||[])),...(((TIPS&&TIPS.both)||[]).map(g=>g.id))].filter((x,i,a)=>x!==id&&a.indexOf(x)===i&&BYID.get(x)&&!together(x)).slice(0,3);
+ const hr=new Date().getHours();
+ PLAN={id,day:today(),at:hr>=19||S.solo||(S.setup&&S.setup.where==="kino")?"now":"20:00",bk,who,solo:!!S.solo,kino:!!(S.setup&&S.setup.where==="kino"),st:0,ts:Date.now()};if(PLAN.at==="now")PLAN.ts0=Date.now();savePlan();
  ticket(f)}
+// ===== Vstupenka na večer + večerní set =====
+let PLAN=LS.get("plan",null);
+function savePlan(){LS.set("plan",PLAN);if(db&&!(PLAN&&PLAN.solo))writeLive("live/now",{plan:PLAN},true).catch(()=>{})}
+function curPlan(){const L=[PLAN,live.now&&live.now.plan].filter(p=>p&&p.day===today()&&BYID.get(p.id));if(!L.length)return null;
+ const p=L.sort((a,b)=>(b.ts||0)-(a.ts||0))[0];const f=BYID.get(p.id),t0=planTime(p),end=t0+((f.tv?f.r*2:f.r)||110)*6e4+30*6e4;return Date.now()>end&&p.st?null:p}
+function planTime(p){if(p.at==="now")return p.ts0||(p.ts0=Date.now());const[h,m]=p.at.split(":").map(Number),d=new Date();d.setHours(h,m,0,0);return+d}
+const hm=t=>new Date(t).toLocaleTimeString("cs",{hour:"2-digit",minute:"2-digit"});
+function cdTxt(t){const d=t-Date.now();if(d<=60e3)return"Teď!";const h=Math.floor(d/36e5),m=Math.ceil(d%36e5/6e4);return"za "+(h?h+" h ":"")+(m?m+" min":"")}
+function eveSet(f){const g=gl(f.g),H=x=>g.includes(x),ol=f.ol||"";
+ const food=ol==="it"?"Pizza nebo těstoviny 🍕":ol==="fr"?"Sýry, bageta a hroznový víno 🧀":ol==="ja"?"Sushi nebo ramen 🍣":ol==="ko"?"Korejský kuřecí křidýlka 🍗":ol==="es"?"Tapas, nachos a salsa 🌮":ol==="hi"?"Něco indickýho, třeba kuře tikka 🍛":ol==="cs"||ol==="sk"?"Chlebíčky nebo smažák 🥪":H(10)||H(15)?"Popcorn a něco k chroupání, ať je co drtit 🍿":H(13)?"Čokoládový fondue nebo jahody 🍓":H(7)||H(2)?"Palačinky nebo domácí popcorn 🥞":H(0)||H(14)?"Burgery nebo velká pizza 🍔":H(3)?"Nachos se sýrem 🧀":H(9)||H(16)||H(6)?"Pořádná večeře předem, pak jen oříšky 🥜":"Popcorn 🍿";
+ const drink=H(13)?"Víno nebo prosecco 🥂":H(10)||H(15)?"Kofola nebo něco ostřejšího 🥃":H(7)||H(2)?"Horký kakao ☕":H(0)||H(3)||H(14)?"Pivo nebo limča 🍺":H(6)||H(9)?"Čaj nebo sklenka vína 🍷":"Co máte rádi 🥤";
+ const mood=H(10)?"Zhasněte úplně, zvuk nahlas, mobily pryč 🔦":H(13)?"Svíčka, deka a jen malý světlo 🕯️":H(6)&&!H(3)?"Kapesníky po ruce, ztlumený světla 🤧":H(0)||H(14)||H(1)?"Zvuk naplno, jako v kině 🔊":H(12)||H(4)?"Žádný mobily, jinak vám uteče stopa 🕵️":"Pohodlně, deka a ztlumený světla 🛋️";
+ return[["Jídlo",food],["Pití",drink],["Atmosféra",mood]]}
+function calUrl(f,t0){const fmt=t=>new Date(t).toISOString().replace(/[-:]/g,"").slice(0,15)+"Z",len=((f.tv?f.r*2:f.r)||110)*6e4;
+ return`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent("🎬 "+f.t)}&dates=${fmt(t0)}/${fmt(t0+len)}&details=${encodeURIComponent("Filmovej večer z Fíďa a Unka 🍿")}`}
 function ticket(f){
- confetti();
- render(`<div class="ticket punch" style="text-align:center;padding:26px 18px;margin-top:16px"><p class="sub" style="margin:0">${S.solo?"Tvoje vstupenka":"Vstupenka pro dva"} · ${new Date().toLocaleDateString("cs")}</p><h2>${esc(f.t)}</h2>
- <div style="width:52%;margin:14px auto">${ps(f,"","aspect-ratio:2/3;border-radius:14px;box-shadow:var(--sh)",1)}</div>
- <p class="small">${f.y||""}${f.r?" · "+mins(f.r):""}${f.pv.length?" · "+esc(f.pv.map(p=>PNAME[p]).filter(Boolean).slice(0,2).join(", ")):""}</p>
- ${S.setup&&S.setup.where==="kino"?"":watchBtns(f)}
- <p class="small">Uloženo do Naše filmy. Po filmu ho tam oba ohodnoťte, podle hvězdiček se appka učí.</p>
- <button class="btn" id="o">Naše filmy</button><button class="btn alt" id="h">Domů</button></div>`,"flow");BACK=home;
- $("#o").onclick=ours;$("#h").onclick=home}
-
+ confetti();const p=PLAN;
+ const draw=()=>{const t0=planTime(p),len=(f.tv?f.r*2:f.r)||0,now=p.at==="now";
+ render(`<div class="tk2"><div class="tkbg" style="${f.p?`background-image:url(${IMG}w780${f.p})`:""}"></div>
+ <div class="tkin"><div class="tkh">🎟️ ${p.solo?"Tvoje vstupenka":"Vstupenka pro dva"}</div>
+ <h2>${esc(f.t)}</h2><div class="tkps">${ps(f,"","",1)}</div>
+ <div class="tkrow"><div><small>Začátek</small><b>${now?"Hned":p.at}</b></div><div><small>Konec</small><b>${len?"~"+hm(t0+len*6e4):"—"}</b></div><div><small>Sál</small><b>${p.kino?"Kino":p.solo?"Tvůj":"Fíďa & Unka"}</b></div></div>
+ <div class="tkcut"></div>
+ ${p.kino?"":`<div class="small" style="opacity:.8;margin-bottom:6px">Kdy začnete?</div><div class="tktimes">${[["now","Hned"],["19:30","19:30"],["20:00","20:00"],["20:30","20:30"],["21:00","21:00"]].map(o=>`<button data-at="${o[0]}" class="${p.at===o[0]?"on":""}">${o[1]}</button>`).join("")}</div>`}
+ </div></div>
+ ${p.kino?"":`<h3>🍿 Večerní set</h3><div class="eset">${eveSet(f).map(x=>`<div><small>${x[0]}</small><span>${esc(x[1])}</span></div>`).join("")}</div>`}
+ ${p.kino?"":now?watchBtns(f):`<a class="btn alt" href="${calUrl(f,t0)}" target="_blank" rel="noopener" style="text-decoration:none">📅 Připomenout v kalendáři</a>`}
+ <p class="small" style="text-align:center">${now?"Tak jedem! 🍿":"Lístek visí na Domů s odpočtem. "+(p.solo?"":"Uvidí ho i "+esc(nm(COUPLE.find(k=>k!==ME)||"verca"))+".")}</p>
+ <button class="btn" id="h">Hotovo</button>`,"flow");BACK=home;
+ on(".tktimes button","click",e=>{p.at=e.currentTarget.dataset.at;p.ts=Date.now();if(p.at==="now")p.ts0=Date.now();else delete p.ts0;savePlan();buzz(8);keepScroll(draw)});
+ $("#h").onclick=home};draw()}
+// karta lístku na Domů: odpočet, set, pustit, pojistka
+function planCard(){const p=curPlan();if(!p)return"";const f=BYID.get(p.id),t0=planTime(p),started=p.st||Date.now()>=t0,early=p.st&&Date.now()-p.st<20*6e4&&p.bk&&p.bk.some(x=>BYID.get(x));
+ return`<div class="tkhome" id="tkH"><div class="tkbg" style="${f.p?`background-image:url(${IMG}w780${f.p})`:""}"></div><div class="tkin">
+ <div class="tkh">🎟️ ${p.at==="now"?"Dneska":"Dneska v "+p.at} · <span id="cdT">${p.st?"běží 🍿":cdTxt(t0)}</span></div>
+ <div style="display:flex;gap:14px;align-items:center">${ps(f,"","width:86px;height:129px;border-radius:12px;flex:none;box-shadow:0 10px 24px -10px #000",1)}<div style="min-width:0"><b class="ft">${esc(f.t)}</b>
+ <div class="small" style="color:rgba(255,255,255,.75)">${eveSet(f).map(x=>esc(x[1])).slice(0,2).join("<br>")}</div></div></div>
+ ${p.st?(early?`<button class="tkswap" id="tkSwap">😕 Nesedí to? Vyměnit za zálohu</button>`:""):`${watchBtns(f,2)}<button class="fgo" id="tkGo" style="margin-top:8px">🎬 Začínáme</button>`}
+ <div style="display:flex;justify-content:space-between;margin-top:8px"><button class="link" id="tkSet" style="padding:0;color:#fff;opacity:.8">Večerní set ›</button><button class="link" id="tkX" style="padding:0;color:#fff;opacity:.6">Zrušit lístek</button></div></div></div>`}
+function bindPlan(){const p=curPlan();if(!p)return;const f=BYID.get(p.id);
+ if($("#tkGo"))$("#tkGo").onclick=()=>{p.st=Date.now();p.ts=Date.now();PLAN=p;savePlan();buzz([20,40,20]);confetti();home()};
+ if($("#tkSet"))$("#tkSet").onclick=()=>{const sh=popSheet(`<h2>🍿 Večerní set</h2><p class="sub">K filmu ${esc(f.t)}</p><div class="eset">${eveSet(f).map(x=>`<div><small>${x[0]}</small><span>${esc(x[1])}</span></div>`).join("")}</div>${f.r?`<p class="small">Film má ${mins(f.tv?f.r*2:f.r)}${p.at!=="now"?", skončí kolem "+hm(planTime(p)+(f.tv?f.r*2:f.r)*6e4):""}.</p>`:""}<button class="btn alt" id="sc">Zavřít</button>`);sh.querySelector("#sc").onclick=closeSheet};
+ if($("#tkX"))$("#tkX").onclick=()=>{const sh=popSheet(`<h2>Zrušit lístek?</h2><p class="sub">Film zůstane označenej jako viděnej jen když ho opravdu dokoukáte. Teď se odznačí.</p><button class="btn" id="y">Zrušit</button><button class="btn alt" id="n">Nechat</button>`);
+  sh.querySelector("#n").onclick=closeSheet;sh.querySelector("#y").onclick=()=>{closeSheet();saveSeen(p.id,{t:0,f:0,v:0});PLAN={...p,day:"x"};savePlan();home()}};
+ if($("#tkSwap"))$("#tkSwap").onclick=()=>{const nx=p.bk.map(x=>BYID.get(x)).filter(Boolean);
+  const sh=popSheet(`<h2>Vyměnit film</h2><p class="sub">V pohodě, prvních pár minut to tak bejvá. Vyberte zálohu:</p><div class="tn3" style="color:var(--ink)">${nx.map(g=>`<button data-sw="${g.id}" style="color:var(--ink)">${ps(g,"","",1)}<span>${esc(g.t)}</span></button>`).join("")}</div><p class="small" style="margin-top:10px">Nebo to dejte ještě 10 minut, filmy se často rozjedou až po úvodu.</p><button class="btn alt" id="sc">Ještě to zkusíme</button>`);
+  sh.querySelector("#sc").onclick=closeSheet;sh.querySelectorAll("[data-sw]").forEach(b=>b.onclick=()=>{const id=+b.dataset.sw,who=p.who||COUPLE;closeSheet();
+   saveSeen(p.id,{t:0,f:0,v:0});const pt={d:today()};if(who.length===2)pt.t=1;who.forEach(k=>pt[sk(k)]=1);saveSeen(id,pt);
+   PLAN={...p,id,bk:p.bk.filter(x=>x!==id),st:Date.now(),ts:Date.now()};savePlan();toast("Vyměněno 🍿");home()})};
+ clearInterval(window._cdT);window._cdT=setInterval(()=>{const e=$("#cdT");if(!e){clearInterval(window._cdT);return}if(!p.st)e.textContent=cdTxt(planTime(p))},30e3)}
 
 // ================= modal / join / wheel / want / backup =================
 function popSheet(html){closeSheet();const bg=document.createElement("div");bg.className="sheet-bg";const sh=document.createElement("div");sh.className="sheet";armBack();sh.innerHTML=`<div class="grab"></div>${html}`;bg.onclick=closeSheet;document.body.append(bg,sh);return sh}
@@ -1700,7 +1758,7 @@ const SVCS=[[/netflix/i,"Netflix","#e50914",(f)=>NFL[f.id]?`https://www.netflix.
  [/apple/i,"Apple TV","#111",f=>`https://tv.apple.com/cz/search?term=${encodeURIComponent(f.ot||f.t)}`]];
 function watchBtns(f,max=3){if(!f.pv.length&&!f.rb)return"";const pl=LS.get("lastSetup",{}).plat||[];
  const L=[...f.pv].sort((a,b)=>pl.includes(b)-pl.includes(a)).map(p=>{const n=PNAME[p]||"";const sv=SVCS.find(x=>x[0].test(n));
-  return{n,c:sv?sv[2]:"var(--ink)",u:sv?sv[3](f):`https://www.themoviedb.org${tpath(f.id)}/watch?locale=CZ`}}).filter(x=>x.n).slice(0,max);
+  return{n,c:sv?sv[2]:"#4a2a3a",u:sv?sv[3](f):`https://www.themoviedb.org${tpath(f.id)}/watch?locale=CZ`}}).filter(x=>x.n).slice(0,max);
  return`<div class="watch">${L.map((x,i)=>`<a class="wbtn ${i?"alt":""}" href="${x.u}" target="_blank" rel="noopener" style="--wc:${x.c}">▶ ${i?"":"Pustit na "}${esc(x.n)}</a>`).join("")}${!f.pv.length&&f.rb?`<a class="wbtn alt" href="https://www.themoviedb.org/movie/${f.id}/watch?locale=CZ" target="_blank" rel="noopener">Kde si to půjčit</a>`:""}</div>`}
 
 // ================= zpět (tlačítko vlevo nahoře i systémový zpět na Androidu) =================
