@@ -798,8 +798,8 @@ function home(){
   <button class="btn" id="start">Vybrat ${W} spolu</button>
   <div class="row2"><button id="solo">Jen pro mě</button><button id="quick">Překvap nás</button></div></div>
  <div class="qa"><button id="rate"><span>★</span>Označit viděný</button><button id="findSeen"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="var(--teal)" stroke-width="2.6" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Najít ${W}</button></div>
- ${(()=>{const tn=LS.get("tonight",null),ln2=live.now&&live.now.tday===today()&&live.now.tonight;const ids=tn&&tn.day===today()?tn.ids:ln2||[];const L=ids.map(id=>BYID.get(id)).filter(f=>f&&!together(f.id));if(!L.length)return"";
-  return`<div class="tonight home"><div class="hh" style="margin:0 0 4px;display:flex;justify-content:space-between;align-items:baseline"><b>🌙 Na dnešní večer</b><button class="link" id="tnClr" style="padding:0;min-height:0;color:#d9c8ff">Zrušit</button></div><p class="small" style="margin:0 0 10px">${hr>=16?"Na co máte teď chuť? Ťukněte a jedem.":"Vybráno přes den. Večer ťukněte na ten, na kterej bude nálada."}</p>
+ ${(()=>{const tn=LS.get("tonight",null),ln2=live.now&&live.now.tday===today()&&live.now.tonight;const ids=[...new Set([...(tn&&tn.ids||[]),...(ln2||[])])],old=tn&&tn.day!==today();const L=ids.map(id=>BYID.get(id)).filter(f=>f&&!together(f.id));if(!L.length)return"";
+  return`<div class="tonight home"><div class="hh" style="margin:0 0 4px;display:flex;justify-content:space-between;align-items:baseline"><b>🌙 ${old?"Uložený na večer":"Na dnešní večer"}</b><button class="link" id="tnClr" style="padding:0;min-height:0;color:#d9c8ff">Zrušit</button></div><p class="small" style="margin:0 0 10px">${old?"Zůstalo vám to z minula. Kdykoliv si z toho vyberte.":hr>=16?"Na co máte teď chuť? Ťukněte a jedem.":"Vybráno přes den. Večer ťukněte na ten, na kterej bude nálada."}</p>
   <div class="tn3">${L.map(f=>`<button data-tn="${f.id}">${ps(f,"","",1)}<span>${esc(f.t)}</span><small>${esc(GCZ[gl(f.g)[0]]||"")}</small></button>`).join("")}</div></div>`})()}
  ${nudge}
  ${(()=>{const T=tipsCalc();if(!T||!T.both.length)return"";const lab=f=>esc(GCZ[gl(f.g)[0]]||"")+(f.y?" · "+f.y:"");
@@ -835,7 +835,7 @@ function home(){
  if($(".feat"))$(".feat").onclick=e=>{if(e.target.closest("#tipGo"))return;sheet(+$(".feat").dataset.fid)};
  if($("#tipGo"))$("#tipGo").onclick=e=>{e.stopPropagation();const st=LS.get("lastSetup",{});S={mode:"quick",players:[...COUPLE],ans:{},bans:{},setup:{where:"home",time:"any",seen:"fresh",plat:st.plat||[],rent:!!st.rent}};chosen(+$(".feat").dataset.fid)};if($("#wrapB"))$("#wrapB").onclick=wrapped;
  if($("#joinL"))$("#joinL").onclick=()=>{S.liveSid=ln.sid;routeLive()};
- on("[data-tn]","click",e=>{const id=+e.currentTarget.dataset.tn,st=LS.get("lastSetup",{});S={mode:"quick",players:[...COUPLE],ans:{},bans:{},setup:{where:"home",time:"any",seen:"fresh",plat:st.plat||[],rent:!!st.rent}};chosen(id)});
+ on("[data-tn]","click",e=>{const id=+e.currentTarget.dataset.tn,tn=LS.get("tonight",null);if(tn)LS.set("tonight",{...tn,ids:tn.ids.filter(x=>x!==id)});st=LS.get("lastSetup",{});S={mode:"quick",players:[...COUPLE],ans:{},bans:{},setup:{where:"home",time:"any",seen:"fresh",plat:st.plat||[],rent:!!st.rent}};chosen(id)});
  if($("#tnClr"))$("#tnClr").onclick=()=>{LS.set("tonight",null);if(live.now&&live.now.tonight)try{writeLive("live/now",{tonight:null},true)}catch(e){}home()};
  if($("#endL"))$("#endL").onclick=()=>endLive()}
 async function endLive(){const sh=popSheet(`<h2>Ukončit výběr?</h2><p class="sub">Výběr se zruší pro oba. Kdykoliv můžete začít novej.</p><button class="btn" id="eY">Ukončit</button><button class="btn alt" id="eN">Nechat běžet</button>`);
@@ -1018,7 +1018,7 @@ function results(){
  ${canVeto.length?`<p class="small" style="text-align:center;margin:8px 0 0">🎟️ Každej má na večer jedno veto: film, kterej fakt nechcete, zmizí.</p>`:""}
  ${back}<button class="btn alt" id="again" style="margin-top:14px">Další kolo s novejma filmama</button><button class="btn alt" id="home">Začít znova</button>`,"flow");
  bindDecide(top.map(x=>x.f.id),id=>chosen(id),results);
- if($("#tnSave"))$("#tnSave").onclick=()=>{LS.set("tonight",{day:today(),ids:tn.map(f=>f.id)});if(db&&S.mode==="live")try{writeLive("live/now",{tonight:tn.map(f=>f.id),tday:today()},true)}catch(e){}buzz([20,40,20]);toast("Uloženo na večer 🌙");S={};home()};
+ if($("#tnSave"))$("#tnSave").onclick=()=>{{const o=LS.get("tonight",null);LS.set("tonight",{day:today(),ids:[...new Set([...tn.map(f=>f.id),...((o&&o.ids)||[])])].slice(0,9)})}if(db&&S.mode==="live")try{writeLive("live/now",{tonight:tn.map(f=>f.id),tday:today()},true)}catch(e){}buzz([20,40,20]);toast("Uloženo na večer 🌙");S={};home()};
  on("[data-more]","click",e=>{e.stopPropagation();sheet(+e.currentTarget.dataset.more)});
  on("[data-revive]","click",async e=>{const id=+e.currentTarget.dataset.revive;buzz(10);
   if(LV){S.sw[ME]={...(S.sw[ME]||{}),[id]:1};await writeLive("live/p_"+ME,{sw:S.sw[ME],ts:Date.now()},true);live.p[ME]={...(live.p[ME]||{}),sw:S.sw[ME]}}
