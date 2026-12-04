@@ -1474,7 +1474,7 @@ function platCode(){const code=String(100000+Math.floor(Math.random()*900000)),u
  const un=r.onSnapshot(x=>{const d=x.exists&&x.data();if(d&&d.pair){un();LS.set("platPair",d.pair);platRun(d.pair)}},()=>{})}
 function platRun(P){if(!firebase.apps.length)firebase.initializeApp(CFG.firebase);const fs=firebase.firestore(),R=path=>fs.doc("pairs/"+P+"/"+path);
  let SC=null,NOW=null,go=null,tick=null,shown="",SPAN=30;const beat=()=>R("live/plat").set({ts:Date.now()}).catch(()=>{});beat();setInterval(beat,60e3);
- document.body.innerHTML=`<div id="pl"></div><button id="plfs" title="Celá obrazovka">⛶</button>`;const el=document.getElementById("pl");
+ document.body.innerHTML=`<div id="pl"></div><button id="plfs" title="Celá obrazovka (nejlíp F11)">⛶</button>`;const el=document.getElementById("pl");
  document.getElementById("plfs").onclick=()=>{const d=document.documentElement;(document.fullscreenElement?document.exitFullscreen():d.requestFullscreen&&d.requestFullscreen()).catch?.(()=>{})};
  document.addEventListener("keydown",e=>{if(e.key==="f")document.getElementById("plfs").click()});
  const img=(p,w)=>p?`${IMG}${w}${p}`:"";
@@ -2247,7 +2247,7 @@ function mixView(i){const m=mixesCalc()[i];if(!m)return home();
 function quickS(){const st=LS.get("lastSetup",{});S={mode:"quick",players:[...COUPLE],ans:{},bans:{},setup:{where:"home",time:"any",seen:"fresh",plat:st.plat||[],rent:!!st.rent}}}
 
 // ================= Pustit ve službě =================
-const SVCS=[[/netflix/i,"Netflix","#e50914",(f)=>NFL[f.id]?`https://www.netflix.com/title/${NFL[f.id]}`:`https://www.netflix.com/search?q=${encodeURIComponent(f.ot||f.t)}`],
+const SVCS=[[/netflix/i,"Netflix","#e50914",(f)=>NFL[f.id]?`https://www.netflix.com/${f.tv?"title":"watch"}/${NFL[f.id]}`:`https://www.netflix.com/search?q=${encodeURIComponent(f.ot||f.t)}`],
  [/hbo|max/i,"HBO Max","#5822b4",f=>`https://play.hbomax.com/search?q=${encodeURIComponent(f.ot||f.t)}`],
  [/disney/i,"Disney+","#113ccf",f=>`https://www.disneyplus.com/search?q=${encodeURIComponent(f.ot||f.t)}`],
  [/prime|amazon/i,"Prime Video","#1a98ff",f=>`https://www.primevideo.com/search/?phrase=${encodeURIComponent(f.ot||f.t)}`],
