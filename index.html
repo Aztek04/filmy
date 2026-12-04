@@ -463,6 +463,18 @@ body.plat{background:#000;overflow:hidden;cursor:none}body.plat:hover{cursor:def
 .scr{position:absolute;inset:0;z-index:4;pointer-events:none;background:repeating-linear-gradient(90deg,transparent 0 37%,rgba(0,0,0,.25) 37% 37.2%,transparent 37.2% 71%,rgba(255,255,255,.25) 71% 71.15%,transparent 71.15%);animation:scr .25s steps(3) infinite}
 @keyframes scr{33%{transform:translateX(-7%)}66%{transform:translateX(5%)}}
 .tkbig{font:400 64px/1 Anton,Impact,sans-serif;color:#e9c46a;text-align:center;margin:14px 0 2px;font-variant-numeric:tabular-nums}.tksub{text-align:center;font-size:13.5px;font-weight:700;opacity:.8;margin-bottom:4px}
+
+/* klidnější pohyb na plátně */
+.curt.l{animation:cl 4.5s .5s cubic-bezier(.6,0,.2,1) forwards!important}.curt.r{animation:cr 4.5s .5s cubic-bezier(.6,0,.2,1) forwards!important}
+.beam{animation:bflk2 14s ease-in-out infinite!important}@keyframes bflk2{0%,100%{opacity:.85}50%{opacity:.6}}
+.dust i{animation-duration:26s!important}
+.strip::before{animation:sprk 3.5s linear infinite!important}
+.flick{animation:none!important}.flick2{animation:flk3 1.6s ease-in-out infinite!important}@keyframes flk3{50%{filter:brightness(.95)}}
+.scr{animation:scr 1.4s steps(4) infinite!important}.plsweep{animation:sw 1s linear infinite}
+.plbg.kb{animation:kb 120s linear forwards!important}.plfade{animation:plf 2s ease!important}
+.k2t,.plt{animation:plp 2.4s .4s cubic-bezier(.2,.8,.2,1) both,shine 9s 3s ease-in-out infinite!important}
+.pcb.run{background:rgba(233,196,106,.3);animation:pcpulse 2.4s ease-in-out infinite}@keyframes pcpulse{50%{box-shadow:0 0 0 6px rgba(233,196,106,.15)}}
+.pcst{background:var(--bg2);border-radius:14px;padding:12px 14px;margin:6px 0 12px;font-size:15px}.pcst.on{background:var(--tealbg)}
 </style>
 </head>
 <body>
@@ -744,7 +756,7 @@ async function initDb(){
    D.prof={...D.prof,...remote};LS.set("prof",D.prof);
    if(miss.length){const body={};miss.forEach(k=>body[k]=D.prof[k]);q("app/prof",()=>db.doc("app/prof").update(body))}
   }else if(s.exists){const keep=Date.now()-PROF_T<4000&&ME&&D.prof[ME];D.prof=keep?{...remote,[ME]:D.prof[ME]}:remote;LS.set("prof",D.prof)}},()=>{});
- db.doc("live/now").onSnapshot(s=>{live.now=s.exists?{...s.data()}:null;onLive()},()=>{});db.doc("live/plat").onSnapshot(s=>{live.plat=s.exists?s.data():null;pcIco()},()=>{});setInterval(pcIco,30e3);
+ db.doc("live/now").onSnapshot(s=>{live.now=s.exists?{...s.data()}:null;onLive()},()=>{});db.doc("live/plat").onSnapshot(s=>{live.plat=s.exists?s.data():null;pcIco()},()=>{});db.doc("live/screen").onSnapshot(s=>{live.screen=s.exists?s.data():null;pcIco();resumeCd()},()=>{});setInterval(pcIco,30e3);
  COUPLE.forEach(k=>db.doc("live/p_"+k).onSnapshot(s=>{live.p[k]=s.exists?{...s.data()}:null;onLive()},()=>{}));
 }
 // older versions stored films under other ids: match by stored title
@@ -1020,7 +1032,7 @@ function tipsCalc(){
   tmdb(tpath(+id)+"/recommendations").then(d=>{const L=(d.results||[]).map(x=>BYID.get(isTV(src)?OFF+x.id:x.id)).filter(f=>f&&f.n>=(isTV(src)?100:250)&&!(f.col&&seqBlocked(f,COUPLE))&&!seenBy(f.id,"filip")&&!seenBy(f.id,"verca")&&!(D.seen[f.id]||{}).xf&&!(D.seen[f.id]||{}).xv).slice(0,12);
    if(L.length>=3){TIPS.bc={src,L};saveT();if(view==="home"&&!document.querySelector(".sheet"))keepScroll(home)}}).catch(()=>{})}
  return TIPS}
-function home(){pcIco();
+function home(){pcIco();setTimeout(resumeCd,300);
  S={};const ln=liveActive(),hr=new Date().getHours(),mo=new Date().getMonth(),ver=ME==="verca"?"a":"";
  const greet=(hr<10?"Dobré ráno":hr<18?"Ahoj":"Dobrej večer")+(ME?", "+(ME==="filip"?"Filipe":"Verčo"):"");
  const TV=KIND==="tv",KF=f=>f&&!!f.tv===TV,W=TV?"seriál":"film";
@@ -1401,9 +1413,15 @@ function platLinkOld(){const code=String(100000+Math.floor(Math.random()*900000)
  <div class="plstep"><b>2</b><span>Zadej kód</span></div><div class="plcode">${code.slice(0,3)} ${code.slice(3)}</div>
  <button class="btn" id="plsh">📤 Poslat odkaz do notebooku</button><p class="small">Pošli si ho třeba do Messengeru nebo mailem a na notebooku ho jen otevři, nic nepíšeš. Pak si stránku dej do záložek, propojení už zůstane. Kód platí 15 minut.</p><button class="btn alt" id="sc">Hotovo</button>`);
  sh.querySelector("#sc").onclick=closeSheet;sh.querySelector("#plsh").onclick=async()=>{try{if(navigator.share)await navigator.share({title:"Plátno · Fíďa & Unka",url:full});else{await navigator.clipboard.writeText(full);toast("Odkaz zkopírovanej")}}catch(e){}}}
-function pcIco(){const b=document.getElementById("pcBtn");if(!b||document.body.classList.contains("plat"))return;b.hidden=!ME;b.classList.toggle("on",platOn());b.onclick=pcSheet}
-function pcSheet(){if(!platOn())return platLink();const sh=popSheet(`<h2>💻 Notebook je připojenej</h2><p class="sub">Když ťukneš u filmu ▶ Pustit, pustí se to na plátně.</p><button class="btn alt" id="sc">Super</button><button class="link" id="pcOff" style="display:block;margin:10px auto 0">Propojit jinej notebook</button>`);
- sh.querySelector("#sc").onclick=closeSheet;sh.querySelector("#pcOff").onclick=()=>{closeSheet();platLink()}}
+// po návratu do appky naskočí běžící odpočet zpátky
+function resumeCd(){const sc=live.screen;if(!ME||!sc||sc.st!=="cd"||!sc.f||document.querySelector(".kino2"))return;if(sc.end<=Date.now()||sc.end-Date.now()>31e3)return;const f=BYID.get(sc.f.id)||EXTRA.get(sc.f.id);if(f)cinemaCountdown(f,sc.end)}
+function stopAll(f){screenSend(f,0,"off");if(PLAN&&PLAN.id===f.id&&PLAN.day===today()){PLAN={...PLAN,day:"x"};savePlan();if(view==="home")home()}}
+function pcIco(){const b=document.getElementById("pcBtn");if(!b||document.body.classList.contains("plat"))return;b.hidden=!ME;b.classList.toggle("on",platOn());const sc=live.screen;b.classList.toggle("run",!!(platOn()&&sc&&sc.st==="cd"&&sc.end>Date.now()));b.onclick=pcSheet}
+function pcSheet(){if(!platOn())return platLink();const sc=live.screen,cp=curPlan(),run=sc&&sc.f&&sc.st==="cd"&&sc.end>Date.now(),pl=!run&&cp&&!cp.st&&cp.at!=="now"?cp:null;
+ const st=run?`<div class="pcst on">▶ Na plátně běží odpočet: <b>${esc(sc.f.t)}</b></div><button class="btn" id="pcStop">⏹ Zastavit</button>`:pl?`<div class="pcst on">🕗 Na plátně čeká <b>${esc(BYID.get(pl.id)?.t||"")}</b> na ${pl.at}</div><button class="btn" id="pcStop">⏹ Zrušit</button>`:`<div class="pcst">Na plátně teď nic neběží. Ťukni u filmu ▶ Pustit.</div>`;
+ const sh=popSheet(`<h2>💻 Notebook je připojenej</h2>${st}<button class="btn alt" id="sc">Zavřít</button><button class="link" id="pcOff" style="display:block;margin:10px auto 0">Propojit jinej notebook</button>`);
+ sh.querySelector("#sc").onclick=closeSheet;sh.querySelector("#pcOff").onclick=()=>{closeSheet();platLink()};
+ if(sh.querySelector("#pcStop"))sh.querySelector("#pcStop").onclick=()=>{const f=BYID.get(run?sc.f.id:pl.id)||{id:run?sc.f.id:pl.id,pv:[],g:0};stopAll(f);closeSheet();toast("Zastaveno · na plátně nic neběží");home()}}
 // ▶ Pustit: jedno tlačítko. Odpočet a kde se pouští je v Nastavení
 function goPlay(f){if(LS.get("cdOn",1))cinemaCountdown(f);else playNow(f)}
 function playNow(f){buzz([20,40,20]);const self=LS.get("playSelf",0);
@@ -1411,7 +1429,7 @@ function playNow(f){buzz([20,40,20]);const self=LS.get("playSelf",0);
  const pl=LS.get("lastSetup",{}).plat||[],p=[...f.pv].sort((a,b)=>pl.includes(b)-pl.includes(a))[0],n=PNAME[p]||"",x=SVCS.find(z=>z[0].test(n));
  if(!self&&p){location.href=x?x[3](f):`https://www.themoviedb.org${tpath(f.id)}/watch?locale=CZ`;return}
  toast("Pusťte si to 🍿 Dobrou podívanou!")}
-function cinemaCountdown(f){const ov=document.createElement("div");ov.className="kino2";document.body.appendChild(ov);let t=30,stop=false,mode="";screenSend(f,Date.now()+30e3,"cd");
+function cinemaCountdown(f,resumeEnd){if(document.querySelector(".kino2"))return;const ov=document.createElement("div");ov.className="kino2";document.body.appendChild(ov);let t=resumeEnd?Math.max(0,Math.ceil((resumeEnd-Date.now())/1000)):30,stop=false,mode="";if(!resumeEnd)screenSend(f,Date.now()+30e3,"cd");
  const tips=["Zhasněte světla 💡","Mobily pryč 📵","Pohodlně se usaďte 🛋️","Ztište zvonění 🔕","Pití a jídlo na stůl 🍿","Deka připravená? 🧣"];
  let wl=null;try{navigator.wakeLock&&navigator.wakeLock.request("screen").then(x=>wl=x).catch(()=>{})}catch(e){}
  const close=()=>{stop=true;clearInterval(iv);ov.classList.add("out");setTimeout(()=>ov.remove(),350);try{wl&&wl.release()}catch(e){}};
@@ -1419,7 +1437,7 @@ function cinemaCountdown(f){const ov=document.createElement("div");ov.className=
  const bg=`<div class="plbg kb" style="${f.p?`background-image:url(${IMG}w780${f.p})`:""}"></div><div class="beam"></div><div class="dust">${Array.from({length:16},(_,i)=>`<i style="left:${(i*37)%100}%;top:${(i*53)%100}%;animation-delay:-${(i*1.7)%12}s;animation-duration:${10+(i*3)%9}s"></i>`).join("")}</div><div class="plvig"></div><div class="plgrain"></div>`;
  const ctl=()=>`<div class="k2ctl">${t>10?`<button id="k10">⏩ 10 s</button>`:""}<button id="kx">${t>0?"Zrušit":"Zavřít"}</button></div>${platOn()?`<div class="k2on">💻 Běží i na plátně</div>`:""}`;
  const bind=()=>{const q=c=>ov.querySelector(c);if(q("#k10"))q("#k10").onclick=()=>{t=10;screenSend(f,Date.now()+10e3,"cd");draw()};
-  q("#kx").onclick=()=>{if(t>0)screenSend(f,0,"off");close()};};
+  q("#kx").onclick=()=>{if(t>0){stopAll(f);toast("Zrušeno · na plátně teď nic neběží")}close()};};
  const draw=()=>{if(stop)return;const m=t>10?"cd":t>0?"ld":"go";
   if(m==="cd"&&mode==="cd"){ov.querySelector(".k2num").textContent=Math.floor(t/60)+":"+String(t%60).padStart(2,"0");ov.querySelector(".plbar i").style.width=(1-t/30)*100+"%";const tp=tips[Math.floor(t/10)%tips.length],e=ov.querySelector(".k2tip");if(e.textContent!==tp){e.textContent=tp;e.style.animation="none";e.offsetWidth;e.style.animation=""}return}
   if(m==="ld"&&mode==="ld"){ov.querySelector(".plleader b").textContent=t;return}
@@ -1462,7 +1480,7 @@ function platRun(P){if(!firebase.apps.length)firebase.initializeApp(CFG.firebase
   ${!sv?`<div class="plauto">Pusťte si to 🍿</div>`:""}${sv?`<a class="plbtn" href="${sv.u}" style="--c:${sv.c}">▶ Pustit na ${esc(sv.n)}</a><div class="plauto">${n>0?`Otevírám ${esc(sv.n)} za ${n} s · <a href="#" id="plstop">nechci</a>`:""}</div>`:""}</div>${!sv?`<div class="plblack"></div>`:""}</div>`;
  const draw=()=>{const now=Date.now();let html,key;
   const PL=NOW&&NOW.plan&&NOW.plan.day===new Date().toISOString().slice(0,10)&&NOW.plan.at&&NOW.plan.at!=="now"&&NOW.plan.fd?NOW.plan:null;let T0=0;if(PL){const[h,mm]=PL.at.split(":").map(Number),d=new Date();d.setHours(h,mm,0,0);T0=+d}
-  if(PL&&T0&&!(SC&&SC.ts>PL.ts&&SC.st!=="off")&&now>=T0-4*36e5&&now<T0+5*6e4){SC={st:"cd",f:PL.fd,sv:PL.sv,end:T0,ts:PL.ts,auto:1};SPAN=Math.max(30,(T0-PL.ts)/1000)}
+  if(PL&&T0&&!(SC&&SC.ts>PL.ts&&!SC.auto)&&now>=T0-4*36e5&&now<T0+5*6e4){SC={st:"cd",f:PL.fd,sv:PL.sv,end:T0,ts:PL.ts,auto:1};SPAN=Math.max(30,(T0-PL.ts)/1000)}
   if(SC&&SC.st==="play"&&SC.f&&now-SC.ts<5*6e4){if(SC.sv&&!SC.done&&now-SC.ts<30e3){SC.done=1;location.href=SC.sv.u;return}html=goS(SC.f,SC.sv,-1)+"";key="pl"+SC.ts}
   else if(SC&&SC.st==="cd"&&SC.f){const left=Math.ceil((SC.end-now)/1000);
    if(left>10){key="cd"+SC.f.id+SC.end;if(key===shown){const q=c=>el.querySelector(c);q(".plnum").textContent=hms(left);q(".plbar i").style.width=(1-left/SPAN)*100+"%";const tp=left>90?"Začátek v "+new Date(SC.end).toLocaleTimeString("cs",{hour:"2-digit",minute:"2-digit"}):tips[Math.floor(left/10)%tips.length];if(q(".pltip").textContent!==tp)q(".pltip").textContent=tp;return}html=cd(SC.f,left)}
@@ -1586,7 +1604,7 @@ function bindPlan(){const p=curPlan();if(!p)return;const f=BYID.get(p.id);
  if($("#tkGo"))$("#tkGo").onclick=()=>{p.st=Date.now();p.ts=Date.now();PLAN=p;savePlan();home();cinemaCountdown(f)};
  if($("#tkSet"))$("#tkSet").onclick=()=>{const sh=popSheet(`<h2>🍿 Večerní set</h2><p class="sub">K filmu ${esc(f.t)}</p><div class="eset">${eveSet(f).map(x=>`<div><small>${x[0]}</small><span>${esc(x[1])}</span></div>`).join("")}</div>${f.r?`<p class="small">Film má ${mins(f.tv?f.r*2:f.r)}${p.at!=="now"?", skončí kolem "+hm(planTime(p)+(f.tv?f.r*2:f.r)*6e4):""}.</p>`:""}<button class="btn alt" id="sc">Zavřít</button>`);sh.querySelector("#sc").onclick=closeSheet};
  if($("#tkX"))$("#tkX").onclick=()=>{const sh=popSheet(`<h2>Zrušit lístek?</h2><p class="sub">Film zůstane označenej jako viděnej jen když ho opravdu dokoukáte. Teď se odznačí.</p><button class="btn" id="y">Zrušit</button><button class="btn alt" id="n">Nechat</button>`);
-  sh.querySelector("#n").onclick=closeSheet;sh.querySelector("#y").onclick=()=>{closeSheet();saveSeen(p.id,{t:0,f:0,v:0});PLAN={...p,day:"x"};savePlan();home()}};
+  sh.querySelector("#n").onclick=closeSheet;sh.querySelector("#y").onclick=()=>{closeSheet();saveSeen(p.id,{t:0,f:0,v:0});PLAN={...p,day:"x"};savePlan();screenSend(f,0,"off");home()}};
  if($("#tkSwap"))$("#tkSwap").onclick=()=>{const nx=p.bk.map(x=>BYID.get(x)).filter(Boolean);
   const sh=popSheet(`<h2>Vyměnit film</h2><p class="sub">V pohodě, prvních pár minut to tak bejvá. Vyberte zálohu:</p><div class="tn3" style="color:var(--ink)">${nx.map(g=>`<button data-sw="${g.id}" style="color:var(--ink)">${ps(g,"","",1)}<span>${esc(g.t)}</span></button>`).join("")}</div><p class="small" style="margin-top:10px">Nebo to dejte ještě 10 minut, filmy se často rozjedou až po úvodu.</p><button class="btn alt" id="sc">Ještě to zkusíme</button>`);
   sh.querySelector("#sc").onclick=closeSheet;sh.querySelectorAll("[data-sw]").forEach(b=>b.onclick=()=>{const id=+b.dataset.sw,who=p.who||COUPLE;closeSheet();
