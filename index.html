@@ -1401,8 +1401,8 @@ function cinemaCountdown(f){const ov=document.createElement("div");ov.className=
 
 
 // ===== 💻 Plátno: stránka na notebook (HDMI → projektor). Ukáže odpočet a pak hodí rovnou na Netflix =====
-function platno(){document.body.classList.add("plat");const m=location.hash.match(/platno=(\d{6})/);if(m){history.replaceState(null,"","#platno");return platCode(m[1])}const P0=LS.get("platPair",null)||LS.get("pair",null);if(!P0)return platCode();platRun(P0)}
-function platCode(pre){document.body.innerHTML=`<div class="plw"><div class="pllogo">FÍĎA &amp; UNKA <span>kino</span></div><h1>Propoj plátno s mobilem</h1><p>V appce na mobilu ťukni u odpočtu na „💻 Promítat i na notebooku“ a opiš kód.</p>
+function platno(){document.body.classList.add("plat");const m=location.hash.match(/platno=(\d{6})/);if(m){history.replaceState(null,"","#platno");return platCode(m[1])}const P0=LS.get("platPair",null);if(!P0)return platCode();platRun(P0)}
+function platCode(pre){document.body.innerHTML=`<div class="plw"><div class="pllogo">FÍĎA &amp; UNKA <span>kino</span></div><h1>Propoj plátno s mobilem</h1><p>Na mobilu na lístku ťukni „💻 Propojit s notebookem“ a sem napiš 6místnej kód, co ti ukáže.</p>
  <input id="plc" inputmode="numeric" maxlength="7" placeholder="000 000" autofocus><div id="plm"></div></div>`;
  const i=document.getElementById("plc");if(pre){i.value=pre;setTimeout(()=>i.oninput(),0)}i.oninput=async()=>{const c=i.value.replace(/\D/g,"");if(c.length<6)return;document.getElementById("plm").textContent="Propojuju…";
   try{if(!firebase.apps.length)firebase.initializeApp(CFG.firebase);const x=await firebase.firestore().doc("pairs/kino"+c.slice(0,6)+"0000000000/app/link").get();const d=x.exists&&x.data();
