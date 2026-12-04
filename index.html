@@ -475,6 +475,20 @@ body.plat{background:#000;overflow:hidden;cursor:none}body.plat:hover{cursor:def
 .k2t,.plt{animation:plp 2.4s .4s cubic-bezier(.2,.8,.2,1) both,shine 9s 3s ease-in-out infinite!important}
 .pcb.run{background:rgba(233,196,106,.3);animation:pcpulse 2.4s ease-in-out infinite}@keyframes pcpulse{50%{box-shadow:0 0 0 6px rgba(233,196,106,.15)}}
 .pcst{background:var(--bg2);border-radius:14px;padding:12px 14px;margin:6px 0 12px;font-size:15px}.pcst.on{background:var(--tealbg)}
+
+/* 📱 ovladač */
+.rem{margin-top:14px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:14px;backdrop-filter:blur(10px)}
+.remt{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.radj{width:62px;height:62px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font:400 24px Anton,Impact,sans-serif;flex:none}
+.radj:active{transform:scale(.94);background:rgba(255,255,255,.18)}
+.remc{text-align:center;display:flex;flex-direction:column;line-height:1}.remc small{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#e9c46a;font-weight:800}
+.remc b{font:400 58px/1.05 Anton,Impact,sans-serif;font-variant-numeric:tabular-nums}.remc em{font-style:normal;font-size:14px;font-weight:800;opacity:.75;font-variant-numeric:tabular-nums}
+.rq{display:flex;gap:6px;margin-top:12px}.rq button,.rqt{flex:1;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;border-radius:12px;padding:9px 0;font-weight:800;font-size:13px;text-align:center;position:relative}
+.rqt input{position:absolute;inset:0;opacity:0;width:100%}
+.remrow{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:12px}
+.rgo{border:0;border-radius:14px;padding:14px;font-weight:900;font-size:16px;color:#1a0d1f;background:linear-gradient(135deg,#ffe29a,#e9c46a)}
+.rstop{border:1px solid rgba(255,255,255,.25);background:none;color:#fff;border-radius:14px;padding:0 16px;font-weight:800}
+.remst{margin-top:10px;text-align:center;font-size:12.5px;font-weight:700;opacity:.65}.remst.on{color:#3ddc84;opacity:1}
 </style>
 </head>
 <body>
@@ -1597,9 +1611,19 @@ function planCard(){const p=curPlan();if(!p)return"";const f=BYID.get(p.id),t0=p
  <div class="tkh">🎟️ ${p.at==="now"?"Dneska":"Dneska v "+p.at} · <span id="cdT">${p.st?"běží 🍿":cdTxt(t0)}</span></div>
  <div style="display:flex;gap:14px;align-items:center">${ps(f,"","width:86px;height:129px;border-radius:12px;flex:none;box-shadow:0 10px 24px -10px #000",1)}<div style="min-width:0"><b class="ft">${esc(f.t)}</b>
  <div class="small" style="color:rgba(255,255,255,.75)">${eveSet(f).map(x=>esc(x[1])).slice(0,2).join("<br>")}</div></div></div>
- ${p.st?(early?`<button class="tkswap" id="tkSwap">😕 Nesedí to? Vyměnit za zálohu</button>`:""):p.at!=="now"&&Date.now()<t0?`<div class="tkbig" id="cdBig">${(()=>{const x=Math.max(0,Math.round((t0-Date.now())/1000)),h=Math.floor(x/3600),m=Math.floor(x%3600/60),q=x%60;return(h?h+":"+String(m).padStart(2,"0"):m)+":"+String(q).padStart(2,"0")})()}</div><div class="tksub">${platOn()?"💻 Na plátně se to v "+p.at+" rozjede samo":"Začátek v "+p.at}</div><button class="tkswap" id="tkPlay">▶ Pustit hned</button>`:`<button class="fgo" id="tkPlay">▶ Pustit${platOn()?" na plátně":""}</button>`}
- <div style="display:flex;justify-content:space-between;margin-top:8px"><button class="link" id="tkSet" style="padding:0;color:#fff;opacity:.8">Večerní set ›</button><button class="link" id="tkX" style="padding:0;color:#fff;opacity:.6">Zrušit lístek</button></div></div></div>`}
+ ${p.st?(early?`<button class="tkswap" id="tkSwap">😕 Nesedí to? Vyměnit za zálohu</button>`:""):p.at!=="now"&&Date.now()<t0?`<div class="rem">
+  <div class="remt"><button class="radj" data-adj="-5" aria-label="O 5 minut dřív">−5</button><div class="remc"><small>Začátek</small><b>${p.at}</b><em id="cdBig">${(()=>{const x=Math.max(0,Math.round((t0-Date.now())/1000)),h=Math.floor(x/3600),m=Math.floor(x%3600/60),q=x%60;return"za "+(h?h+":"+String(m).padStart(2,"0"):m)+":"+String(q).padStart(2,"0")})()}</em></div><button class="radj" data-adj="5" aria-label="O 5 minut později">+5</button></div>
+  <div class="rq">${[["za 15 min",15],["za 30 min",30],["za 1 h",60]].map(x=>`<button data-plus="${x[1]}">${x[0]}</button>`).join("")}<label class="rqt">⏰ jinej<input type="time" id="remT" value="${p.at}"></label></div>
+  <div class="remrow"><button class="rgo" id="tkPlay">▶ Pustit hned</button><button class="rstop" id="remStop">⏹ Zrušit</button></div>
+  <div class="remst ${platOn()?"on":""}">${platOn()?"💻 Plátno čeká · rozjede se to tam samo":"💻 Notebook není připojenej · ťukni na 💻 nahoře"}</div></div>`:`<button class="fgo" id="tkPlay">▶ Pustit${platOn()?" na plátně":""}</button>`}
+ <div style="display:flex;justify-content:space-between;margin-top:8px"><button class="link" id="tkSet" style="padding:0;color:#fff;opacity:.8">Večerní set ›</button>${p.at!=="now"&&!p.st&&Date.now()<t0?"":`<button class="link" id="tkX" style="padding:0;color:#fff;opacity:.6">Zrušit lístek</button>`}</div></div></div>`}
 function bindPlan(){const p=curPlan();if(!p)return;const f=BYID.get(p.id);
+ const setAt=at=>{p.at=at;p.ts=Date.now();delete p.ts0;PLAN=p;savePlan();buzz(8);keepScroll(home)};
+ const hhmm=d=>String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
+ on(".radj","click",e=>{const d=new Date(planTime(p)+(+e.currentTarget.dataset.adj)*6e4);if(+d<Date.now()+60e3)return toast("Dřív to nejde, dej ▶ Pustit hned");setAt(hhmm(d))});
+ on("[data-plus]","click",e=>{setAt(hhmm(new Date(Date.now()+(+e.currentTarget.dataset.plus)*6e4)))});
+ if($("#remT"))$("#remT").onchange=e=>{const v=e.target.value;if(!v)return;const[h,m]=v.split(":").map(Number),d=new Date();d.setHours(h,m,0,0);if(+d<Date.now())return toast("Ten čas už byl");setAt(v)};
+ if($("#remStop"))$("#remStop").onclick=()=>{const g=f||{id:p.id,pv:[],g:0};stopAll(g);toast("Zrušeno · na plátně nic neběží")};
  if($("#tkLink"))$("#tkLink").onclick=platLink;if($("#tkPlay"))$("#tkPlay").onclick=()=>{p.st=Date.now();p.ts=Date.now();PLAN=p;savePlan();home();goPlay(f)};
  if($("#tkGo"))$("#tkGo").onclick=()=>{p.st=Date.now();p.ts=Date.now();PLAN=p;savePlan();home();cinemaCountdown(f)};
  if($("#tkSet"))$("#tkSet").onclick=()=>{const sh=popSheet(`<h2>🍿 Večerní set</h2><p class="sub">K filmu ${esc(f.t)}</p><div class="eset">${eveSet(f).map(x=>`<div><small>${x[0]}</small><span>${esc(x[1])}</span></div>`).join("")}</div>${f.r?`<p class="small">Film má ${mins(f.tv?f.r*2:f.r)}${p.at!=="now"?", skončí kolem "+hm(planTime(p)+(f.tv?f.r*2:f.r)*6e4):""}.</p>`:""}<button class="btn alt" id="sc">Zavřít</button>`);sh.querySelector("#sc").onclick=closeSheet};
@@ -1610,7 +1634,7 @@ function bindPlan(){const p=curPlan();if(!p)return;const f=BYID.get(p.id);
   sh.querySelector("#sc").onclick=closeSheet;sh.querySelectorAll("[data-sw]").forEach(b=>b.onclick=()=>{const id=+b.dataset.sw,who=p.who||COUPLE;closeSheet();
    saveSeen(p.id,{t:0,f:0,v:0});const pt={d:today()};if(who.length===2)pt.t=1;who.forEach(k=>pt[sk(k)]=1);saveSeen(id,pt);
    PLAN={...p,id,bk:p.bk.filter(x=>x!==id),st:Date.now(),ts:Date.now()};savePlan();toast("Vyměněno 🍿");home()})};
- clearInterval(window._cdT);window._cdT=setInterval(()=>{const e=$("#cdT");if(!e){clearInterval(window._cdT);return}if(!p.st)e.textContent=cdTxt(planTime(p));const b=$("#cdBig");if(b){const x=Math.max(0,Math.round((planTime(p)-Date.now())/1000)),h=Math.floor(x/3600),m=Math.floor(x%3600/60),q=x%60;b.textContent=(h?h+":"+String(m).padStart(2,"0"):m)+":"+String(q).padStart(2,"0");if(!x)home()}},1000)}
+ clearInterval(window._cdT);window._cdT=setInterval(()=>{const e=$("#cdT");if(!e){clearInterval(window._cdT);return}if(!p.st)e.textContent=cdTxt(planTime(p));const b=$("#cdBig");if(b){const x=Math.max(0,Math.round((planTime(p)-Date.now())/1000)),h=Math.floor(x/3600),m=Math.floor(x%3600/60),q=x%60;b.textContent="za "+(h?h+":"+String(m).padStart(2,"0"):m)+":"+String(q).padStart(2,"0");if(!x)home()}},1000)}
 
 // ================= modal / join / wheel / want / backup =================
 function popSheet(html){closeSheet();const bg=document.createElement("div");bg.className="sheet-bg";const sh=document.createElement("div");sh.className="sheet";armBack();sh.innerHTML=`<div class="grab"></div>${html}`;bg.onclick=closeSheet;document.body.append(bg,sh);return sh}
