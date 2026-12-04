@@ -497,6 +497,11 @@ body.plat{background:#000;overflow:hidden;cursor:none}body.plat:hover{cursor:def
 .pzb{position:relative;display:grid;grid-template-columns:1fr auto;gap:8px;padding:14px 16px 16px}
 .pzt{display:flex;align-items:center;justify-content:center;gap:8px;margin:8px 0}.pzt b{font:400 54px Anton,Impact,sans-serif;min-width:130px;text-align:center;font-variant-numeric:tabular-nums}.pzt button{width:46px;height:46px;border-radius:50%;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);font-weight:900}
 .pzr{width:100%;accent-color:var(--red)}.pzl{display:flex;justify-content:space-between;font-size:12px;color:var(--soft);margin-bottom:10px}.pzs{text-align:center;background:var(--goldbg);border-radius:12px;padding:8px;margin-top:10px;font-size:14px}
+.plwh{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden}.pwt{position:absolute;top:5vh;left:0;right:0;text-align:center}
+.pwrap{position:relative;width:78vh;height:78vh}.pwh{width:100%;height:100%;transition:transform 4.4s cubic-bezier(.12,.75,.12,1);filter:drop-shadow(0 30px 60px rgba(0,0,0,.6))}.pwh svg{width:100%;height:100%}
+.pptr{position:absolute;left:50%;top:-2.5vh;transform:translateX(-50%);z-index:2;border-left:3vh solid transparent;border-right:3vh solid transparent;border-top:6vh solid #e9c46a;filter:drop-shadow(0 4px 10px #000)}
+.pwin{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:4vw;background:rgba(10,4,12,.82);opacity:0;transition:opacity 1.6s}.pwin.on{opacity:1}
+.pwin .pwp{width:22vw;max-width:380px;transform:scale(.9);transition:transform 1.6s cubic-bezier(.2,.8,.2,1)}.pwin.on .pwp{transform:none}.pwp img{width:100%;border-radius:14px;box-shadow:0 40px 90px -20px #000}.pwin .plt{font-size:6vw;max-width:46vw}
 </style>
 </head>
 <body>
@@ -1546,11 +1551,20 @@ function platRun(P){if(!firebase.apps.length)firebase.initializeApp(CFG.firebase
   <div class="plrow"><div class="plposter"><img src="${img(F.p,"w500")}" alt=""></div><div class="plinfo"><div class="plpre">Dnes uvádíme</div><div class="plt">${esc(F.t)}</div>${F.ot&&F.ot!==F.t?`<div class="plot">${esc(F.ot)}</div>`:""}
   <div class="plmeta">${esc(meta)}</div>${F.dr?`<div class="plcr">${F.tv?"Tvůrce":"Režie"} <b>${esc(F.dr)}</b>${F.c?`  ·  Hrají <b>${esc(F.c)}</b>`:""}</div>`:""}${F.o?`<p class="plo">${esc(F.o)}</p>`:""}</div></div>
   <div class="plbot"><div class="pltip">${left>90?"Začátek v "+new Date(SC.end).toLocaleTimeString("cs",{hour:"2-digit",minute:"2-digit"}):tips[Math.floor(left/10)%tips.length]}</div><div class="plnum">${hms(left)}</div><div class="plbar"><i style="width:${(1-left/SPAN)*100}%"></i></div></div></div>`};
+ const wheelS=W=>{const n=W.items.length,seg=360/n,cols=["#c4183a","#0e8a8c","#e9a92a","#7a3fb0","#e8673a","#2f6fd6"],R0=500,pt=a=>[R0+R0*Math.cos((a-90)*Math.PI/180),R0+R0*Math.sin((a-90)*Math.PI/180)],w=W.items[W.k];
+  const sv=`<svg viewBox="0 0 1000 1000">${W.items.map((it,i)=>{const a0=i*seg,a1=a0+seg,[x0,y0]=pt(a0),[x1,y1]=pt(a1),c=cols[i%cols.length],mid=a0+seg/2,t=it.t.length>22?it.t.slice(0,21)+"…":it.t;
+   return`<path d="M500 500L${x0} ${y0}A500 500 0 ${seg>180?1:0} 1 ${x1} ${y1}Z" fill="${c}" stroke="#120a18" stroke-width="6"/><text x="500" y="500" transform="rotate(${mid-90} 500 500) translate(150 0)" fill="#fff" font-size="${n>6?34:44}" font-weight="800" font-family="Archivo,sans-serif" dominant-baseline="middle">${esc(t)}</text>`}).join("")}<circle cx="500" cy="500" r="70" fill="#120a18" stroke="#e9c46a" stroke-width="8"/></svg>`;
+  return`<div class="plwh"><div class="plbg kb" style="background-image:url(${img(w.p,"w1280")});filter:blur(40px) brightness(.25)"></div><div class="plgrain"></div><div class="plpre pwt">Vyber za nás</div>
+  <div class="pwrap"><div class="pptr"></div><div id="pwh" class="pwh">${sv}</div></div>
+  <div class="pwin"><div class="pwp">${w.p?`<img src="${img(w.p,"w500")}" alt="">`:""}</div><div><div class="plpre">Dneska pustíme</div><div class="plt">${esc(w.t)}</div></div></div></div>`};
  const goS=(F,sv,n)=>`<div class="plgo"><div class="plbg" style="background-image:url(${img(F.p,"w1280")})"></div><div class="plvig"></div><div class="plin"><div class="plpre">${SC&&SC.rz?"Pokračujeme od "+Math.floor(SC.rz/60)+":"+String(SC.rz%60).padStart(2,"0"):"Film začíná"}</div><div class="plt">${esc(F.t)}</div>
   ${!sv?`<div class="plauto">Pusťte si to 🍿</div>`:""}${sv?`<a class="plbtn" href="${sv.u}" style="--c:${sv.c}">▶ Pustit na ${esc(sv.n)}</a><div class="plauto">${n>0?`Otevírám ${esc(sv.n)} za ${n} s · <a href="#" id="plstop">nechci</a>`:""}</div>`:""}</div>${!sv?`<div class="plblack"></div>`:""}</div>`;
  const draw=()=>{const now=Date.now();let html,key;
   const PL=NOW&&NOW.plan&&NOW.plan.day===new Date().toISOString().slice(0,10)&&NOW.plan.at&&NOW.plan.at!=="now"&&NOW.plan.fd?NOW.plan:null;let T0=0;if(PL){const[h,mm]=PL.at.split(":").map(Number),d=new Date();d.setHours(h,mm,0,0);T0=+d}
   if(PL&&T0&&!(SC&&SC.ts>PL.ts&&!SC.auto)&&now>=T0-4*36e5&&now<T0+5*6e4){SC={st:"cd",f:PL.fd,sv:PL.sv,end:T0,ts:PL.ts,auto:1};SPAN=Math.max(30,(T0-PL.ts)/1000)}
+  if(SC&&SC.st==="wheel"&&SC.w&&now-SC.ts<3*6e4){key="wh"+SC.ts;if(key===shown)return;shown=key;el.innerHTML=wheelS(SC.w);el.firstElementChild.classList.add("plfade");
+   const n=SC.w.items.length,seg=360/n,rot=360*7+(360-(SC.w.k*seg+SC.w.off));requestAnimationFrame(()=>requestAnimationFrame(()=>{const d=el.querySelector("#pwh");if(d)d.style.transform=`rotate(${rot}deg)`}));
+   setTimeout(()=>{const w=el.querySelector(".pwin");if(w&&shown===key)w.classList.add("on")},4600);return}
   if(SC&&SC.st==="play"&&SC.f&&now-SC.ts<5*6e4){if(SC.sv&&!SC.done&&now-SC.ts<30e3){SC.done=1;location.href=SC.sv.u;return}html=goS(SC.f,SC.sv,-1)+"";key="pl"+SC.ts}
   else if(SC&&SC.st==="cd"&&SC.f){const left=Math.ceil((SC.end-now)/1000);
    if(left>10){key="cd"+SC.f.id+SC.end;if(key===shown){const q=c=>el.querySelector(c);q(".plnum").textContent=hms(left);q(".plbar i").style.width=(1-left/SPAN)*100+"%";const tp=left>90?"Začátek v "+new Date(SC.end).toLocaleTimeString("cs",{hour:"2-digit",minute:"2-digit"}):tips[Math.floor(left/10)%tips.length];if(q(".pltip").textContent!==tp)q(".pltip").textContent=tp;return}html=cd(SC.f,left)}
@@ -1721,6 +1735,7 @@ function wheel(ids,onPick){
  sh.querySelector("#wx").onclick=closeSheet;
  sh.querySelector("#spin").onclick=()=>{if(busy)return;busy=true;const k=Math.floor(Math.random()*n),off=(Math.random()*.7+.15)*seg;
   rot+=360*5+((360-(k*seg+off))-(rot%360)+360)%360;const w=sh.querySelector("#wh");w.style.transform=`rotate(${rot}deg)`;buzz(10);sh.querySelector("#wres").innerHTML="";
+  if(platOn()&&db)writeLive("live/screen",{st:"wheel",ts:Date.now(),end:0,w:{items:ids.map(id=>{const g=BYID.get(id);return{t:g.t,p:g.p||""}}),k,off}},false).catch(()=>{});
   setTimeout(()=>{busy=false;const f=BYID.get(ids[k]);buzz([30,60,30]);confetti();
    sh.querySelector("#wres").innerHTML=`<div class="card" style="margin:10px 0">${bigCard(f,null,0,1)}<div style="padding:0 16px 16px"><button class="btn teal" id="wgo" style="margin:0">Pouštíme ${esc(f.t)}</button></div></div>`;
    sh.querySelector("#spin").textContent="Točit znova";sh.querySelector("#wgo").onclick=()=>{closeSheet();onPick(ids[k])};sh.querySelector("#wres").scrollIntoView({behavior:"smooth",block:"center"})},4300)}}
@@ -2255,7 +2270,7 @@ function tourney(ids,onPick,onBack){
   <button class="btn teal" id="tgo">▶ Pouštíme tohle</button><button class="btn alt" id="tre">Hrát znova</button></div>`,"flow");
   $("#tgo").onclick=()=>onPick(id);$("#tre").onclick=()=>tourney(ids,onPick,onBack);BACK=onBack||home};
  draw()}
-function decideBtns(ids,onPick,onBack){return ids.length>=2?`<div class="decide"><button class="btn" id="tour">⚔️ Nemůžete se rozhodnout? Turnaj</button><button class="link" id="spin">nebo nechte rozhodnout 🎡 kolo štěstí</button></div>`:""}
+function decideBtns(ids,onPick,onBack){return ids.length>=2?`<div class="decide"><button class="btn kgo1" id="spin">🎲 Nemůžete se rozhodnout? Vyber za nás${platOn()?" na plátně":""}</button><button class="link" id="tour">nebo ⚔️ turnaj dva na dva</button></div>`:""}
 function bindDecide(ids,onPick,onBack){if($("#tour"))$("#tour").onclick=()=>tourney(ids,onPick,onBack);if($("#spin"))$("#spin").onclick=()=>wheel(ids,onPick)}
 
 // ================= Mixy (jako Daily Mix na Spotify, každej den jiný) =================
