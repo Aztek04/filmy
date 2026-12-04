@@ -368,6 +368,69 @@ input[type=search],input[type=text]{width:100%;font:16px Archivo,sans-serif;padd
 .empty{text-align:center;padding:30px 10px;color:var(--soft)}
 summary::-webkit-details-marker{display:none}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* 💻 plátno */
+body.plat{background:#000;overflow:hidden;cursor:none}body.plat:hover{cursor:default}
+#pl,#pl>div{position:fixed;inset:0;color:#fff}
+#plfs{position:fixed;right:18px;bottom:18px;z-index:5;border:0;background:rgba(255,255,255,.08);color:#fff;font-size:22px;width:48px;height:48px;border-radius:12px;opacity:.35}#plfs:hover{opacity:1}
+.plfade{animation:plf 1.2s ease}@keyframes plf{from{opacity:0}to{opacity:1}}
+.plbg{position:absolute;inset:-40px;background-size:cover;background-position:center;filter:blur(28px) brightness(.38) saturate(1.25)}
+.plbg.kb{animation:kb 60s linear forwards}@keyframes kb{from{transform:scale(1.05)}to{transform:scale(1.2) translate(-1%,-1%)}}
+.plvig{position:absolute;inset:0;background:radial-gradient(ellipse at 40% 45%,transparent 30%,rgba(0,0,0,.75) 100%),linear-gradient(0deg,rgba(0,0,0,.85),transparent 45%)}
+.plgrain{position:absolute;inset:-50%;opacity:.09;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");animation:gr 1s steps(6) infinite}
+@keyframes gr{0%{transform:translate(0,0)}20%{transform:translate(-5%,3%)}40%{transform:translate(4%,-4%)}60%{transform:translate(-3%,5%)}80%{transform:translate(5%,2%)}}
+.plrow{position:absolute;left:7vw;right:7vw;top:12vh;display:flex;gap:4.5vw;align-items:center}
+.plposter{flex:none;width:24vw;max-width:420px;animation:plp 1.6s cubic-bezier(.2,.8,.2,1)}@keyframes plp{from{opacity:0;transform:translateY(30px) scale(.96)}to{opacity:1}}
+.plposter img{width:100%;border-radius:14px;box-shadow:0 40px 90px -20px #000,0 0 0 1px rgba(255,255,255,.08);display:block}
+.plinfo{min-width:0;animation:plp 1.6s .25s cubic-bezier(.2,.8,.2,1) both}
+.plpre{font-size:1.5vw;letter-spacing:.45em;text-transform:uppercase;color:#e9c46a;font-weight:800;margin-bottom:1.6vh}
+.plt{font:400 7.2vw/0.95 Anton,Impact,sans-serif;text-transform:uppercase;letter-spacing:.01em;text-shadow:0 10px 40px rgba(0,0,0,.6)}
+.plot{font-size:1.6vw;opacity:.6;margin-top:1vh;font-style:italic}
+.plmeta{margin-top:2.4vh;font-size:1.5vw;font-weight:700;opacity:.85;letter-spacing:.04em}
+.plcr{margin-top:1.2vh;font-size:1.25vw;opacity:.7}.plcr b{opacity:1;color:#fff}
+.plo{margin-top:2.4vh;font-size:1.3vw;line-height:1.5;opacity:.75;max-width:46vw;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.plbot{position:absolute;left:7vw;right:7vw;bottom:7vh;display:grid;grid-template-columns:1fr auto;align-items:end;gap:1vh 3vw}
+.pltip{font-size:1.7vw;opacity:.8;font-weight:700;animation:plf 1s}
+.plnum{font:400 6vw/1 Anton,Impact,sans-serif;color:#e9c46a;text-align:right;font-variant-numeric:tabular-nums}
+.plbar{grid-column:1/-1;height:4px;background:rgba(255,255,255,.15);border-radius:4px;overflow:hidden}.plbar i{display:block;height:100%;background:linear-gradient(90deg,#c4183a,#e9c46a);transition:width .25s linear}
+/* posledních 10 s: starej filmovej zavaděč */
+.plleader{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,#d9d2c3 0,#a9a091 60%,#5b544a 100%);mix-blend-mode:normal}
+.plleader b{position:relative;font:400 42vh/1 Anton,Impact,sans-serif;color:#1a1612;z-index:3}
+.plleader .h,.plleader .v{position:absolute;background:#1a1612;z-index:2}.plleader .h{left:0;right:0;top:50%;height:3px}.plleader .v{top:0;bottom:0;left:50%;width:3px}
+.plc1,.plc2{position:absolute;border:4px solid #1a1612;border-radius:50%;z-index:2}.plc1{width:70vh;height:70vh}.plc2{width:60vh;height:60vh;border-width:2px}
+.plsweep{position:absolute;width:150vmax;height:150vmax;background:conic-gradient(from 0deg,rgba(26,22,18,.55) 0deg,rgba(26,22,18,.55) var(--a,0deg),transparent var(--a,0deg));border-radius:50%;animation:sw 1s linear infinite}
+@keyframes sw{from{--a:0deg}to{--a:360deg}}@property --a{syntax:'<angle>';inherits:false;initial-value:0deg}
+.pll .plbg{display:none}
+.plgo .plin,.pli .plin{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 6vw}
+.plgo .plt{font-size:8vw;margin-bottom:5vh}.plgo .plpre{margin-bottom:3.5vh}
+.plbtn{display:inline-block;background:var(--c);color:#fff;text-decoration:none;font-weight:900;font-size:2.4vw;padding:2.2vh 4vw;border-radius:999px;box-shadow:0 20px 60px -15px var(--c);animation:pulse 1.6s infinite}
+@keyframes pulse{50%{transform:scale(1.04)}}
+.plauto{margin-top:3vh;font-size:1.4vw;opacity:.7}.plauto a{color:#fff}
+.pllogo{font:400 2.2vw Anton,Impact,sans-serif;letter-spacing:.08em}.pllogo span{font-family:inherit;color:#e9c46a;font-size:.7em;margin-left:.4em}
+.plclock{font:400 16vw/1 Anton,Impact,sans-serif;margin:3vh 0;opacity:.95;font-variant-numeric:tabular-nums}
+.pltonight{font-size:1.6vw;letter-spacing:.3em;text-transform:uppercase;color:#e9c46a;font-weight:800}.pltonight b{display:block;margin-top:1.5vh;color:#fff;letter-spacing:0;text-transform:none;font-size:2.6vw;font-weight:800}
+.plw{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;background:radial-gradient(circle at 50% 30%,#3a0d18,#000 70%);padding:24px}
+.plw h1{font:400 56px Anton,Impact,sans-serif;margin:30px 0 10px}.plw p{opacity:.75;max-width:520px;font-size:18px}
+.plw input{margin-top:28px;font:400 64px Anton,Impact,sans-serif;letter-spacing:.2em;text-align:center;width:360px;background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.2);border-radius:20px;color:#fff;padding:14px}
+#plm{margin-top:16px;min-height:24px;color:#e9c46a}
+.kpl{margin-top:18px;border:0;background:rgba(255,255,255,.1);color:#fff;border-radius:999px;padding:10px 16px;font-weight:800}
+.plstep{display:flex;gap:12px;align-items:center;margin:12px 0}.plstep>b{flex:none;width:30px;height:30px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center}.plstep code{font-weight:800;word-break:break-all}
+.plcode{font:400 54px Anton,Impact,sans-serif;letter-spacing:.12em;text-align:center;margin:6px 0 10px;color:var(--red)}
+
+.kino2{position:fixed;inset:0;z-index:999;background:#000;color:#fff;overflow:hidden;animation:plf .5s}.kino2.out{opacity:0;transition:opacity .35s}
+.kino2 .plbg{inset:-40px}
+.k2in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:max(28px,env(safe-area-inset-top)) 26px max(22px,env(safe-area-inset-bottom))}
+.kino2 .plpre{font-size:12px;margin-bottom:16px}
+.k2poster{width:46vw;max-width:230px;aspect-ratio:2/3;border-radius:14px;overflow:hidden;box-shadow:0 30px 70px -20px #000,0 0 0 1px rgba(255,255,255,.1);animation:plp 1.4s cubic-bezier(.2,.8,.2,1)}
+.k2poster img{width:100%;height:100%;object-fit:cover;display:block}
+.k2t{font:400 44px/1 Anton,Impact,sans-serif;text-transform:uppercase;margin-top:22px;text-shadow:0 8px 30px rgba(0,0,0,.6);animation:plp 1.4s .15s cubic-bezier(.2,.8,.2,1) both}
+.k2meta{margin-top:10px;font-size:14px;font-weight:700;opacity:.8;letter-spacing:.03em}
+.k2num{font:400 76px/1 Anton,Impact,sans-serif;color:#e9c46a;margin-top:26px;font-variant-numeric:tabular-nums}
+.kino2 .plbar{width:72%;margin-top:12px}
+.k2tip{margin-top:14px;font-size:16px;font-weight:700;opacity:.85;animation:plf .8s}
+.k2ctl{display:flex;gap:8px;margin-top:28px}.k2ctl button{border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#fff;border-radius:999px;padding:10px 14px;font-weight:800;font-size:13.5px;backdrop-filter:blur(8px)}
+.k2low{justify-content:flex-end}.kino2 .plleader b{font-size:32vh}.kino2 .plc1{width:78vw;height:78vw}.kino2 .plc2{width:66vw;height:66vw}
+.k2go .k2t{font-size:52px;margin-bottom:26px}.k2watch{width:100%;max-width:340px}.k2watch .wbtn.alt{color:#fff;border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.06)}.k2watch .wbtn:first-child{animation:pulse 1.6s infinite;font-size:18px;padding:16px}
 </style>
 </head>
 <body>
@@ -649,7 +712,7 @@ async function initDb(){
    D.prof={...D.prof,...remote};LS.set("prof",D.prof);
    if(miss.length){const body={};miss.forEach(k=>body[k]=D.prof[k]);q("app/prof",()=>db.doc("app/prof").update(body))}
   }else if(s.exists){const keep=Date.now()-PROF_T<4000&&ME&&D.prof[ME];D.prof=keep?{...remote,[ME]:D.prof[ME]}:remote;LS.set("prof",D.prof)}},()=>{});
- db.doc("live/now").onSnapshot(s=>{live.now=s.exists?{...s.data()}:null;onLive()},()=>{});
+ db.doc("live/now").onSnapshot(s=>{live.now=s.exists?{...s.data()}:null;onLive()},()=>{});db.doc("live/plat").onSnapshot(s=>{live.plat=s.exists?s.data():null},()=>{});
  COUPLE.forEach(k=>db.doc("live/p_"+k).onSnapshot(s=>{live.p[k]=s.exists?{...s.data()}:null;onLive()},()=>{}));
 }
 // older versions stored films under other ids: match by stored title
@@ -1276,27 +1339,83 @@ function bindMsgs(){const rd=key=>{const m=D.msgs[key];if(!m)return;m.r=1;writeL
  on("[data-mx]","click",e=>{rd(e.currentTarget.dataset.mx);keepScroll(home)})}
 
 // ===== 🎬 Kino odpočet (i na plátno přes HDMI) =====
-function cinemaCountdown(f){const ov=document.createElement("div");ov.className="kino";document.body.appendChild(ov);let t=60,stop=false;
- const tips=["Dojděte si pro pití 🥤","Zhasněte světla 💡","Mobily pryč 📵","Pohodlně se usaďte 🛋️","Ztište zvonění 🔕","Jídlo na stůl 🍿"];
- const close=()=>{stop=true;clearInterval(iv);ov.remove();try{wl&&wl.release()}catch(e){}};let wl=null;try{navigator.wakeLock&&navigator.wakeLock.request("screen").then(x=>wl=x).catch(()=>{})}catch(e){}
- const draw=()=>{if(stop)return;const big=t<=10;ov.innerHTML=`<div class="kbg" style="${f.p?`background-image:url(${IMG}w780${f.p})`:""}"></div><div class="kin">
-  <div class="ktop">Dnes uvádíme</div><div class="kt">${esc(f.t)}</div>
-  ${t>0?`<div class="kring ${big?"big":""}"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" class="kr0"/><circle cx="60" cy="60" r="54" class="kr1" style="stroke-dashoffset:${339.3*(1-t/(big?10:60))}"/></svg><b>${big?t:Math.floor(t/60)+":"+String(t%60).padStart(2,"0")}</b></div>
-  <div class="ktip">${big?"Za chvilku to začne…":tips[Math.floor((60-t)/10)%tips.length]}</div>`:`<div class="kgo">🍿 Pusťte to!</div>${watchBtns(f,2)}`}
-  <div class="kbtn">${t>10?`<button id="k10">Přeskočit na 10 s</button>`:""}<button id="kx">${t>0?"Zrušit":"Zavřít"}</button></div></div>`;
-  const b=ov.querySelector("#k10");if(b)b.onclick=()=>{t=10;draw()};ov.querySelector("#kx").onclick=close};
+function screenSend(f,end,st){if(!db)return;const sv=(()=>{const pl=LS.get("lastSetup",{}).plat||[];const p=[...f.pv].sort((a,b)=>pl.includes(b)-pl.includes(a))[0];const n=PNAME[p]||"",x=SVCS.find(z=>z[0].test(n));return p?{n:x?x[1]:n,c:x?x[2]:"#c4183a",u:x?x[3](f):`https://www.themoviedb.org${tpath(f.id)}/watch?locale=CZ`}:null})();
+ writeLive("live/screen",{st,end,ts:Date.now(),f:{id:f.id,t:f.t,ot:f.ot||"",y:f.y||0,p:f.p||"",g:GCZ[gl(f.g)[0]]||"",g2:GCZ[gl(f.g)[1]]||"",r:f.tv?0:(f.r||0),dr:(f.dr||[])[0]||"",c:(f.c||[]).slice(0,3).join(", "),o:(f.o||"").slice(0,240),tv:f.tv?1:0,sez:f.sez||0},sv},false).catch(()=>{})}
+const platOn=()=>{const x=live.plat;return!!(x&&Date.now()-x.ts<150e3)};
+function platLink(){const code=String(100000+Math.floor(Math.random()*900000));firebase.firestore().doc("pairs/kino"+code+"0000000000/app/link").set({pair:PAIR,ts:Date.now()}).catch(()=>{});
+ const url=location.origin+location.pathname+"#platno";
+ const sh=popSheet(`<h2>💻 Plátno na notebooku</h2><p class="sub">Stačí jednou. Pak se odpočet a film ukážou na plátně samy, když na mobilu ťukneš Začínáme.</p>
+ <div class="plstep"><b>1</b><span>Na notebooku otevři<br><code>${esc(url.replace(/^https?:\/\//,""))}</code></span></div>
+ <div class="plstep"><b>2</b><span>Zadej kód</span></div><div class="plcode">${code.slice(0,3)} ${code.slice(3)}</div>
+ <p class="small">Tip: dej si tu stránku na notebooku do záložek. Kód platí 15 minut.</p><button class="btn alt" id="sc">Hotovo</button>`);sh.querySelector("#sc").onclick=closeSheet}
+function cinemaCountdown(f){const ov=document.createElement("div");ov.className="kino2";document.body.appendChild(ov);let t=60,stop=false,mode="";screenSend(f,Date.now()+60e3,"cd");
+ const tips=["Zhasněte světla 💡","Mobily pryč 📵","Pohodlně se usaďte 🛋️","Ztište zvonění 🔕","Pití a jídlo na stůl 🍿","Deka připravená? 🧣"];
+ let wl=null;try{navigator.wakeLock&&navigator.wakeLock.request("screen").then(x=>wl=x).catch(()=>{})}catch(e){}
+ const close=()=>{stop=true;clearInterval(iv);ov.classList.add("out");setTimeout(()=>ov.remove(),350);try{wl&&wl.release()}catch(e){}};
+ const meta=[f.y,GCZ[gl(f.g)[0]],f.tv?sezTxt(f):f.r?mins(f.r):""].filter(Boolean).join("  ·  ");
+ const bg=`<div class="plbg kb" style="${f.p?`background-image:url(${IMG}w780${f.p})`:""}"></div><div class="plvig"></div><div class="plgrain"></div>`;
+ const ctl=()=>`<div class="k2ctl">${t>10?`<button id="k10">⏩ 10 s</button>`:""}<button id="kpl">${platOn()?"💻 Plátno ✓":"💻 Na plátno"}</button><button id="kx">${t>0?"Zrušit":"Zavřít"}</button></div>`;
+ const bind=()=>{const q=c=>ov.querySelector(c);if(q("#k10"))q("#k10").onclick=()=>{t=10;screenSend(f,Date.now()+10e3,"cd");draw()};
+  q("#kx").onclick=()=>{if(t>0)screenSend(f,0,"off");close()};q("#kpl").onclick=()=>{if(platOn())return toast("Běží i na plátně 👍");close();platLink()}};
+ const draw=()=>{if(stop)return;const m=t>10?"cd":t>0?"ld":"go";
+  if(m==="cd"&&mode==="cd"){ov.querySelector(".k2num").textContent=Math.floor(t/60)+":"+String(t%60).padStart(2,"0");ov.querySelector(".plbar i").style.width=(1-t/60)*100+"%";const tp=tips[Math.floor(t/10)%tips.length],e=ov.querySelector(".k2tip");if(e.textContent!==tp){e.textContent=tp;e.style.animation="none";e.offsetWidth;e.style.animation=""}return}
+  if(m==="ld"&&mode==="ld"){ov.querySelector(".plleader b").textContent=t;return}
+  mode=m;
+  if(m==="cd")ov.innerHTML=`${bg}<div class="k2in"><div class="plpre">Dnes uvádíme</div><div class="k2poster">${f.p?`<img src="${IMG}w500${f.p}" alt="">`:""}</div>
+   <div class="k2t">${esc(f.t)}</div><div class="k2meta">${esc(meta)}</div><div class="k2num">${Math.floor(t/60)}:${String(t%60).padStart(2,"0")}</div><div class="plbar"><i style="width:${(1-t/60)*100}%"></i></div><div class="k2tip">${tips[Math.floor(t/10)%tips.length]}</div>${ctl()}</div>`;
+  else if(m==="ld")ov.innerHTML=`<div class="plleader"><div class="plsweep"></div><i class="h"></i><i class="v"></i><div class="plc1"></div><div class="plc2"></div><b>${t}</b></div><div class="plgrain"></div><div class="k2in k2low">${ctl()}</div>`;
+  else ov.innerHTML=`${bg}<div class="k2in k2go"><div class="plpre">Film začíná</div><div class="k2t">${esc(f.t)}</div><div class="k2watch">${watchBtns(f,2)||`<p class="small" style="color:#fff;opacity:.8">Pusťte si to tam, kde to máte 🍿</p>`}</div>${ctl()}</div>`;
+  ov.firstElementChild&&ov.firstElementChild.classList.add("plfade");bind()};
  draw();const iv=setInterval(()=>{t--;if(t<=10&&t>0)buzz(t<=3?40:10);if(t===0){buzz([60,80,60,80,200]);clearInterval(iv)}draw()},1000)}
 
+
+// ===== 💻 Plátno: stránka na notebook (HDMI → projektor). Ukáže odpočet a pak hodí rovnou na Netflix =====
+function platno(){document.body.classList.add("plat");const P0=LS.get("platPair",null)||LS.get("pair",null);if(!P0)return platCode();platRun(P0)}
+function platCode(){document.body.innerHTML=`<div class="plw"><div class="pllogo">FÍĎA &amp; UNKA <span>kino</span></div><h1>Propoj plátno s mobilem</h1><p>V appce na mobilu ťukni u odpočtu na „💻 Promítat i na notebooku“ a opiš kód.</p>
+ <input id="plc" inputmode="numeric" maxlength="7" placeholder="000 000" autofocus><div id="plm"></div></div>`;
+ const i=document.getElementById("plc");i.oninput=async()=>{const c=i.value.replace(/\D/g,"");if(c.length<6)return;document.getElementById("plm").textContent="Propojuju…";
+  try{if(!firebase.apps.length)firebase.initializeApp(CFG.firebase);const x=await firebase.firestore().doc("pairs/kino"+c.slice(0,6)+"0000000000/app/link").get();const d=x.exists&&x.data();
+   if(!d||Date.now()-d.ts>15*6e4){document.getElementById("plm").textContent="Kód nesedí nebo vypršel. Vygeneruj na mobilu novej.";return}LS.set("platPair",d.pair);platRun(d.pair)}catch(e){document.getElementById("plm").textContent="Nepovedlo se, zkontroluj internet."}}}
+function platRun(P){if(!firebase.apps.length)firebase.initializeApp(CFG.firebase);const fs=firebase.firestore(),R=path=>fs.doc("pairs/"+P+"/"+path);
+ let SC=null,NOW=null,go=null,tick=null,shown="";const beat=()=>R("live/plat").set({ts:Date.now()}).catch(()=>{});beat();setInterval(beat,60e3);
+ document.body.innerHTML=`<div id="pl"></div><button id="plfs" title="Celá obrazovka">⛶</button>`;const el=document.getElementById("pl");
+ document.getElementById("plfs").onclick=()=>{const d=document.documentElement;(document.fullscreenElement?document.exitFullscreen():d.requestFullscreen&&d.requestFullscreen()).catch?.(()=>{})};
+ document.addEventListener("keydown",e=>{if(e.key==="f")document.getElementById("plfs").click()});
+ const img=(p,w)=>p?`${IMG}${w}${p}`:"";
+ const tips=["Zhasněte světla","Mobily pryč","Pohodlně se usaďte","Ztište zvonění","Pití a jídlo na stůl","Deka připravená?"];
+ const idle=()=>{const pl=NOW&&NOW.plan&&NOW.plan.day===new Date().toISOString().slice(0,10)?NOW.plan:null,f=pl&&BYID.get(pl.id);const tm=new Date().toLocaleTimeString("cs",{hour:"2-digit",minute:"2-digit"});
+  return`<div class="pli">${f&&f.p?`<div class="plbg" style="background-image:url(${img(f.p,"w780")})"></div>`:""}<div class="plgrain"></div><div class="plin"><div class="pllogo">FÍĎA &amp; UNKA <span>kino</span></div><div class="plclock">${tm}</div>
+  ${f?`<div class="pltonight">Dnes ${pl.at==="now"?"":"v "+pl.at+" "}uvádíme<b>${esc(f.t)}</b></div>`:`<div class="pltonight">Plátno je připravený<b>Až na mobilu ťukneš „Začínáme“, začne to tady.</b></div>`}</div></div>`};
+ const cd=(F,left)=>{const big=left<=10,m=Math.floor(left/60),s2=left%60,meta=[F.y,F.g,F.g2,F.tv?(F.sez?F.sez+". série":"seriál"):F.r?Math.floor(F.r/60)+" h "+F.r%60+" min":""].filter(Boolean).join("  ·  ");
+  if(big)return`<div class="pll"><div class="plbg" style="background-image:url(${img(F.p,"w780")})"></div><div class="plleader"><div class="plsweep"></div><i class="h"></i><i class="v"></i><div class="plc1"></div><div class="plc2"></div><b>${left}</b></div><div class="plgrain"></div></div>`;
+  return`<div class="plcd"><div class="plbg kb" style="background-image:url(${img(F.p,"w1280")})"></div><div class="plvig"></div><div class="plgrain"></div>
+  <div class="plrow"><div class="plposter"><img src="${img(F.p,"w500")}" alt=""></div><div class="plinfo"><div class="plpre">Dnes uvádíme</div><div class="plt">${esc(F.t)}</div>${F.ot&&F.ot!==F.t?`<div class="plot">${esc(F.ot)}</div>`:""}
+  <div class="plmeta">${esc(meta)}</div>${F.dr?`<div class="plcr">${F.tv?"Tvůrce":"Režie"} <b>${esc(F.dr)}</b>${F.c?`  ·  Hrají <b>${esc(F.c)}</b>`:""}</div>`:""}${F.o?`<p class="plo">${esc(F.o)}</p>`:""}</div></div>
+  <div class="plbot"><div class="pltip">${tips[Math.floor(left/10)%tips.length]}</div><div class="plnum">${m}:${String(s2).padStart(2,"0")}</div><div class="plbar"><i style="width:${(1-left/60)*100}%"></i></div></div></div>`};
+ const goS=(F,sv,n)=>`<div class="plgo"><div class="plbg" style="background-image:url(${img(F.p,"w1280")})"></div><div class="plvig"></div><div class="plin"><div class="plpre">Film začíná</div><div class="plt">${esc(F.t)}</div>
+  ${sv?`<a class="plbtn" href="${sv.u}" style="--c:${sv.c}">▶ Pustit na ${esc(sv.n)}</a><div class="plauto">${n>0?`Otevírám ${esc(sv.n)} za ${n} s · <a href="#" id="plstop">nechci</a>`:""}</div>`:`<div class="plauto">Pusťte si to tam, kde to máte 🍿</div>`}</div></div>`;
+ const draw=()=>{const now=Date.now();let html,key;
+  if(SC&&SC.st==="cd"&&SC.f){const left=Math.ceil((SC.end-now)/1000);
+   if(left>10){key="cd"+SC.f.id+SC.end;if(key===shown){const q=c=>el.querySelector(c);q(".plnum").textContent=Math.floor(left/60)+":"+String(left%60).padStart(2,"0");q(".plbar i").style.width=(1-left/60)*100+"%";const tp=tips[Math.floor(left/10)%tips.length];if(q(".pltip").textContent!==tp)q(".pltip").textContent=tp;return}html=cd(SC.f,left)}
+   else if(left>0){html=cd(SC.f,left);key="cl"+left}
+   else if(now-SC.end<5*6e4){if(go===null&&!SC.noauto)go=now+6000;const n=go?Math.max(0,Math.ceil((go-now)/1000)):-1;html=goS(SC.f,SC.sv,n);key="go"+n;
+    if(go&&n===0&&SC.sv){go=0;location.href=SC.sv.u;return}}}
+  if(!html){go=null;html=idle();key="idle"+new Date().getMinutes()+(NOW&&NOW.plan?NOW.plan.id:"")+BYID.size}
+  if(key===shown)return;const swap=shown.slice(0,2)!==key.slice(0,2);shown=key;el.innerHTML=html;if(swap)el.firstElementChild&&el.firstElementChild.classList.add("plfade");
+  const st=document.getElementById("plstop");if(st)st.onclick=e=>{e.preventDefault();go=0;SC.noauto=1;shown="";draw()}};
+ R("live/screen").onSnapshot(x=>{SC=x.exists?x.data():null;go=null;shown="";draw()},()=>{});
+ R("live/now").onSnapshot(x=>{NOW=x.exists?x.data():null;shown="";draw()},()=>{});
+ clearInterval(tick);tick=setInterval(draw,250);draw()}
 // ===== 🍕 Večer s kámošema: kolik lidí chceš, každej na svým mobilu =====
 let PARTY=null,PSID=null,PME=null,PUNSUB=null;
-function pdoc(sid){if(!firebase.apps.length)firebase.initializeApp(CFG.firebase);return firebase.firestore().doc("pairs/party_"+sid+"/app/party")}
+function pdoc(sid){if(!firebase.apps.length)firebase.initializeApp(CFG.firebase);return firebase.firestore().doc("pairs/"+(sid.length>=16?sid:"party"+sid.padEnd(15,"0"))+"/app/party")}
 const rid=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>"abcdefghijkmnpqrstuvwxyz23456789"[b%32]).join("");
 const partyUrl=sid=>location.origin+location.pathname+"#party="+sid;
 function pWrite(d){return pdoc(PSID).set(d,{merge:true}).catch(()=>toast("Nepovedlo se, zkontroluj internet"))}
 function pListen(sid){PSID=sid;LS.set("party",{sid,me:PME,ts:Date.now()});if(PUNSUB)PUNSUB();PUNSUB=pdoc(sid).onSnapshot(x=>{PARTY=x.exists?x.data():null;pRoute()},()=>{})}
 const pKeys=()=>Object.keys((PARTY&&PARTY.m)||{}).filter(k=>!PARTY.m[k].gone);
 const pIsHost=()=>PARTY&&PARTY.host===PME;
-function partyStart(){if(!CFG.firebase||!CFG.firebase.projectId)return toast("Chybí připojení k internetu");PME=ME;const sid=rid(8);PSID=sid;
+function partyStart(){if(!CFG.firebase||!CFG.firebase.projectId)return toast("Chybí připojení k internetu");PME=ME;const sid=rid(20);PSID=sid;
  pdoc(sid).set({sid,host:ME,kind:KIND,status:"lobby",ts:Date.now(),m:{[ME]:{n:nm(ME)}}}).then(()=>pListen(sid)).catch(()=>toast("Nepovedlo se založit večer"))}
 function pRoute(){const P=PARTY;
  if(!P||P.status==="end"){if(PUNSUB)PUNSUB();PUNSUB=null;LS.set("party",null);PARTY=null;S={};return render(`<div style="text-align:center;padding-top:8vh"><div style="font-size:54px">🍕</div><h2>Večer skončil</h2><p class="sub">Díky, že jste vybírali spolu.</p><button class="btn" id="h">OK</button></div>`,"flow"),$("#h").onclick=()=>PAIR&&ME?home():location.replace(location.pathname)}
@@ -2069,6 +2188,7 @@ async function boot2(){
  if("serviceWorker"in navigator){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{});navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!window.__rl&&["who","home","boot","err"].includes(view)){window.__rl=1;location.reload()}})}
  PAIR=readPair();
  {const pm=location.hash.match(/party=([a-z0-9]+)/);if(pm){if(PAIR)initDb();return partyJoin(pm[1])}}
+ if(location.hash.startsWith("#platno"))return platno();
  if(!PAIR)return pairScreen();
  if(!location.hash.includes(PAIR))history.replaceState(null,"","#p="+PAIR);
  boot2()})();
