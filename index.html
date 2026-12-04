@@ -449,6 +449,20 @@ body.plat{background:#000;overflow:hidden;cursor:none}body.plat:hover{cursor:def
 .plqr{background:#fff;padding:12px;border-radius:22px;margin:26px 0 18px}.plqr img{display:block;width:260px;height:260px}.plbig{font:400 64px Anton,Impact,sans-serif;letter-spacing:.14em;color:#e9c46a;margin-top:8px}
 .srow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.srow:first-child{border-top:0}.srow span{display:flex;flex-direction:column}.srow small{color:var(--soft);font-size:12.5px}.srow input[type=checkbox]{width:24px;height:24px;flex:none}
 .seg.sm button{padding:8px 10px;font-size:13px}.sm2{width:auto;padding:9px 14px;margin:0;font-size:14px}.k2on{margin-top:12px;font-size:13px;font-weight:800;color:#3ddc84}
+
+/* víc kina: světlo z projektoru, prach ve světle, filmovej pás, blikání */
+.beam{position:absolute;left:50%;top:-10%;width:140%;height:130%;transform:translateX(-50%);pointer-events:none;background:conic-gradient(from 180deg at 50% 0%,transparent 160deg,rgba(255,240,200,.10) 172deg,rgba(255,245,215,.18) 180deg,rgba(255,240,200,.10) 188deg,transparent 200deg);mix-blend-mode:screen;animation:bflk 4s infinite}
+@keyframes bflk{0%,100%{opacity:.9}7%{opacity:.6}9%{opacity:1}43%{opacity:.85}45%{opacity:.7}70%{opacity:1}}
+.dust{position:absolute;inset:0;pointer-events:none;overflow:hidden}.dust i{position:absolute;width:3px;height:3px;border-radius:50%;background:rgba(255,240,210,.8);box-shadow:0 0 6px rgba(255,240,210,.9);opacity:0;animation:dst 12s linear infinite}
+@keyframes dst{0%{opacity:0;transform:translate(0,0)}15%{opacity:.8}85%{opacity:.6}100%{opacity:0;transform:translate(60px,-120px)}}
+.strip{position:absolute;top:0;bottom:0;width:34px;z-index:3;pointer-events:none;background:#050505;opacity:.85}
+.strip::before{content:"";position:absolute;left:9px;right:9px;top:0;bottom:0;background:repeating-linear-gradient(180deg,transparent 0 10px,rgba(255,255,255,.22) 10px 26px,transparent 26px 36px);border-radius:3px;animation:sprk 1.2s linear infinite}
+.strip.l{left:0}.strip.r{right:0}@keyframes sprk{to{background-position:0 36px}}
+.flick{animation:flk 6s infinite}@keyframes flk{0%,100%{filter:brightness(1)}48%{filter:brightness(1)}49%{filter:brightness(.88)}50%{filter:brightness(1.04)}51%{filter:brightness(1)}}
+.flick2{animation:flk2 .18s steps(2) infinite}@keyframes flk2{50%{filter:brightness(.92) contrast(1.05)}}
+.scr{position:absolute;inset:0;z-index:4;pointer-events:none;background:repeating-linear-gradient(90deg,transparent 0 37%,rgba(0,0,0,.25) 37% 37.2%,transparent 37.2% 71%,rgba(255,255,255,.25) 71% 71.15%,transparent 71.15%);animation:scr .25s steps(3) infinite}
+@keyframes scr{33%{transform:translateX(-7%)}66%{transform:translateX(5%)}}
+.tkbig{font:400 64px/1 Anton,Impact,sans-serif;color:#e9c46a;text-align:center;margin:14px 0 2px;font-variant-numeric:tabular-nums}.tksub{text-align:center;font-size:13.5px;font-weight:700;opacity:.8;margin-bottom:4px}
 </style>
 </head>
 <body>
@@ -1036,7 +1050,7 @@ function home(){pcIco();
   return`<div class="tonight home"><div class="hh" style="margin:0 0 4px;display:flex;justify-content:space-between;align-items:baseline"><b>🌙 ${old?"Uložený na večer":"Na dnešní večer"}</b><button class="link" id="tnClr" style="padding:0;min-height:0;color:#d9c8ff">Zrušit</button></div><p class="small" style="margin:0 0 10px">${old?"Zůstalo vám to z minula. Kdykoliv si z toho vyberte.":hr>=16?"Na co máte teď chuť? Ťukněte a jedem.":"Vybráno přes den. Večer ťukněte na ten, na kterej bude nálada."}</p>
   <div class="tn3">${L.map(f=>`<button data-tn="${f.id}">${ps(f,"","",1)}<span>${esc(f.t)}</span><small>${esc(GCZ[gl(f.g)[0]]||"")}</small></button>`).join("")}</div></div>`})()}
  ${(()=>{const LQ=LS.get("lastQuiz",null);if(!LQ||LQ.picked||curPlan()||days(LQ.day)>3||(LQ.day===today()&&Date.now()-LQ.ts<2*36e5))return"";const L=(LQ.ids||[]).map(id=>BYID.get(id)).filter(f=>f&&!seenBy(f.id,ME)).slice(0,6);if(!L.length)return"";
-  return`<div class="news"><div class="hh" style="margin:0 0 4px;display:flex;justify-content:space-between;align-items:baseline"><b>🎬 ${(LQ.who||[]).length===1?(ME==="verca"?"Pustila jsi":"Pustil jsi"):"Pustili jste"} nakonec něco z kvízu?</b><button class="link" id="lqNo" style="padding:0;min-height:0">Nic</button></div><p class="small" style="margin:0 0 10px">${LQ.day===today()?"Dneska":"Minule"} vám kvíz nabídl tohle. Ťukni, co ${(LQ.who||[]).length===1?(ME==="verca"?"jsi viděla":"jsi viděl"):"jste viděli"}, a kvíz se z toho poučí.</p><div class="tn3">${L.map(f=>`<button data-lq="${f.id}" style="color:var(--ink)">${ps(f,"","",1)}<span>${esc(f.t)}</span></button>`).join("")}</div></div>`})()}
+  if(true)return"";return`<div class="news"><div class="hh" style="margin:0 0 4px;display:flex;justify-content:space-between;align-items:baseline"><b>🎬 ${(LQ.who||[]).length===1?(ME==="verca"?"Pustila jsi":"Pustil jsi"):"Pustili jste"} nakonec něco z kvízu?</b><button class="link" id="lqNo" style="padding:0;min-height:0">Nic</button></div><p class="small" style="margin:0 0 10px">${LQ.day===today()?"Dneska":"Minule"} vám kvíz nabídl tohle. Ťukni, co ${(LQ.who||[]).length===1?(ME==="verca"?"jsi viděla":"jsi viděl"):"jste viděli"}, a kvíz se z toho poučí.</p><div class="tn3">${L.map(f=>`<button data-lq="${f.id}" style="color:var(--ink)">${ps(f,"","",1)}<span>${esc(f.t)}</span></button>`).join("")}</div></div>`})()}
  ${curPlan()&&!S.showAll?"":nudge}${curPlan()&&!S.showAll?"":newsCard()}
  ${(()=>{if(curPlan()&&!S.showAll)return"";const T=tipsCalc();if(!T||!T.both.length)return"";const lab=f=>esc(GCZ[gl(f.g)[0]]||"")+(f.y?" · "+f.y:"");
   const F=T.both[0],rest=T.both.slice(1),fr=reasons(F,{players:[...COUPLE]}).filter(x=>!/^★/.test(x[1])).slice(0,3);
@@ -1157,7 +1171,7 @@ function handoff(next){
 function quiz(){
  const k=curKey();S.qs=S.qs||{};S.qraw=S.qraw||{};if(!S.qraw[k])S.qraw[k]=makeQuiz(S.setup&&S.setup.len,S.setup);if(!S.qs[k]||(S.qi===1&&S.qsMood&&S.qsMood[k]!==JSON.stringify((S.ans[k]||{}).mood||[]))){S.qsMood=S.qsMood||{};S.qsMood[k]=JSON.stringify((S.ans[k]||{}).mood||[]);S.qs[k]=trimQuiz(S.qraw[k],(S.ans[k]||{}).mood)}const QS=S.qs[k];const solo=S.mode!=="live"&&(S.players||[]).filter(x=>x).length===1;
  {const a0=S.ans[k]=S.ans[k]||{},sq=QS[S.qi],tv0=!!(S.qraw[k]&&S.qraw[k].tv);S.auto=S.auto||{};S.auto[k]=S.auto[k]||{};S.force=S.force||{};
-  if(sq&&LEARN.includes(sq.k)&&!(S.force[k]||[]).includes(sq.k)){const dv=qhDom(k,sq.k,tv0);if(dv){a0[sq.k]=dv;S.auto[k][sq.k]=sq;QS.splice(S.qi,1);if(S.qi>=QS.length)return quizDone();return quiz()}}
+  if(false&&sq&&LEARN.includes(sq.k)&&!(S.force[k]||[]).includes(sq.k)){const dv=qhDom(k,sq.k,tv0);if(dv){a0[sq.k]=dv;S.auto[k][sq.k]=sq;QS.splice(S.qi,1);if(S.qi>=QS.length)return quizDone();return quiz()}}
   if(sq&&(sq.skip&&sq.skip(a0)||(sq.k==="len"||sq.k==="slen")&&a0.focus==="sleepy"||sq.k==="critic"&&a0.fame==="hidden")){QS.splice(S.qi,1);if(S.qi>=QS.length)return quizDone();return quiz()}}
  if(QS[S.qi]&&QS[S.qi].slot){fillSlot(k,QS,S.qi,solo);if(S.qi>=QS.length)return quizDone();if(QS[S.qi].slot)return quiz()}
  S.ip=S.ip||{};S.ip[k]=S.ip[k]||[];if(S.qi>0)S.ip[k][S.qi]=inPlay(k);
@@ -1402,7 +1416,7 @@ function cinemaCountdown(f){const ov=document.createElement("div");ov.className=
  let wl=null;try{navigator.wakeLock&&navigator.wakeLock.request("screen").then(x=>wl=x).catch(()=>{})}catch(e){}
  const close=()=>{stop=true;clearInterval(iv);ov.classList.add("out");setTimeout(()=>ov.remove(),350);try{wl&&wl.release()}catch(e){}};
  const meta=[f.y,GCZ[gl(f.g)[0]],f.tv?sezTxt(f):f.r?mins(f.r):""].filter(Boolean).join("  ·  ");
- const bg=`<div class="plbg kb" style="${f.p?`background-image:url(${IMG}w780${f.p})`:""}"></div><div class="plvig"></div><div class="plgrain"></div>`;
+ const bg=`<div class="plbg kb" style="${f.p?`background-image:url(${IMG}w780${f.p})`:""}"></div><div class="beam"></div><div class="dust">${Array.from({length:16},(_,i)=>`<i style="left:${(i*37)%100}%;top:${(i*53)%100}%;animation-delay:-${(i*1.7)%12}s;animation-duration:${10+(i*3)%9}s"></i>`).join("")}</div><div class="plvig"></div><div class="plgrain"></div>`;
  const ctl=()=>`<div class="k2ctl">${t>10?`<button id="k10">⏩ 10 s</button>`:""}<button id="kx">${t>0?"Zrušit":"Zavřít"}</button></div>${platOn()?`<div class="k2on">💻 Běží i na plátně</div>`:""}`;
  const bind=()=>{const q=c=>ov.querySelector(c);if(q("#k10"))q("#k10").onclick=()=>{t=10;screenSend(f,Date.now()+10e3,"cd");draw()};
   q("#kx").onclick=()=>{if(t>0)screenSend(f,0,"off");close()};};
@@ -1412,7 +1426,7 @@ function cinemaCountdown(f){const ov=document.createElement("div");ov.className=
   mode=m;
   if(m==="cd")ov.innerHTML=`${bg}<div class="curt l"></div><div class="curt r"></div><div class="k2in"><div class="plpre">Dnes uvádíme</div><div class="k2poster">${f.p?`<img src="${IMG}w500${f.p}" alt="">`:""}</div>
    <div class="k2t">${esc(f.t)}</div><div class="k2meta">${esc(meta)}</div><div class="k2num">${Math.floor(t/60)}:${String(t%60).padStart(2,"0")}</div><div class="plbar"><i style="width:${(1-t/30)*100}%"></i></div><div class="k2tip">${tips[Math.floor(t/10)%tips.length]}</div>${ctl()}</div>`;
-  else if(m==="ld")ov.innerHTML=`<div class="plleader"><div class="plsweep"></div><i class="h"></i><i class="v"></i><div class="plc1"></div><div class="plc2"></div><b>${t}</b></div><div class="plgrain"></div><div class="k2in k2low">${ctl()}</div>`;
+  else if(m==="ld")ov.innerHTML=`<div class="plleader flick2"><div class="scr"></div><div class="plsweep"></div><i class="h"></i><i class="v"></i><div class="plc1"></div><div class="plc2"></div><b>${t}</b></div><div class="plgrain"></div><div class="k2in k2low">${ctl()}</div>`;
   else ov.innerHTML=`${bg}<div class="k2in k2go"><div class="plpre">Film začíná</div><div class="k2t">${esc(f.t)}</div><div class="k2watch">${platOn()?`<p style="opacity:.85">Běží na plátně 🍿</p>`:LS.get("playSelf",0)?`<p style="opacity:.85">Pusťte si to 🍿</p>`:watchBtns(f,2)||`<p class="small" style="color:#fff;opacity:.8">Pusťte si to tam, kde to máte 🍿</p>`}</div>${ctl()}</div>`;
   ov.firstElementChild&&ov.firstElementChild.classList.add("plfade");bind()};
  draw();const iv=setInterval(()=>{t--;if(t<=10&&t>0)buzz(t<=3?40:10);if(t===0){buzz([60,80,60,80,200]);clearInterval(iv)}draw()},1000)}
@@ -1436,20 +1450,22 @@ function platRun(P){if(!firebase.apps.length)firebase.initializeApp(CFG.firebase
  const idle=()=>{const pl=NOW&&NOW.plan&&NOW.plan.day===new Date().toISOString().slice(0,10)&&!NOW.plan.st?NOW.plan:null,f=pl&&(pl.fd||BYID.get(pl.id));const tm=new Date().toLocaleTimeString("cs",{hour:"2-digit",minute:"2-digit"});
   return`<div class="pli">${f&&f.p?`<div class="plbg" style="background-image:url(${img(f.p,"w780")})"></div>`:""}<div class="plgrain"></div><div class="plin"><div class="pllogo">FÍĎA &amp; UNKA <span>kino</span></div><div class="plclock">${tm}</div>
   ${f?`<div class="pltonight">Dnes ${pl.at==="now"?"":"v "+pl.at+" "}uvádíme<b>${esc(f.t)}</b>${pl.at!=="now"?`<em class="plin2">${(()=>{const[h,mm]=pl.at.split(":").map(Number),d=new Date();d.setHours(h,mm,0,0);const m=Math.ceil((d-Date.now())/6e4);return m>60?"za "+Math.floor(m/60)+" h "+(m%60)+" min · rozjede se to tady samo":m>0?"za "+m+" min · rozjede se to tady samo":""})()}</em>`:""}</div>`:`<div class="pltonight">Plátno je připravený<b>Na mobilu ťukni u filmu „▶ Pustit“ a pustí se to tady.</b></div>`}</div></div>`};
+ const hms=x=>{const h=Math.floor(x/3600),m=Math.floor(x%3600/60),q=x%60;return(h?h+":"+String(m).padStart(2,"0"):m)+":"+String(q).padStart(2,"0")};
+ const FX=`<div class="beam"></div><div class="dust">${Array.from({length:26},(_,i)=>`<i style="left:${(i*37)%100}%;top:${(i*53)%100}%;animation-delay:-${(i*1.7)%12}s;animation-duration:${10+(i*3)%9}s"></i>`).join("")}</div><div class="strip l"></div><div class="strip r"></div>`;
  const cd=(F,left)=>{const big=left<=10,m=Math.floor(left/60),s2=left%60,meta=[F.y,F.g,F.g2,F.tv?(F.sez?F.sez+". série":"seriál"):F.r?Math.floor(F.r/60)+" h "+F.r%60+" min":""].filter(Boolean).join("  ·  ");
-  if(big)return`<div class="pll"><div class="plbg" style="background-image:url(${img(F.p,"w780")})"></div><div class="plleader"><div class="plsweep"></div><i class="h"></i><i class="v"></i><div class="plc1"></div><div class="plc2"></div><b>${left}</b></div><div class="plgrain"></div></div>`;
-  return`<div class="plcd"><div class="curt l"></div><div class="curt r"></div><div class="plbg kb" style="background-image:url(${img(F.p,"w1280")})"></div><div class="plvig"></div><div class="plgrain"></div>
+  if(big)return`<div class="pll flick2"><div class="plbg" style="background-image:url(${img(F.p,"w780")})"></div><div class="plleader"><div class="scr"></div><div class="plsweep"></div><i class="h"></i><i class="v"></i><div class="plc1"></div><div class="plc2"></div><b>${left}</b></div><div class="plgrain"></div></div>`;
+  return`<div class="plcd flick"><div class="curt l"></div><div class="curt r"></div><div class="plbg kb" style="background-image:url(${img(F.p,"w1280")})"></div>${FX}<div class="plvig"></div><div class="plgrain"></div>
   <div class="plrow"><div class="plposter"><img src="${img(F.p,"w500")}" alt=""></div><div class="plinfo"><div class="plpre">Dnes uvádíme</div><div class="plt">${esc(F.t)}</div>${F.ot&&F.ot!==F.t?`<div class="plot">${esc(F.ot)}</div>`:""}
   <div class="plmeta">${esc(meta)}</div>${F.dr?`<div class="plcr">${F.tv?"Tvůrce":"Režie"} <b>${esc(F.dr)}</b>${F.c?`  ·  Hrají <b>${esc(F.c)}</b>`:""}</div>`:""}${F.o?`<p class="plo">${esc(F.o)}</p>`:""}</div></div>
-  <div class="plbot"><div class="pltip">${tips[Math.floor(left/10)%tips.length]}</div><div class="plnum">${m}:${String(s2).padStart(2,"0")}</div><div class="plbar"><i style="width:${(1-left/SPAN)*100}%"></i></div></div></div>`};
+  <div class="plbot"><div class="pltip">${left>90?"Začátek v "+new Date(SC.end).toLocaleTimeString("cs",{hour:"2-digit",minute:"2-digit"}):tips[Math.floor(left/10)%tips.length]}</div><div class="plnum">${hms(left)}</div><div class="plbar"><i style="width:${(1-left/SPAN)*100}%"></i></div></div></div>`};
  const goS=(F,sv,n)=>`<div class="plgo"><div class="plbg" style="background-image:url(${img(F.p,"w1280")})"></div><div class="plvig"></div><div class="plin"><div class="plpre">Film začíná</div><div class="plt">${esc(F.t)}</div>
   ${!sv?`<div class="plauto">Pusťte si to 🍿</div>`:""}${sv?`<a class="plbtn" href="${sv.u}" style="--c:${sv.c}">▶ Pustit na ${esc(sv.n)}</a><div class="plauto">${n>0?`Otevírám ${esc(sv.n)} za ${n} s · <a href="#" id="plstop">nechci</a>`:""}</div>`:""}</div>${!sv?`<div class="plblack"></div>`:""}</div>`;
  const draw=()=>{const now=Date.now();let html,key;
   const PL=NOW&&NOW.plan&&NOW.plan.day===new Date().toISOString().slice(0,10)&&NOW.plan.at&&NOW.plan.at!=="now"&&NOW.plan.fd?NOW.plan:null;let T0=0;if(PL){const[h,mm]=PL.at.split(":").map(Number),d=new Date();d.setHours(h,mm,0,0);T0=+d}
-  if(PL&&T0&&!(SC&&SC.ts>PL.ts&&SC.st!=="off")&&now>=T0-30e3&&now<T0+5*6e4){SC={st:"cd",f:PL.fd,sv:PL.sv,end:T0,ts:T0-30e3,auto:1};SPAN=30}
+  if(PL&&T0&&!(SC&&SC.ts>PL.ts&&SC.st!=="off")&&now>=T0-4*36e5&&now<T0+5*6e4){SC={st:"cd",f:PL.fd,sv:PL.sv,end:T0,ts:PL.ts,auto:1};SPAN=Math.max(30,(T0-PL.ts)/1000)}
   if(SC&&SC.st==="play"&&SC.f&&now-SC.ts<5*6e4){if(SC.sv&&!SC.done&&now-SC.ts<30e3){SC.done=1;location.href=SC.sv.u;return}html=goS(SC.f,SC.sv,-1)+"";key="pl"+SC.ts}
   else if(SC&&SC.st==="cd"&&SC.f){const left=Math.ceil((SC.end-now)/1000);
-   if(left>10){key="cd"+SC.f.id+SC.end;if(key===shown){const q=c=>el.querySelector(c);q(".plnum").textContent=Math.floor(left/60)+":"+String(left%60).padStart(2,"0");q(".plbar i").style.width=(1-left/SPAN)*100+"%";const tp=tips[Math.floor(left/10)%tips.length];if(q(".pltip").textContent!==tp)q(".pltip").textContent=tp;return}html=cd(SC.f,left)}
+   if(left>10){key="cd"+SC.f.id+SC.end;if(key===shown){const q=c=>el.querySelector(c);q(".plnum").textContent=hms(left);q(".plbar i").style.width=(1-left/SPAN)*100+"%";const tp=left>90?"Začátek v "+new Date(SC.end).toLocaleTimeString("cs",{hour:"2-digit",minute:"2-digit"}):tips[Math.floor(left/10)%tips.length];if(q(".pltip").textContent!==tp)q(".pltip").textContent=tp;return}html=cd(SC.f,left)}
    else if(left>0){html=cd(SC.f,left);key="cl"+left}
    else if(now-SC.end<5*6e4){if(go===null&&!SC.noauto)go=now+6000;const n=go?Math.max(0,Math.ceil((go-now)/1000)):-1;html=goS(SC.f,SC.sv,n);key="go"+n;
     if(go&&n===0&&SC.sv){go=0;location.href=SC.sv.u;return}}}
@@ -1563,7 +1579,7 @@ function planCard(){const p=curPlan();if(!p)return"";const f=BYID.get(p.id),t0=p
  <div class="tkh">🎟️ ${p.at==="now"?"Dneska":"Dneska v "+p.at} · <span id="cdT">${p.st?"běží 🍿":cdTxt(t0)}</span></div>
  <div style="display:flex;gap:14px;align-items:center">${ps(f,"","width:86px;height:129px;border-radius:12px;flex:none;box-shadow:0 10px 24px -10px #000",1)}<div style="min-width:0"><b class="ft">${esc(f.t)}</b>
  <div class="small" style="color:rgba(255,255,255,.75)">${eveSet(f).map(x=>esc(x[1])).slice(0,2).join("<br>")}</div></div></div>
- ${p.st?(early?`<button class="tkswap" id="tkSwap">😕 Nesedí to? Vyměnit za zálohu</button>`:""):`<button class="fgo" id="tkPlay">▶ Pustit${platOn()?" na plátně":""}</button>`}
+ ${p.st?(early?`<button class="tkswap" id="tkSwap">😕 Nesedí to? Vyměnit za zálohu</button>`:""):p.at!=="now"&&Date.now()<t0?`<div class="tkbig" id="cdBig">${(()=>{const x=Math.max(0,Math.round((t0-Date.now())/1000)),h=Math.floor(x/3600),m=Math.floor(x%3600/60),q=x%60;return(h?h+":"+String(m).padStart(2,"0"):m)+":"+String(q).padStart(2,"0")})()}</div><div class="tksub">${platOn()?"💻 Na plátně se to v "+p.at+" rozjede samo":"Začátek v "+p.at}</div><button class="tkswap" id="tkPlay">▶ Pustit hned</button>`:`<button class="fgo" id="tkPlay">▶ Pustit${platOn()?" na plátně":""}</button>`}
  <div style="display:flex;justify-content:space-between;margin-top:8px"><button class="link" id="tkSet" style="padding:0;color:#fff;opacity:.8">Večerní set ›</button><button class="link" id="tkX" style="padding:0;color:#fff;opacity:.6">Zrušit lístek</button></div></div></div>`}
 function bindPlan(){const p=curPlan();if(!p)return;const f=BYID.get(p.id);
  if($("#tkLink"))$("#tkLink").onclick=platLink;if($("#tkPlay"))$("#tkPlay").onclick=()=>{p.st=Date.now();p.ts=Date.now();PLAN=p;savePlan();home();goPlay(f)};
@@ -1576,7 +1592,7 @@ function bindPlan(){const p=curPlan();if(!p)return;const f=BYID.get(p.id);
   sh.querySelector("#sc").onclick=closeSheet;sh.querySelectorAll("[data-sw]").forEach(b=>b.onclick=()=>{const id=+b.dataset.sw,who=p.who||COUPLE;closeSheet();
    saveSeen(p.id,{t:0,f:0,v:0});const pt={d:today()};if(who.length===2)pt.t=1;who.forEach(k=>pt[sk(k)]=1);saveSeen(id,pt);
    PLAN={...p,id,bk:p.bk.filter(x=>x!==id),st:Date.now(),ts:Date.now()};savePlan();toast("Vyměněno 🍿");home()})};
- clearInterval(window._cdT);window._cdT=setInterval(()=>{const e=$("#cdT");if(!e){clearInterval(window._cdT);return}if(!p.st)e.textContent=cdTxt(planTime(p))},30e3)}
+ clearInterval(window._cdT);window._cdT=setInterval(()=>{const e=$("#cdT");if(!e){clearInterval(window._cdT);return}if(!p.st)e.textContent=cdTxt(planTime(p));const b=$("#cdBig");if(b){const x=Math.max(0,Math.round((planTime(p)-Date.now())/1000)),h=Math.floor(x/3600),m=Math.floor(x%3600/60),q=x%60;b.textContent=(h?h+":"+String(m).padStart(2,"0"):m)+":"+String(q).padStart(2,"0");if(!x)home()}},1000)}
 
 // ================= modal / join / wheel / want / backup =================
 function popSheet(html){closeSheet();const bg=document.createElement("div");bg.className="sheet-bg";const sh=document.createElement("div");sh.className="sheet";armBack();sh.innerHTML=`<div class="grab"></div>${html}`;bg.onclick=closeSheet;document.body.append(bg,sh);return sh}
