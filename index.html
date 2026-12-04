@@ -586,8 +586,11 @@ const nm=k=>NAMES[k]||(S.guests||{})[k]||k;
 const queues={};
 let warnedCloud=false;const SYNC={server:false,cloudN:null,last:0,err:""};
 function q(path,fn){queues[path]=(queues[path]||Promise.resolve()).then(fn).catch(e=>{console.warn(path,e);SYNC.err=(e&&(e.code||e.message))||"chyba";if(e&&e.code==="invalid_argument")canWrite=false;if(e&&e.code==="permission-denied"&&!warnedCloud){warnedCloud=true;toast("Nejde uložit do cloudu, druhej to neuvidí")}})}
+// film z kvízu se počítá, i když ho vybereš až pak ručně (do 3 dnů)
+function qPicked(id){const LQ=LS.get("lastQuiz",null);if(!LQ||LQ.picked||!(LQ.ids||[]).includes(id))return;LQ.picked=id;Object.entries(LQ.ans||{}).forEach(([k,a])=>qhAdd(k,a,LQ.tv,1));LS.set("lastQuiz",LQ)}
 function saveSeen(id,patch){
- {const LQ=LS.get("lastQuiz",null);if(LQ&&LQ.id===id)COUPLE.forEach(k=>{const r=patch["r"+sk(k)];if(r&&!LQ.done[k]&&LQ.ans[k]){LQ.done[k]=1;qhAdd(k,LQ.ans[k],LQ.tv,r>=4?1:r<=2.5?-2:0);LS.set("lastQuiz",LQ)}})}
+ {const LQ0=LS.get("lastQuiz",null);if(LQ0&&!LQ0.picked&&(patch.t||patch.f||patch.v)&&days(LQ0.day)<=3)qPicked(id)}
+ {const LQ=LS.get("lastQuiz",null);if(LQ&&LQ.picked===id)COUPLE.forEach(k=>{const r=patch["r"+sk(k)];if(r&&!LQ.done[k]&&LQ.ans[k]){LQ.done[k]=1;qhAdd(k,LQ.ans[k],LQ.tv,r>=4?1:r<=2.5?-2:0);LS.set("lastQuiz",LQ)}})}
  const cur=D.seen[id]||{},f=BYID.get(id)||EXTRA.get(id);if(f&&!BYID.has(id)&&!cur.fx)patch={...patch,fx:{t:f.t,y:f.y,d:f.d,g:f.g,p:f.p,ol:f.ol,r:f.r}};D.seen[id]={...cur,...patch,tt:cur.tt||(f&&f.t)||""};LS.set("seen",D.seen);
  if(!db)return;const ref=db.doc("app/seen"),body={films:{[id]:D.seen[id]}};
  q("app/seen",async()=>{try{await ref.update(body)}catch(e){if(e.code==="invalid_argument")await ref.set({films:D.seen});else throw e}})}
@@ -918,6 +921,8 @@ function home(){
  ${(()=>{if(curPlan()&&!S.showAll)return"";const tn=LS.get("tonight",null),ln2=live.now&&live.now.tday===today()&&live.now.tonight;const ids=[...new Set([...(tn&&tn.ids||[]),...(ln2||[])])],old=tn&&tn.day!==today();const L=ids.map(id=>BYID.get(id)).filter(f=>f&&!together(f.id));if(!L.length)return"";
   return`<div class="tonight home"><div class="hh" style="margin:0 0 4px;display:flex;justify-content:space-between;align-items:baseline"><b>🌙 ${old?"Uložený na večer":"Na dnešní večer"}</b><button class="link" id="tnClr" style="padding:0;min-height:0;color:#d9c8ff">Zrušit</button></div><p class="small" style="margin:0 0 10px">${old?"Zůstalo vám to z minula. Kdykoliv si z toho vyberte.":hr>=16?"Na co máte teď chuť? Ťukněte a jedem.":"Vybráno přes den. Večer ťukněte na ten, na kterej bude nálada."}</p>
   <div class="tn3">${L.map(f=>`<button data-tn="${f.id}">${ps(f,"","",1)}<span>${esc(f.t)}</span><small>${esc(GCZ[gl(f.g)[0]]||"")}</small></button>`).join("")}</div></div>`})()}
+ ${(()=>{const LQ=LS.get("lastQuiz",null);if(!LQ||LQ.picked||curPlan()||days(LQ.day)>3||(LQ.day===today()&&Date.now()-LQ.ts<2*36e5))return"";const L=(LQ.ids||[]).map(id=>BYID.get(id)).filter(f=>f&&!seenBy(f.id,ME)).slice(0,6);if(!L.length)return"";
+  return`<div class="news"><div class="hh" style="margin:0 0 4px;display:flex;justify-content:space-between;align-items:baseline"><b>🎬 ${(LQ.who||[]).length===1?(ME==="verca"?"Pustila jsi":"Pustil jsi"):"Pustili jste"} nakonec něco z kvízu?</b><button class="link" id="lqNo" style="padding:0;min-height:0">Nic</button></div><p class="small" style="margin:0 0 10px">${LQ.day===today()?"Dneska":"Minule"} vám kvíz nabídl tohle. Ťukni, co ${(LQ.who||[]).length===1?(ME==="verca"?"jsi viděla":"jsi viděl"):"jste viděli"}, a kvíz se z toho poučí.</p><div class="tn3">${L.map(f=>`<button data-lq="${f.id}" style="color:var(--ink)">${ps(f,"","",1)}<span>${esc(f.t)}</span></button>`).join("")}</div></div>`})()}
  ${curPlan()&&!S.showAll?"":nudge}${curPlan()&&!S.showAll?"":newsCard()}
  ${(()=>{if(curPlan()&&!S.showAll)return"";const T=tipsCalc();if(!T||!T.both.length)return"";const lab=f=>esc(GCZ[gl(f.g)[0]]||"")+(f.y?" · "+f.y:"");
   const F=T.both[0],rest=T.both.slice(1),fr=reasons(F,{players:[...COUPLE]}).filter(x=>!/^★/.test(x[1])).slice(0,3);
@@ -954,7 +959,8 @@ function home(){
  if($("#pend"))$("#pend").onclick=()=>sheet(+pend[0]);if($("#wantP"))$("#wantP").onclick=wantPick;if($("#tipsR"))$("#tipsR").onclick=()=>{TIPS=null;LS.set(CK("tipsC"),null);home()};
  if($(".feat"))$(".feat").onclick=e=>{if(e.target.closest("#tipGo"))return;sheet(+$(".feat").dataset.fid)};
  if($("#tipGo"))$("#tipGo").onclick=e=>{e.stopPropagation();const st=LS.get("lastSetup",{});S={mode:"quick",players:[...COUPLE],ans:{},bans:{},setup:{where:"home",time:"any",seen:"fresh",plat:st.plat||[],rent:!!st.rent}};chosen(+$(".feat").dataset.fid)};if($("#wrapB"))$("#wrapB").onclick=wrapped;
- if($("#joinL"))$("#joinL").onclick=()=>{S.liveSid=ln.sid;routeLive()};bindPlan();if($("#showAll"))$("#showAll").onclick=()=>{S.showAll=1;keepScroll(home)};
+ if($("#joinL"))$("#joinL").onclick=()=>{S.liveSid=ln.sid;routeLive()};bindPlan();on("[data-lq]","click",e=>{const id=+e.currentTarget.dataset.lq,LQ=LS.get("lastQuiz",{}),who=(LQ.who&&LQ.who.length?LQ.who:[ME]);const pt={d:LQ.day||today()};if(who.length===2)pt.t=1;who.forEach(k=>pt[sk(k)]=1);qPicked(id);saveSeen(id,pt);buzz(15);toast("Díky! Dej mu hvězdy 👇");sheet(id)});
+ if($("#lqNo"))$("#lqNo").onclick=()=>{const LQ=LS.get("lastQuiz",null);if(LQ){LQ.picked=-1;LS.set("lastQuiz",LQ)}keepScroll(home)};if($("#showAll"))$("#showAll").onclick=()=>{S.showAll=1;keepScroll(home)};
  on("[data-tn]","click",e=>{const id=+e.currentTarget.dataset.tn,tn=LS.get("tonight",null);if(tn)LS.set("tonight",{...tn,ids:tn.ids.filter(x=>x!==id)});st=LS.get("lastSetup",{});S={mode:"quick",players:[...COUPLE],ans:{},bans:{},setup:{where:"home",time:"any",seen:"fresh",plat:st.plat||[],rent:!!st.rent}};chosen(id)});
  if($("#tnClr"))$("#tnClr").onclick=()=>{LS.set("tonight",null);if(live.now&&live.now.tonight)try{writeLive("live/now",{tonight:null},true)}catch(e){}home()};
  if($("#endL"))$("#endL").onclick=()=>endLive()}
@@ -1122,6 +1128,8 @@ async function swipeDone(){
 function results(){
  const P=S.players,sw=S.sw;if(S.markedRound!==(S.resRound||S.cand.join())){S.markedRound=S.resRound||S.cand.join();if(S.mode!=="live"||live.now?.host===ME)markShown(S.cand,sw,P.filter(k=>sw[k]))}
  const rk=S.cand.filter(id=>BYID.get(id)).map(id=>({f:BYID.get(id),y:P.filter(k=>sw[k]&&sw[k][id]).length})).sort((a,b)=>b.y-a.y);
+ {S.qid=S.qid||Date.now();const o=LS.get("lastQuiz",null);if(!o||o.qid!==S.qid){const A={};Object.entries(S.ans||{}).forEach(([k,a])=>{if(NAMES[k]&&a)A[k]=a});
+  LS.set("lastQuiz",{qid:S.qid,day:today(),ts:Date.now(),tv:!!Object.values(S.qraw||{}).some(x=>x&&x.tv),ids:rk.filter(x=>x.y>0).concat(rk.filter(x=>!x.y)).slice(0,10).map(x=>x.f.id),ans:A,done:{},picked:null,who:P.filter(k=>NAMES[k])})}}
  const LV=S.mode==="live"&&live.now,vetoed=new Set((LV?live.now.vetoed:S.vetoed)||[]),vetoBy=(LV?live.now.vetoBy:S.vetoBy)||{};
  const m0=rk.filter(x=>x.y===P.length),top0=m0.length?m0:rk.filter(x=>rk[0]&&x.y===rk[0].y&&x.y>0);
  const keepV=L=>{const r=L.filter(x=>!vetoed.has(x.f.id));return r.length?r:L};const m=keepV(m0),top=keepV(top0);
@@ -1174,7 +1182,7 @@ async function chosen(id){
  if(S.mode==="live")await writeLive("live/now",{status:"done",pick:id,ts:Date.now()},true);
  const who=S.mode==="live"||S.mode==="quick"?COUPLE:S.players.filter(k=>NAMES[k]);
  const patch={d:today()};if(who.length===2)patch.t=1;who.forEach(k=>patch[sk(k)]=1);saveSeen(id,patch);
- {const tvq=!!Object.values(S.qraw||{}).some(x=>x&&x.tv);const A={};Object.entries(S.ans||{}).forEach(([k,a])=>{if(NAMES[k]&&a){A[k]=a;qhAdd(k,a,tvq,1)}});if(Object.keys(A).length)LS.set("lastQuiz",{id,tv:tvq,ans:A,done:{}})}
+ qPicked(id);
  // záloha pro případ, že to po pár minutách nesedne
  const tn=LS.get("tonight",null),sw=S.sw||{},yes=x=>Object.values(sw).some(v=>v&&v[x]);
  const bk=[...((tn&&tn.ids)||[]),...((S.cand||[]).filter(yes)),...((S.cand||[])),...(((TIPS&&TIPS.both)||[]).map(g=>g.id))].filter((x,i,a)=>x!==id&&a.indexOf(x)===i&&BYID.get(x)&&!together(x)).slice(0,3);
