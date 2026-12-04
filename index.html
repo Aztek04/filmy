@@ -875,7 +875,7 @@ function sheet(id){
  const bg=document.createElement("div");bg.className="sheet-bg";const sh=document.createElement("div");sh.className="sheet";armBack();
  const draw=()=>{const s=D.seen[id]||{};const tb=(key,label,cls)=>(ME&&key===sk(COUPLE.find(k=>k!==ME)))?`<span class="tgb ro ${s[key]?"on":""}"><span class="bx">${s[key]?"✓":""}</span>${label}</span>`:`<button class="tgb ${cls||""} ${s[key]?"on":""}" data-k="${key}"><span class="bx">${s[key]?"✓":""}</span>${label}</button>`;
   sh.innerHTML=`<div class="grab"></div>${X&&X.backdrop_path?`<div class="bd" style="background-image:url(${IMG}w780${X.backdrop_path})"></div>`:""}<div class="card" style="box-shadow:none;border:0;background:transparent">${bigCard(f)}</div>
-  ${ME&&!f.k&&!(f.d>today())&&!together(id)?`<button class="btn kgo1" id="playNow">🎬 Pustit teď</button>`:""}
+  ${ME&&!f.k&&!(f.d>today())?`<button class="btn kgo1" id="playNow">🎬 Pustit teď${together(id)?" znova":""}</button><p class="small" style="text-align:center;margin:6px 0 0">Spustí odpočet${platOn()?" na mobilu i na plátně":""} a pak to pustíte</p>`:""}
   ${ME&&!seenBy(id,ME)?`<button class="btn teal" id="iSaw">✓ Viděl${ME==="verca"?"a":""} jsem to${f.tv?" celý":""}</button>`:""}
   ${f.tv?(()=>{const z=s.sz||0;return s.dn?`<div class="tvtrack done"><span>✅ <b>Dokoukáno</b>${z?" · "+z+". série":""}</span><button class="link" id="tvRe">Koukáme znova</button></div>`
    :`<div class="tvtrack"><div><b>${z?"Koukáme · "+z+". série":"Rozkoukat"}</b><span class="small">${z?"Až dokoukáte sérii, dej +":"Ukáže se na Domů v Rozkoukaný"}</span></div>
@@ -898,7 +898,7 @@ function sheet(id){
   tvB("#szM",()=>{const z=(D.seen[id]||{}).sz||0;saveSeen(id,{sz:Math.max(0,z-1)});draw()});
   tvB("#tvDone",()=>{saveSeen(id,{dn:1,t:1,f:1,v:1,d:today()});toast("Dokoukáno 🎉 Dejte hvězdy");draw()});
   tvB("#tvRe",()=>{saveSeen(id,{dn:0,sz:1});draw()});
-  if(sh.querySelector("#playNow"))sh.querySelector("#playNow").onclick=()=>{closeSheet();const who=[...COUPLE],pt={d:today(),t:1};who.forEach(k=>pt[sk(k)]=1);saveSeen(id,pt);qPicked(id);
+  if(sh.querySelector("#playNow"))sh.querySelector("#playNow").onclick=()=>{closeSheet();const who=[...COUPLE],pt={d:today(),t:1,...(together(id)?{od:0}:{})};who.forEach(k=>pt[sk(k)]=1);saveSeen(id,pt);qPicked(id);
    PLAN={id,day:today(),at:"now",ts0:Date.now(),bk:[],who,solo:false,kino:false,st:Date.now(),ts:Date.now()};savePlan();home();cinemaCountdown(f)};
   bindStars(sh,()=>setTimeout(draw,150));if(sh.querySelector("#odNow"))sh.querySelector("#odNow").onclick=()=>{saveSeen(id,{od:0,d:today()});toast("Uloženo jako dnešní");draw()};if(sh.querySelector("#iSaw"))sh.querySelector("#iSaw").onclick=()=>{saveSeen(id,{[sk(ME)]:1,...((D.seen[id]||{}).d?{}:{d:today(),od:1})});buzz(10);toast("Uloženo, dej hvězdy");draw()};
   sh.querySelector("#shClose").onclick=closeSheet};
