@@ -437,6 +437,7 @@ body.plat{background:#000;overflow:hidden;cursor:none}body.plat:hover{cursor:def
 .k2self{margin-top:18px;border:0;background:none;color:#fff;opacity:.85;font-weight:700;font-size:14px}.k2self i{font-style:normal;text-decoration:underline;opacity:.6;margin-left:6px}
 
 .pcd{display:block;margin:8px auto 0;font-size:14px}
+.tkpl{display:block;width:100%;margin-top:10px;border:1px dashed rgba(255,255,255,.35);background:rgba(255,255,255,.06);color:#fff;border-radius:14px;padding:11px;font-weight:800;text-align:center;font-size:14.5px}div.tkpl{border-style:solid;opacity:.8}
 .kgo1{background:linear-gradient(135deg,#e9c46a,#c4183a);color:#fff;font-size:18px;box-shadow:0 14px 34px -12px rgba(196,24,58,.8);margin-top:12px}
 .curt{position:absolute;top:0;bottom:0;width:51%;z-index:4;pointer-events:none;background:repeating-linear-gradient(90deg,#5a0614 0,#8e0f24 3%,#b3142e 5%,#7a0b1d 8%,#4a0410 10%);box-shadow:inset 0 -40px 80px rgba(0,0,0,.6)}
 .curt.l{left:0;animation:cl 2.4s .3s cubic-bezier(.7,0,.2,1) forwards}.curt.r{right:0;animation:cr 2.4s .3s cubic-bezier(.7,0,.2,1) forwards}
@@ -1543,9 +1544,11 @@ function planCard(){const p=curPlan();if(!p)return"";const f=BYID.get(p.id),t0=p
  <div class="tkh">🎟️ ${p.at==="now"?"Dneska":"Dneska v "+p.at} · <span id="cdT">${p.st?"běží 🍿":cdTxt(t0)}</span></div>
  <div style="display:flex;gap:14px;align-items:center">${ps(f,"","width:86px;height:129px;border-radius:12px;flex:none;box-shadow:0 10px 24px -10px #000",1)}<div style="min-width:0"><b class="ft">${esc(f.t)}</b>
  <div class="small" style="color:rgba(255,255,255,.75)">${eveSet(f).map(x=>esc(x[1])).slice(0,2).join("<br>")}</div></div></div>
- ${p.st?(early?`<button class="tkswap" id="tkSwap">😕 Nesedí to? Vyměnit za zálohu</button>`:""):`${watchBtns(f,2)}<button class="fgo" id="tkGo" style="margin-top:8px">🎬 Začínáme</button>`}
+ ${p.st?(early?`<button class="tkswap" id="tkSwap">😕 Nesedí to? Vyměnit za zálohu</button>`:""):`${platOn()?`<button class="fgo" id="tkPlay">▶ Pustit na notebooku</button>`:watchBtns(f,2)}<button class="fgo" id="tkGo" style="margin-top:8px">🎬 Začínáme s odpočtem</button>`}
+ ${platOn()?`<div class="tkpl">💻 Notebook připojenej ✓</div>`:`<button class="tkpl" id="tkLink">💻 Propojit s notebookem</button>`}
  <div style="display:flex;justify-content:space-between;margin-top:8px"><button class="link" id="tkSet" style="padding:0;color:#fff;opacity:.8">Večerní set ›</button><button class="link" id="tkX" style="padding:0;color:#fff;opacity:.6">Zrušit lístek</button></div></div></div>`}
 function bindPlan(){const p=curPlan();if(!p)return;const f=BYID.get(p.id);
+ if($("#tkLink"))$("#tkLink").onclick=platLink;if($("#tkPlay"))$("#tkPlay").onclick=()=>{p.st=Date.now();p.ts=Date.now();PLAN=p;savePlan();playNow(f);home()};
  if($("#tkGo"))$("#tkGo").onclick=()=>{p.st=Date.now();p.ts=Date.now();PLAN=p;savePlan();home();cinemaCountdown(f)};
  if($("#tkSet"))$("#tkSet").onclick=()=>{const sh=popSheet(`<h2>🍿 Večerní set</h2><p class="sub">K filmu ${esc(f.t)}</p><div class="eset">${eveSet(f).map(x=>`<div><small>${x[0]}</small><span>${esc(x[1])}</span></div>`).join("")}</div>${f.r?`<p class="small">Film má ${mins(f.tv?f.r*2:f.r)}${p.at!=="now"?", skončí kolem "+hm(planTime(p)+(f.tv?f.r*2:f.r)*6e4):""}.</p>`:""}<button class="btn alt" id="sc">Zavřít</button>`);sh.querySelector("#sc").onclick=closeSheet};
  if($("#tkX"))$("#tkX").onclick=()=>{const sh=popSheet(`<h2>Zrušit lístek?</h2><p class="sub">Film zůstane označenej jako viděnej jen když ho opravdu dokoukáte. Teď se odznačí.</p><button class="btn" id="y">Zrušit</button><button class="btn alt" id="n">Nechat</button>`);
