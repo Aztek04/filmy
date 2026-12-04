@@ -444,10 +444,15 @@ body.plat{background:#000;overflow:hidden;cursor:none}body.plat:hover{cursor:def
 @keyframes cl{to{transform:translateX(-102%)}}@keyframes cr{to{transform:translateX(102%)}}
 .plt,.k2t{text-shadow:none!important;filter:drop-shadow(0 8px 24px rgba(0,0,0,.55));background:linear-gradient(100deg,#fff 40%,#ffe9b0 50%,#fff 60%);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:plp 1.6s .25s cubic-bezier(.2,.8,.2,1) both,shine 5s 2.5s ease-in-out infinite}
 @keyframes shine{0%{background-position:100% 0}50%,100%{background-position:0 0}}
+.pcb{border:0;background:rgba(255,255,255,.12);color:#fff;width:40px;height:40px;border-radius:50%;font-size:18px;margin-left:auto;margin-right:8px;filter:grayscale(1);opacity:.6;position:relative}.pcb.on{filter:none;opacity:1;background:rgba(45,200,120,.25)}.pcb.on::after{content:"";position:absolute;right:4px;top:4px;width:9px;height:9px;border-radius:50%;background:#3ddc84;box-shadow:0 0 0 2px var(--red)}
+.pccode{font:400 40px Anton,Impact,sans-serif;letter-spacing:.18em;text-align:center;margin:8px 0}
+.plqr{background:#fff;padding:12px;border-radius:22px;margin:26px 0 18px}.plqr img{display:block;width:260px;height:260px}.plbig{font:400 64px Anton,Impact,sans-serif;letter-spacing:.14em;color:#e9c46a;margin-top:8px}
+.srow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.srow:first-child{border-top:0}.srow span{display:flex;flex-direction:column}.srow small{color:var(--soft);font-size:12.5px}.srow input[type=checkbox]{width:24px;height:24px;flex:none}
+.seg.sm button{padding:8px 10px;font-size:13px}.sm2{width:auto;padding:9px 14px;margin:0;font-size:14px}.k2on{margin-top:12px;font-size:13px;font-weight:800;color:#3ddc84}
 </style>
 </head>
 <body>
-<header class="hdr"><button class="bkb" id="hBack" aria-label="Zpět" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><button class="logo" id="logo"><b>FÍĎA &amp; UNKA</b><span>filmy</span></button><button class="me" id="meBtn" aria-label="Profil a nastavení"></button></header>
+<header class="hdr"><button class="bkb" id="hBack" aria-label="Zpět" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><button class="logo" id="logo"><b>FÍĎA &amp; UNKA</b><span>filmy</span></button><button class="pcb" id="pcBtn" aria-label="Notebook" hidden>💻</button><button class="me" id="meBtn" aria-label="Profil a nastavení"></button></header>
 <main id="app"><div class="view"><h2>Chystám kino…</h2><p class="sub">Načítám filmy.</p></div></main>
 <nav class="tabs" id="tabs">
  <button data-t="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg>Domů</button>
@@ -725,7 +730,7 @@ async function initDb(){
    D.prof={...D.prof,...remote};LS.set("prof",D.prof);
    if(miss.length){const body={};miss.forEach(k=>body[k]=D.prof[k]);q("app/prof",()=>db.doc("app/prof").update(body))}
   }else if(s.exists){const keep=Date.now()-PROF_T<4000&&ME&&D.prof[ME];D.prof=keep?{...remote,[ME]:D.prof[ME]}:remote;LS.set("prof",D.prof)}},()=>{});
- db.doc("live/now").onSnapshot(s=>{live.now=s.exists?{...s.data()}:null;onLive()},()=>{});db.doc("live/plat").onSnapshot(s=>{live.plat=s.exists?s.data():null},()=>{});
+ db.doc("live/now").onSnapshot(s=>{live.now=s.exists?{...s.data()}:null;onLive()},()=>{});db.doc("live/plat").onSnapshot(s=>{live.plat=s.exists?s.data():null;pcIco()},()=>{});setInterval(pcIco,30e3);
  COUPLE.forEach(k=>db.doc("live/p_"+k).onSnapshot(s=>{live.p[k]=s.exists?{...s.data()}:null;onLive()},()=>{}));
 }
 // older versions stored films under other ids: match by stored title
@@ -879,8 +884,8 @@ function sheet(id){
  const bg=document.createElement("div");bg.className="sheet-bg";const sh=document.createElement("div");sh.className="sheet";armBack();
  const draw=()=>{const s=D.seen[id]||{};const tb=(key,label,cls)=>(ME&&key===sk(COUPLE.find(k=>k!==ME)))?`<span class="tgb ro ${s[key]?"on":""}"><span class="bx">${s[key]?"✓":""}</span>${label}</span>`:`<button class="tgb ${cls||""} ${s[key]?"on":""}" data-k="${key}"><span class="bx">${s[key]?"✓":""}</span>${label}</button>`;
   sh.innerHTML=`<div class="grab"></div>${X&&X.backdrop_path?`<div class="bd" style="background-image:url(${IMG}w780${X.backdrop_path})"></div>`:""}<div class="card" style="box-shadow:none;border:0;background:transparent">${bigCard(f)}</div>
-  ${ME&&!f.k&&!(f.d>today())?`<button class="btn kgo1" id="playGo">▶ Pustit${together(id)?" znova":""}${platOn()?" na notebooku":""}</button><button class="link pcd" id="playNow">🎬 nebo s odpočtem jako v kině</button>
-   <div class="plan2"><span>🕗 Naplánovat na</span><div class="tktimes l">${["19:30","20:00","20:30","21:00"].map(x=>`<button data-plan="${x}">${x}</button>`).join("")}<label class="tmc">⏰<input type="time" id="planT" aria-label="Jinej čas"></label></div></div>`:""}
+  ${ME&&!f.k&&!(f.d>today())?`<button class="btn kgo1" id="playGo">▶ Pustit${together(id)?" znova":""}${platOn()?" na plátně":""}</button>
+   <button class="link pcd" id="laterT">🕗 na později</button><div class="plan2" id="laterB" hidden><div class="tktimes l">${["19:30","20:00","20:30","21:00"].map(x=>`<button data-plan="${x}">${x}</button>`).join("")}<label class="tmc">⏰<input type="time" id="planT" aria-label="Jinej čas"></label></div></div>`:""}
   ${ME&&!seenBy(id,ME)?`<button class="btn teal" id="iSaw">✓ Viděl${ME==="verca"?"a":""} jsem to${f.tv?" celý":""}</button>`:""}
   ${f.tv?(()=>{const z=s.sz||0;return s.dn?`<div class="tvtrack done"><span>✅ <b>Dokoukáno</b>${z?" · "+z+". série":""}</span><button class="link" id="tvRe">Koukáme znova</button></div>`
    :`<div class="tvtrack"><div><b>${z?"Koukáme · "+z+". série":"Rozkoukat"}</b><span class="small">${z?"Až dokoukáte sérii, dej +":"Ukáže se na Domů v Rozkoukaný"}</span></div>
@@ -906,7 +911,8 @@ function sheet(id){
   const startIt=()=>{closeSheet();const who=[...COUPLE],pt={d:today(),t:1,...(together(id)?{od:0}:{})};who.forEach(k=>pt[sk(k)]=1);saveSeen(id,pt);qPicked(id);
    PLAN={id,day:today(),at:"now",ts0:Date.now(),bk:[],who,solo:false,kino:false,st:Date.now(),ts:Date.now()};savePlan();home()};
   if(sh.querySelector("#playNow"))sh.querySelector("#playNow").onclick=()=>{startIt();cinemaCountdown(f)};
-  if(sh.querySelector("#playGo"))sh.querySelector("#playGo").onclick=()=>{startIt();playNow(f)};
+  if(sh.querySelector("#playGo"))sh.querySelector("#playGo").onclick=()=>{startIt();goPlay(f)};
+  if(sh.querySelector("#laterT"))sh.querySelector("#laterT").onclick=e=>{e.currentTarget.hidden=true;sh.querySelector("#laterB").hidden=false};
   const planAt=at=>{if(!at)return;closeSheet();const who=[...COUPLE],pt={d:today(),t:1,...(together(id)?{od:0}:{})};who.forEach(k=>pt[sk(k)]=1);saveSeen(id,pt);qPicked(id);
    PLAN={id,day:today(),at,bk:[],who,solo:false,kino:false,st:0,ts:Date.now(),fd:fData(f),sv:svData(f)};savePlan();buzz([20,40,20]);toast("Naplánováno na "+at+" ✓"+(platOn()?" Notebook se v čas sám rozjede.":""));home()};
   sh.querySelectorAll("[data-plan]").forEach(b=>b.onclick=()=>planAt(b.dataset.plan));
@@ -1000,7 +1006,7 @@ function tipsCalc(){
   tmdb(tpath(+id)+"/recommendations").then(d=>{const L=(d.results||[]).map(x=>BYID.get(isTV(src)?OFF+x.id:x.id)).filter(f=>f&&f.n>=(isTV(src)?100:250)&&!(f.col&&seqBlocked(f,COUPLE))&&!seenBy(f.id,"filip")&&!seenBy(f.id,"verca")&&!(D.seen[f.id]||{}).xf&&!(D.seen[f.id]||{}).xv).slice(0,12);
    if(L.length>=3){TIPS.bc={src,L};saveT();if(view==="home"&&!document.querySelector(".sheet"))keepScroll(home)}}).catch(()=>{})}
  return TIPS}
-function home(){
+function home(){pcIco();
  S={};const ln=liveActive(),hr=new Date().getHours(),mo=new Date().getMonth(),ver=ME==="verca"?"a":"";
  const greet=(hr<10?"Dobré ráno":hr<18?"Ahoj":"Dobrej večer")+(ME?", "+(ME==="filip"?"Filipe":"Verčo"):"");
  const TV=KIND==="tv",KF=f=>f&&!!f.tv===TV,W=TV?"seriál":"film";
@@ -1367,13 +1373,25 @@ const fData=f=>({id:f.id,t:f.t,ot:f.ot||"",y:f.y||0,p:f.p||"",g:GCZ[gl(f.g)[0]]|
 function screenSend(f,end,st){if(!db)return;const sv=LS.get("playSelf",0)?null:(()=>{const pl=LS.get("lastSetup",{}).plat||[];const p=[...f.pv].sort((a,b)=>pl.includes(b)-pl.includes(a))[0];const n=PNAME[p]||"",x=SVCS.find(z=>z[0].test(n));return p?{n:x?x[1]:n,c:x?x[2]:"#c4183a",u:x?x[3](f):`https://www.themoviedb.org${tpath(f.id)}/watch?locale=CZ`}:null})();
  writeLive("live/screen",{st,end,ts:Date.now(),f:{id:f.id,t:f.t,ot:f.ot||"",y:f.y||0,p:f.p||"",g:GCZ[gl(f.g)[0]]||"",g2:GCZ[gl(f.g)[1]]||"",r:f.tv?0:(f.r||0),dr:(f.dr||[])[0]||"",c:(f.c||[]).slice(0,3).join(", "),o:(f.o||"").slice(0,240),tv:f.tv?1:0,sez:f.sez||0},sv},false).catch(()=>{})}
 const platOn=()=>{const x=live.plat;return!!(x&&Date.now()-x.ts<150e3)};
-function platLink(){const code=String(100000+Math.floor(Math.random()*900000));firebase.firestore().doc("pairs/kino"+code+"0000000000/app/link").set({pair:PAIR,ts:Date.now()}).catch(()=>{});
+function platLink(){const sh=popSheet(`<h2>💻 Propojit notebook</h2>
+ <div class="plstep"><b>1</b><span>Na notebooku otevři <code>aztek04.github.io/filmy/kino</code></span></div>
+ <div class="plstep"><b>2</b><span>Naskenuj foťákem QR kód z notebooku, nebo sem napiš číslo, co tam svítí</span></div>
+ <input id="pcCode" inputmode="numeric" maxlength="7" placeholder="000 000" class="pccode"><div id="pcMsg" class="small" style="text-align:center;min-height:20px"></div><button class="btn alt" id="sc">Zavřít</button>`);
+ sh.querySelector("#sc").onclick=closeSheet;const i=sh.querySelector("#pcCode");i.oninput=()=>{const c=i.value.replace(/\D/g,"");if(c.length===6)pcConfirm(c,sh.querySelector("#pcMsg"))}}
+async function pcConfirm(c,msg){try{const r=firebase.firestore().doc("pairs/kino"+c+"0000000000/app/link"),x=await r.get();if(!x.exists||Date.now()-(x.data().ts||0)>30*6e4){if(msg)msg.textContent="Tohle číslo na notebooku nesvítí. Zkontroluj ho.";return false}
+  await r.set({pair:PAIR,ok:Date.now()},{merge:true});buzz([20,40,20]);toast("💻 Notebook propojenej ✓");closeSheet();setTimeout(pcIco,3000);return true}catch(e){if(msg)msg.textContent="Nepovedlo se, zkontroluj internet.";return false}}
+function platLinkOld(){const code=String(100000+Math.floor(Math.random()*900000));firebase.firestore().doc("pairs/kino"+code+"0000000000/app/link").set({pair:PAIR,ts:Date.now()}).catch(()=>{});
  const url=location.origin+location.pathname+"#platno",full=url+"="+code;
  const sh=popSheet(`<h2>💻 Plátno na notebooku</h2><p class="sub">Stačí jednou. Pak se odpočet a film ukážou na plátně samy, když na mobilu ťukneš Začínáme.</p>
  <div class="plstep"><b>1</b><span>Na notebooku otevři<br><code>${esc(url.replace(/^https?:\/\//,""))}</code></span></div>
  <div class="plstep"><b>2</b><span>Zadej kód</span></div><div class="plcode">${code.slice(0,3)} ${code.slice(3)}</div>
  <button class="btn" id="plsh">📤 Poslat odkaz do notebooku</button><p class="small">Pošli si ho třeba do Messengeru nebo mailem a na notebooku ho jen otevři, nic nepíšeš. Pak si stránku dej do záložek, propojení už zůstane. Kód platí 15 minut.</p><button class="btn alt" id="sc">Hotovo</button>`);
  sh.querySelector("#sc").onclick=closeSheet;sh.querySelector("#plsh").onclick=async()=>{try{if(navigator.share)await navigator.share({title:"Plátno · Fíďa & Unka",url:full});else{await navigator.clipboard.writeText(full);toast("Odkaz zkopírovanej")}}catch(e){}}}
+function pcIco(){const b=document.getElementById("pcBtn");if(!b||document.body.classList.contains("plat"))return;b.hidden=!ME;b.classList.toggle("on",platOn());b.onclick=pcSheet}
+function pcSheet(){if(!platOn())return platLink();const sh=popSheet(`<h2>💻 Notebook je připojenej</h2><p class="sub">Když ťukneš u filmu ▶ Pustit, pustí se to na plátně.</p><button class="btn alt" id="sc">Super</button><button class="link" id="pcOff" style="display:block;margin:10px auto 0">Propojit jinej notebook</button>`);
+ sh.querySelector("#sc").onclick=closeSheet;sh.querySelector("#pcOff").onclick=()=>{closeSheet();platLink()}}
+// ▶ Pustit: jedno tlačítko. Odpočet a kde se pouští je v Nastavení
+function goPlay(f){if(LS.get("cdOn",1))cinemaCountdown(f);else playNow(f)}
 function playNow(f){buzz([20,40,20]);const self=LS.get("playSelf",0);
  if(platOn()){screenSend(f,Date.now(),"play");toast(self?"Na notebooku ✓ Pusť si to v přehrávači 🍿":"Pouštím na notebooku ✓");return}
  const pl=LS.get("lastSetup",{}).plat||[],p=[...f.pv].sort((a,b)=>pl.includes(b)-pl.includes(a))[0],n=PNAME[p]||"",x=SVCS.find(z=>z[0].test(n));
@@ -1385,9 +1403,9 @@ function cinemaCountdown(f){const ov=document.createElement("div");ov.className=
  const close=()=>{stop=true;clearInterval(iv);ov.classList.add("out");setTimeout(()=>ov.remove(),350);try{wl&&wl.release()}catch(e){}};
  const meta=[f.y,GCZ[gl(f.g)[0]],f.tv?sezTxt(f):f.r?mins(f.r):""].filter(Boolean).join("  ·  ");
  const bg=`<div class="plbg kb" style="${f.p?`background-image:url(${IMG}w780${f.p})`:""}"></div><div class="plvig"></div><div class="plgrain"></div>`;
- const ctl=()=>`${t>0?`<button class="k2self" id="kself">${LS.get("playSelf",0)?"🎞️ Pouštím ze svýho přehrávače":"▶ Pouštím ve službě (Netflix…)"} <i>změnit</i></button>`:""}<div class="k2ctl">${t>10?`<button id="k10">⏩ 10 s</button>`:""}<button id="kpl">${platOn()?"💻 Plátno ✓":"💻 Na plátno"}</button><button id="kx">${t>0?"Zrušit":"Zavřít"}</button></div>`;
+ const ctl=()=>`<div class="k2ctl">${t>10?`<button id="k10">⏩ 10 s</button>`:""}<button id="kx">${t>0?"Zrušit":"Zavřít"}</button></div>${platOn()?`<div class="k2on">💻 Běží i na plátně</div>`:""}`;
  const bind=()=>{const q=c=>ov.querySelector(c);if(q("#k10"))q("#k10").onclick=()=>{t=10;screenSend(f,Date.now()+10e3,"cd");draw()};
-  q("#kx").onclick=()=>{if(t>0)screenSend(f,0,"off");close()};if(q("#kself"))q("#kself").onclick=()=>{LS.set("playSelf",LS.get("playSelf",0)?0:1);screenSend(f,Date.now()+t*1000,"cd");buzz(8);mode="";draw()};q("#kpl").onclick=()=>{if(platOn())return toast("Běží i na plátně 👍");close();platLink()}};
+  q("#kx").onclick=()=>{if(t>0)screenSend(f,0,"off");close()};};
  const draw=()=>{if(stop)return;const m=t>10?"cd":t>0?"ld":"go";
   if(m==="cd"&&mode==="cd"){ov.querySelector(".k2num").textContent=Math.floor(t/60)+":"+String(t%60).padStart(2,"0");ov.querySelector(".plbar i").style.width=(1-t/30)*100+"%";const tp=tips[Math.floor(t/10)%tips.length],e=ov.querySelector(".k2tip");if(e.textContent!==tp){e.textContent=tp;e.style.animation="none";e.offsetWidth;e.style.animation=""}return}
   if(m==="ld"&&mode==="ld"){ov.querySelector(".plleader b").textContent=t;return}
@@ -1395,18 +1413,19 @@ function cinemaCountdown(f){const ov=document.createElement("div");ov.className=
   if(m==="cd")ov.innerHTML=`${bg}<div class="curt l"></div><div class="curt r"></div><div class="k2in"><div class="plpre">Dnes uvádíme</div><div class="k2poster">${f.p?`<img src="${IMG}w500${f.p}" alt="">`:""}</div>
    <div class="k2t">${esc(f.t)}</div><div class="k2meta">${esc(meta)}</div><div class="k2num">${Math.floor(t/60)}:${String(t%60).padStart(2,"0")}</div><div class="plbar"><i style="width:${(1-t/30)*100}%"></i></div><div class="k2tip">${tips[Math.floor(t/10)%tips.length]}</div>${ctl()}</div>`;
   else if(m==="ld")ov.innerHTML=`<div class="plleader"><div class="plsweep"></div><i class="h"></i><i class="v"></i><div class="plc1"></div><div class="plc2"></div><b>${t}</b></div><div class="plgrain"></div><div class="k2in k2low">${ctl()}</div>`;
-  else ov.innerHTML=`${bg}<div class="k2in k2go"><div class="plpre">Film začíná</div><div class="k2t">${esc(f.t)}</div><div class="k2watch">${LS.get("playSelf",0)?`<p style="opacity:.85">Pusťte si to 🍿</p>`:watchBtns(f,2)||`<p class="small" style="color:#fff;opacity:.8">Pusťte si to tam, kde to máte 🍿</p>`}</div>${ctl()}</div>`;
+  else ov.innerHTML=`${bg}<div class="k2in k2go"><div class="plpre">Film začíná</div><div class="k2t">${esc(f.t)}</div><div class="k2watch">${platOn()?`<p style="opacity:.85">Běží na plátně 🍿</p>`:LS.get("playSelf",0)?`<p style="opacity:.85">Pusťte si to 🍿</p>`:watchBtns(f,2)||`<p class="small" style="color:#fff;opacity:.8">Pusťte si to tam, kde to máte 🍿</p>`}</div>${ctl()}</div>`;
   ov.firstElementChild&&ov.firstElementChild.classList.add("plfade");bind()};
  draw();const iv=setInterval(()=>{t--;if(t<=10&&t>0)buzz(t<=3?40:10);if(t===0){buzz([60,80,60,80,200]);clearInterval(iv)}draw()},1000)}
 
 
 // ===== 💻 Plátno: stránka na notebook (HDMI → projektor). Ukáže odpočet a pak hodí rovnou na Netflix =====
-function platno(){document.body.classList.add("plat");const m=location.hash.match(/platno=(\d{6})/);if(m){history.replaceState(null,"","#platno");return platCode(m[1])}const P0=LS.get("platPair",null);if(!P0)return platCode();platRun(P0)}
-function platCode(pre){document.body.innerHTML=`<div class="plw"><div class="pllogo">FÍĎA &amp; UNKA <span>kino</span></div><h1>Propoj plátno s mobilem</h1><p>Na mobilu na lístku ťukni „💻 Propojit s notebookem“ a sem napiš 6místnej kód, co ti ukáže.</p>
- <input id="plc" inputmode="numeric" maxlength="7" placeholder="000 000" autofocus><div id="plm"></div></div>`;
- const i=document.getElementById("plc");if(pre){i.value=pre;setTimeout(()=>i.oninput(),0)}i.oninput=async()=>{const c=i.value.replace(/\D/g,"");if(c.length<6)return;document.getElementById("plm").textContent="Propojuju…";
-  try{if(!firebase.apps.length)firebase.initializeApp(CFG.firebase);const x=await firebase.firestore().doc("pairs/kino"+c.slice(0,6)+"0000000000/app/link").get();const d=x.exists&&x.data();
-   if(!d||Date.now()-d.ts>15*6e4){document.getElementById("plm").textContent="Kód nesedí nebo vypršel. Vygeneruj na mobilu novej.";return}LS.set("platPair",d.pair);platRun(d.pair)}catch(e){document.getElementById("plm").textContent="Nepovedlo se, zkontroluj internet."}}}
+function platno(){document.body.classList.add("plat");const P0=LS.get("platPair",null);if(!P0)return platCode();platRun(P0)}
+function platCode(){const code=String(100000+Math.floor(Math.random()*900000)),url=location.origin+location.pathname+"#kino="+code;
+ if(!firebase.apps.length)firebase.initializeApp(CFG.firebase);const r=firebase.firestore().doc("pairs/kino"+code+"0000000000/app/link");r.set({ts:Date.now()}).catch(()=>{});
+ document.body.innerHTML=`<div class="plw"><div class="pllogo">FÍĎA &amp; UNKA <span>kino</span></div><h1>Propoj plátno s mobilem</h1>
+ <div class="plqr"><img alt="" src="https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=10&data=${encodeURIComponent(url)}"></div>
+ <p>Naskenuj QR kód foťákem v mobilu.<br>Nebo v appce ťukni nahoře na <b>💻</b> a napiš</p><div class="plbig">${code.slice(0,3)} ${code.slice(3)}</div><div id="plm"></div></div>`;
+ const un=r.onSnapshot(x=>{const d=x.exists&&x.data();if(d&&d.pair){un();LS.set("platPair",d.pair);platRun(d.pair)}},()=>{})}
 function platRun(P){if(!firebase.apps.length)firebase.initializeApp(CFG.firebase);const fs=firebase.firestore(),R=path=>fs.doc("pairs/"+P+"/"+path);
  let SC=null,NOW=null,go=null,tick=null,shown="",SPAN=30;const beat=()=>R("live/plat").set({ts:Date.now()}).catch(()=>{});beat();setInterval(beat,60e3);
  document.body.innerHTML=`<div id="pl"></div><button id="plfs" title="Celá obrazovka">⛶</button>`;const el=document.getElementById("pl");
@@ -1532,10 +1551,10 @@ function ticket(f){
  ${p.kino?"":`<div class="small" style="opacity:.8;margin-bottom:6px">Kdy začnete?</div><div class="tktimes">${[["now","Hned"],["19:30","19:30"],["20:00","20:00"],["20:30","20:30"],["21:00","21:00"]].map(o=>`<button data-at="${o[0]}" class="${p.at===o[0]?"on":""}">${o[1]}</button>`).join("")}</div>`}
  </div></div>
  ${p.kino?"":`<h3>🍿 Večerní set</h3><div class="eset">${eveSet(f).map(x=>`<div><small>${x[0]}</small><span>${esc(x[1])}</span></div>`).join("")}</div>`}
- ${p.kino?"":now?watchBtns(f):`<a class="btn alt" href="${calUrl(f,t0)}" target="_blank" rel="noopener" style="text-decoration:none">📅 Připomenout v kalendáři</a>`}
+ ${p.kino||now?"":`<a class="btn alt" href="${calUrl(f,t0)}" target="_blank" rel="noopener" style="text-decoration:none">📅 Připomenout v kalendáři</a>`}
  <p class="small" style="text-align:center">${now?"Tak jedem! 🍿":"Lístek visí na Domů s odpočtem. "+(p.solo?"":"Uvidí ho i "+esc(nm(COUPLE.find(k=>k!==ME)||"verca"))+".")}</p>
- ${now&&!p.kino?`<button class="btn kgo1" id="tkNow">🎬 Začínáme</button><button class="btn alt" id="h">Až za chvilku</button>`:`<button class="btn" id="h">Hotovo</button>`}`,"flow");BACK=home;
- if($("#tkNow"))$("#tkNow").onclick=()=>{p.st=Date.now();p.ts=Date.now();PLAN=p;savePlan();home();cinemaCountdown(f)};
+ ${now&&!p.kino?`<button class="btn kgo1" id="tkNow">▶ Pustit${platOn()?" na plátně":""}</button><button class="btn alt" id="h">Až za chvilku</button>`:`<button class="btn" id="h">Hotovo</button>`}`,"flow");BACK=home;
+ if($("#tkNow"))$("#tkNow").onclick=()=>{p.st=Date.now();p.ts=Date.now();PLAN=p;savePlan();home();goPlay(f)};
  on(".tktimes button","click",e=>{p.at=e.currentTarget.dataset.at;p.ts=Date.now();if(p.at==="now")p.ts0=Date.now();else delete p.ts0;savePlan();buzz(8);keepScroll(draw)});
  $("#h").onclick=home};draw()}
 // karta lístku na Domů: odpočet, set, pustit, pojistka
@@ -1544,11 +1563,10 @@ function planCard(){const p=curPlan();if(!p)return"";const f=BYID.get(p.id),t0=p
  <div class="tkh">🎟️ ${p.at==="now"?"Dneska":"Dneska v "+p.at} · <span id="cdT">${p.st?"běží 🍿":cdTxt(t0)}</span></div>
  <div style="display:flex;gap:14px;align-items:center">${ps(f,"","width:86px;height:129px;border-radius:12px;flex:none;box-shadow:0 10px 24px -10px #000",1)}<div style="min-width:0"><b class="ft">${esc(f.t)}</b>
  <div class="small" style="color:rgba(255,255,255,.75)">${eveSet(f).map(x=>esc(x[1])).slice(0,2).join("<br>")}</div></div></div>
- ${p.st?(early?`<button class="tkswap" id="tkSwap">😕 Nesedí to? Vyměnit za zálohu</button>`:""):`${platOn()?`<button class="fgo" id="tkPlay">▶ Pustit na notebooku</button>`:watchBtns(f,2)}<button class="fgo" id="tkGo" style="margin-top:8px">🎬 Začínáme s odpočtem</button>`}
- ${platOn()?`<div class="tkpl">💻 Notebook připojenej ✓</div>`:`<button class="tkpl" id="tkLink">💻 Propojit s notebookem</button>`}
+ ${p.st?(early?`<button class="tkswap" id="tkSwap">😕 Nesedí to? Vyměnit za zálohu</button>`:""):`<button class="fgo" id="tkPlay">▶ Pustit${platOn()?" na plátně":""}</button>`}
  <div style="display:flex;justify-content:space-between;margin-top:8px"><button class="link" id="tkSet" style="padding:0;color:#fff;opacity:.8">Večerní set ›</button><button class="link" id="tkX" style="padding:0;color:#fff;opacity:.6">Zrušit lístek</button></div></div></div>`}
 function bindPlan(){const p=curPlan();if(!p)return;const f=BYID.get(p.id);
- if($("#tkLink"))$("#tkLink").onclick=platLink;if($("#tkPlay"))$("#tkPlay").onclick=()=>{p.st=Date.now();p.ts=Date.now();PLAN=p;savePlan();playNow(f);home()};
+ if($("#tkLink"))$("#tkLink").onclick=platLink;if($("#tkPlay"))$("#tkPlay").onclick=()=>{p.st=Date.now();p.ts=Date.now();PLAN=p;savePlan();home();goPlay(f)};
  if($("#tkGo"))$("#tkGo").onclick=()=>{p.st=Date.now();p.ts=Date.now();PLAN=p;savePlan();home();cinemaCountdown(f)};
  if($("#tkSet"))$("#tkSet").onclick=()=>{const sh=popSheet(`<h2>🍿 Večerní set</h2><p class="sub">K filmu ${esc(f.t)}</p><div class="eset">${eveSet(f).map(x=>`<div><small>${x[0]}</small><span>${esc(x[1])}</span></div>`).join("")}</div>${f.r?`<p class="small">Film má ${mins(f.tv?f.r*2:f.r)}${p.at!=="now"?", skončí kolem "+hm(planTime(p)+(f.tv?f.r*2:f.r)*6e4):""}.</p>`:""}<button class="btn alt" id="sc">Zavřít</button>`);sh.querySelector("#sc").onclick=closeSheet};
  if($("#tkX"))$("#tkX").onclick=()=>{const sh=popSheet(`<h2>Zrušit lístek?</h2><p class="sub">Film zůstane označenej jako viděnej jen když ho opravdu dokoukáte. Teď se odznačí.</p><button class="btn" id="y">Zrušit</button><button class="btn alt" id="n">Nechat</button>`);
@@ -1988,6 +2006,10 @@ function settings(){
   <p class="small">Když máte každej jinej kód: na mobilu, kterej se má připojit, sem vlož kód (nebo celej odkaz) z mobilu toho druhýho. Filmy, co jsou označený tady, se přenesou s sebou, nic se neztratí.</p>
   <input type="text" id="jc" placeholder="Vlož kód nebo odkaz" autocomplete="off"><button class="btn" id="jb">Připojit</button></details>
  ${(()=>{const P=D.prof[ME]||{};const b=P.banP||[],f=P.favP||[];return b.length||f.length?`<h3>Moji lidi</h3>${f.length?`<p class="small" style="margin:0 0 6px">♥ Oblíbení: ${f.map(n=>`<button class="pl pfav" data-person="${esc(n)}">${esc(n)}</button>`).join(", ")}</p>`:""}${b.length?`<p class="small" style="margin:0">🚫 Zabanovaní: ${b.map(n=>`<button class="pl pban" data-person="${esc(n)}">${esc(n)}</button>`).join(", ")}</p>`:""}<p class="small">Ťukni na jméno a můžeš to změnit.</p>`:""})()}
+ <h3>Pouštění filmu</h3>
+ <div class="sbox"><label class="srow"><span><b>Odpočet před filmem</b><small>30 s jako v kině, s oponou</small></span><input type="checkbox" id="cdOn" ${LS.get("cdOn",1)?"checked":""}></label>
+ <div class="srow"><span><b>Kde to pouštíš</b><small>${LS.get("playSelf",0)?"Plátno po odpočtu ztmavne a pustíš si to sám":"Appka otevře Netflix, HBO…"}</small></span><div class="seg sm" id="psel"><button data-v="0" class="${LS.get("playSelf",0)?"":"on"}">Netflix a spol.</button><button data-v="1" class="${LS.get("playSelf",0)?"on":""}">Vlastní přehrávač</button></div></div>
+ <div class="srow"><span><b>💻 Notebook</b><small>${platOn()?"Připojenej ✓":"Nepřipojenej"}</small></span><button class="btn alt sm2" id="pcS">${platOn()?"Jinej notebook":"Propojit"}</button></div></div>
  <h3>Hodnocení od ostatních</h3><label class="small" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="showR" ${SHOWR()?"checked":""} style="width:22px;height:22px;flex:none"> Ukazovat hodnocení z TMDB (hvězdy od ostatních lidí). Vypnutý = nic vás neovlivní, rozhodujete jen podle sebe.</label>
  <h3>Záloha</h3><p class="small" style="margin:0 0 8px">Všechno je uložený v cloudu, tohle je pojistka navíc. Uloží viděný filmy, hvězdy a co máte rádi.${LS.get("lastBackup",0)?" Poslední záloha: "+new Date(LS.get("lastBackup",0)).toLocaleDateString("cs")+".":""}</p>
  <div style="display:flex;gap:8px"><button class="btn teal" id="bkp" style="flex:1;margin:0">Uložit zálohu</button><button class="btn alt" id="rst" style="flex:1;margin:0">Obnovit</button></div><input type="file" id="rstF" accept="application/json,.json" hidden>
@@ -1995,6 +2017,7 @@ function settings(){
  <p class="small">Data o filmech a plakáty: TMDB. Tahle appka používá TMDB API, ale TMDB ji neschválilo ani nepodporuje.</p></details>
  <button class="btn alt" id="bk">Hotovo</button>`,"set");
  $("#inv").onclick=invite;$("#cpy").onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(PAIR).then(()=>toast("Kód zkopírovanej"),()=>{})};$("#jb").onclick=()=>{const m=$("#jc").value.trim().match(/([a-z0-9]{16,})/);if(!m)return toast("Tohle nevypadá jako kód");if(m[1]===PAIR)return toast("Tohle už je váš kód, jste propojený ✓");joinPair(m[1])};$("#bk").onclick=home;bindPeople();if($("#pushAll"))$("#pushAll").onclick=pushAll;
+ $("#cdOn").onchange=e=>{LS.set("cdOn",e.target.checked?1:0);buzz(8)};on("#psel button","click",e=>{LS.set("playSelf",+e.currentTarget.dataset.v);buzz(8);keepScroll(settings)});$("#pcS").onclick=platLink;
  $("#showR").onchange=e=>{LS.set("showR",e.target.checked?1:0);toast(e.target.checked?"Hodnocení se ukazujou":"Hodnocení schovaný")};$("#bkp").onclick=backupData;$("#rst").onclick=()=>$("#rstF").click();$("#rstF").onchange=e=>{const f=e.target.files[0];if(f)restoreData(f)}}
 
 
@@ -2225,6 +2248,7 @@ async function boot2(){
  if("serviceWorker"in navigator){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{});navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!window.__rl&&["who","home","boot","err"].includes(view)){window.__rl=1;location.reload()}})}
  PAIR=readPair();
  {const pm=location.hash.match(/party=([a-z0-9]+)/);if(pm){if(PAIR)initDb();return partyJoin(pm[1])}}
+ {const km=location.hash.match(/kino=(\d{6})/);if(km&&PAIR){history.replaceState(null,"","#p="+PAIR);initDb();setTimeout(()=>pcConfirm(km[1],null),300)}else if(km)history.replaceState(null,"",location.pathname)}
  if(location.hash.startsWith("#platno"))return platno();
  if(!PAIR)return pairScreen();
  if(!location.hash.includes(PAIR))history.replaceState(null,"","#p="+PAIR);

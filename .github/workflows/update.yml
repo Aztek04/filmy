@@ -90,6 +90,7 @@ jobs:
           [ -f series.json ] && cp series.json _site/ || true
           python3 -c "import json,os;d=json.load(open('dub.json')) if os.path.exists('dub.json') else {'a':{},'s':{}};json.dump({'a':[int(k) for k,v in d['a'].items() if 'ces' in v],'s':[int(k) for k,v in d['s'].items() if 'ces' in v],'n':[int(k) for k in d['a']],'top':d.get('top',{}),'l':d.get('l',{})},open('_site/dub.json','w'))"
           cp -r icons _site/
+          [ -d kino ] && cp -r kino _site/ || true
           python3 - <<'PY'
           import os
           p = "_site/index.html"
