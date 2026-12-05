@@ -502,6 +502,14 @@ body.plat{background:#000;overflow:hidden;cursor:none}body.plat:hover{cursor:def
 .pptr{position:absolute;left:50%;top:-2.5vh;transform:translateX(-50%);z-index:2;border-left:3vh solid transparent;border-right:3vh solid transparent;border-top:6vh solid #e9c46a;filter:drop-shadow(0 4px 10px #000)}
 .pwin{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:4vw;background:rgba(10,4,12,.82);opacity:0;transition:opacity 1.6s}.pwin.on{opacity:1}
 .pwin .pwp{width:22vw;max-width:380px;transform:scale(.9);transition:transform 1.6s cubic-bezier(.2,.8,.2,1)}.pwin.on .pwp{transform:none}.pwp img{width:100%;border-radius:14px;box-shadow:0 40px 90px -20px #000}.pwin .plt{font-size:6vw;max-width:46vw}
+.fwin{position:relative;overflow:hidden;border-radius:24px;background:#120a18;color:#fff;margin:8px 0 14px;box-shadow:var(--sh)}.fwi{position:relative;padding:22px 18px 18px;text-align:center}
+.fwp{width:52%;margin:6px auto 14px}.fwp .ps{width:100%;height:auto;aspect-ratio:2/3;border-radius:14px;box-shadow:0 18px 40px -14px #000}
+.fwt{font:400 38px/1 Anton,Impact,sans-serif;text-transform:uppercase}.fwm{font-size:13.5px;opacity:.8;margin-top:6px}.fwin .tag{background:rgba(255,255,255,.12);color:#fff}.fwx{display:block;margin:10px auto 0}
+.fexp{display:flex;flex-direction:column;gap:6px;align-items:center;font-size:14px;margin:-4px 0 10px}.fexp span{display:flex;align-items:center;gap:6px}
+.rkl{display:grid;gap:10px;margin:12px 0}.rkb{display:flex;align-items:center;gap:12px;text-align:left;border:1.5px solid var(--line);background:var(--panel);border-radius:16px;padding:8px 12px 8px 8px;color:var(--ink);transition:transform .15s,border-color .15s}
+.rkb.on{border-color:var(--teal);background:var(--tealbg)}.rkb:active{transform:scale(.98)}.rkn{flex:none;width:34px;height:34px;border-radius:50%;border:2px dashed var(--line);display:grid;place-items:center;font:400 20px Anton,Impact,sans-serif}.rkb.on .rkn{border:0;background:var(--teal);color:#fff}
+.rkt{display:flex;flex-direction:column;min-width:0}.rkt b{font-size:16px}.rkt small{color:var(--soft)}
+.ryes{display:flex;align-items:center;gap:4px;margin-top:6px}.ryes .small{margin-left:4px}
 </style>
 </head>
 <body>
@@ -1334,46 +1342,66 @@ function results(){
  const rk=S.cand.filter(id=>BYID.get(id)).map(id=>({f:BYID.get(id),y:P.filter(k=>sw[k]&&sw[k][id]).length})).sort((a,b)=>b.y-a.y);
  {S.qid=S.qid||Date.now();const o=LS.get("lastQuiz",null);if(!o||o.qid!==S.qid){const A={};Object.entries(S.ans||{}).forEach(([k,a])=>{if(NAMES[k]&&a)A[k]=a});
   LS.set("lastQuiz",{qid:S.qid,day:today(),ts:Date.now(),tv:!!Object.values(S.qraw||{}).some(x=>x&&x.tv),ids:rk.filter(x=>x.y>0).concat(rk.filter(x=>!x.y)).slice(0,10).map(x=>x.f.id),ans:A,done:{},picked:null,who:P.filter(k=>NAMES[k])})}}
- const LV=S.mode==="live"&&live.now,vetoed=new Set((LV?live.now.vetoed:S.vetoed)||[]),vetoBy=(LV?live.now.vetoBy:S.vetoBy)||{};
- const m0=rk.filter(x=>x.y===P.length),top0=m0.length?m0:rk.filter(x=>rk[0]&&x.y===rk[0].y&&x.y>0);
- const keepV=L=>{const r=L.filter(x=>!vetoed.has(x.f.id));return r.length?r:L};const m=keepV(m0),top=keepV(top0);
- const canVeto=top.length>=2?P.filter(k=>NAMES[k]&&!vetoBy[k]&&(!LV||k===ME)):[];
+ const LV=S.mode==="live"&&live.now,solo=P.length===1,round=LV?(live.now.round||1):(S.resRound||1);
  const blind=S.setup&&S.setup.blind,RS={...S,setup:{...(S.setup||{}),blind:false}};
- if(m.length){buzz([30,60,30]);confetti()}
- const solo=P.length===1,meta=f=>[f.y,GCZ[gl(f.g)[0]],f.tv?sezTxt(f):f.r?mins(f.r):""].filter(Boolean).join(" · ");
+ const meta=f=>[f.y,GCZ[gl(f.g)[0]],f.tv?sezTxt(f):f.r?mins(f.r):""].filter(Boolean).join(" · ");
  const yes=id=>P.filter(k=>sw[k]&&sw[k][id]);
  const chips=f=>reasons(f,RS).filter(x=>!/^★/.test(x[1])).slice(0,2).map(x=>`<span class="tag ${x[0]}">${esc(x[1])}</span>`).join("");
- const head=solo?(m.length?`<h2>${m.length===1?"Tohle tě láká":"Tohle tě láká · "+m.length}</h2>`:`<h2>Nic tě nechytlo</h2><p class="sub">Dáme další kolo s jinejma filmama.</p>`)
-  :m.length===1?`<div class="rbadge">🎉 Máte shodu!</div>`:m.length>1?`<div class="rbadge">🎉 ${m.length} ${m.length<5?"shody":"shod"}</div><p class="sub" style="margin:4px 0 0">Vyberte jeden, nebo ať to rozhodne turnaj.</p>`
-  :top.length?`<h2>Těsně vedle</h2><p class="sub">Celá shoda nebyla. Nejvíc hlasů (${top[0].y}/${P.length}):</p>`:`<h2>Nic se nelíbilo</h2><p class="sub">Dáme další kolo s jinejma filmama.</p>`;
- const later=S.setup&&S.setup.later,tn=(()=>{if(!later)return[];const src=[...m,...top,...rk.filter(x=>x.y>0)].map(x=>x.f).filter((f,i,a)=>a.indexOf(f)===i&&!vetoed.has(f.id));
-  const out=[];for(const f of src){if(out.length>=3)break;if(!out.some(o=>gl(o.g)[0]===gl(f.g)[0]))out.push(f)}for(const f of src){if(out.length>=3)break;if(!out.includes(f))out.push(f)}return out})();
+ const m=rk.filter(x=>x.y===P.length).slice(0,5),near=rk.filter(x=>x.y>0&&x.y<P.length).slice(0,6);
+ // 🌙 na večer
+ const later=S.setup&&S.setup.later,tn=(()=>{if(!later)return[];const src=[...m,...near].map(x=>x.f);const out=[];for(const f of src){if(out.length>=3)break;if(!out.some(o=>gl(o.g)[0]===gl(f.g)[0]))out.push(f)}for(const f of src){if(out.length>=3)break;if(!out.includes(f))out.push(f)}return out})();
  const tnB=tn.length?`<div class="tonight"><b>🌙 Na večer</b><p class="small" style="margin:2px 0 10px">Uložím ${tn.length===1?"tenhle":tn.length+" různý"}. Večer si na Domů ${tn.length===1?"ho najdeš":"vybereš podle nálady"}.</p><div class="tn3">${tn.map(f=>`<button data-more="${f.id}">${ps(f,"","",1)}<span>${esc(f.t)}</span></button>`).join("")}</div><button class="btn" id="tnSave">Uložit na večer</button></div>`:"";
- const vetoB=id=>canVeto.length?`<button class="vetob2" data-veto="${id}">🎟️ Veto</button>`:"";
- const win=top.length===1?`<div class="card rwin">${bigCard(top[0].f,RS)}<div style="padding:0 16px 16px">${solo?"":`<div class="small ryes">Jo dali: ${yes(top[0].f.id).map(k=>`<span class="who">${av(k)}${esc(nm(k))}</span>`).join("")}</div>`}<button class="btn teal" data-id="${top[0].f.id}" style="margin:10px 0 0">▶ Pouštíme tohle</button></div></div>`:"";
- const list=top.length>1?`${decideBtns(top.map(x=>x.f.id))}<div class="rlist">${top.map(x=>`<div class="rrow"><button class="rp" data-more="${x.f.id}">${ps(x.f,"","width:76px;height:114px;border-radius:12px;flex:none",1)}</button>
-  <div class="rt"><b data-more="${x.f.id}">${esc(x.f.t)}</b><span class="small">${meta(x.f)}</span><div class="tags" style="margin:6px 0 0">${chips(x.f)}</div>
-  ${solo?"":`<div class="ryes">${yes(x.f.id).map(k=>av(k)).join("")}</div>`}<div class="ract"><button class="rpick" data-id="${x.f.id}">Vybrat</button>${vetoB(x.f.id)}</div></div></div>`).join("")}</div>`:"";
- const rest=rk.filter(x=>!top.includes(x)&&!vetoed.has(x.f.id));
- const back=rest.length?`<details class="rrest"><summary>Co neprošlo (${rest.length}) · můžeš vrátit</summary>${rest.map(x=>`<div class="rrow small2"><button class="rp" data-more="${x.f.id}">${ps(x.f,"","width:46px;height:69px;border-radius:9px;flex:none",1)}</button><div class="rt"><b>${esc(x.f.t)}</b><span class="small">${solo?meta(x.f):x.y+"/"+P.length+" za jo · "+meta(x.f)}</span></div><button class="rpick ghost" data-revive="${x.f.id}">↶ Přece jo</button></div>`).join("")}</details>`:"";
- render(`${blind&&top.length?`<div class="reveal">🙈 Odhalení! Tohle jste vybírali naslepo</div>`:""}${vetoed.size?`<p class="small" style="text-align:center">🎟️ ${Object.entries(vetoBy).map(([k,id])=>esc(nm(k))+" vetoval"+(k==="verca"?"a":"")+" "+esc((BYID.get(id)||{}).t||"")).join(" · ")}</p>`:""}
- <div class="rhead">${head}</div>${tnB}${win}${list}
- ${canVeto.length?`<p class="small" style="text-align:center;margin:8px 0 0">🎟️ Každej má na večer jedno veto: film, kterej fakt nechcete, zmizí.</p>`:""}
- ${back}<button class="btn alt" id="again" style="margin-top:14px">Další kolo s novejma filmama</button><button class="btn alt" id="home">Začít znova</button>`,"flow");
- bindDecide(top.map(x=>x.f.id),id=>chosen(id),results);
- if($("#tnSave"))$("#tnSave").onclick=()=>{{const o=LS.get("tonight",null);LS.set("tonight",{day:today(),ids:[...new Set([...tn.map(f=>f.id),...((o&&o.ids)||[])])].slice(0,9)})}if(db&&S.mode==="live")try{writeLive("live/now",{tonight:tn.map(f=>f.id),tday:today()},true)}catch(e){}buzz([20,40,20]);toast("Uloženo na večer 🌙");S={};home()};
+ const rest=rk.filter(x=>!m.includes(x)&&!near.includes(x));
+ const back=rest.length?`<details class="rrest"><summary>Co neprošlo (${rest.length}) · můžeš vrátit</summary>${rest.map(x=>`<div class="rrow small2"><button class="rp" data-more="${x.f.id}">${ps(x.f,"","width:46px;height:69px;border-radius:9px;flex:none",1)}</button><div class="rt"><b>${esc(x.f.t)}</b><span class="small">${meta(x.f)}</span></div><button class="rpick" data-revive="${x.f.id}">↶ Přece jo</button></div>`).join("")}</details>`:"";
+ const foot=`${back}<button class="btn alt" id="again" style="margin-top:14px">Další kolo s novejma filmama</button><button class="link" id="home" style="display:block;margin:10px auto">Začít znova</button>`;
+ const winCard=(f,why)=>`<div class="fwin"><div class="tkbg" style="${f.p?`background-image:url(${IMG}w780${f.p})`:""}"></div><div class="fwi"><div class="plpre" style="font-size:12px">${why}</div><div class="fwp" data-more="${f.id}">${ps(f,"","",1)}</div><div class="fwt">${esc(f.t)}</div><div class="fwm">${meta(f)}</div><div class="tags" style="justify-content:center;margin-top:8px">${chips(f)}</div>
+   <button class="btn kgo1" data-go="${f.id}">▶ Jdeme na to</button><button class="link fwx" data-more="${f.id}" style="color:#fff;opacity:.75">Detail filmu</button></div></div>`;
+ const rowL=(L,act)=>`<div class="rlist">${L.map(x=>`<div class="rrow"><button class="rp" data-more="${x.f.id}">${ps(x.f,"","width:70px;height:105px;border-radius:12px;flex:none",1)}</button><div class="rt"><b data-more="${x.f.id}">${esc(x.f.t)}</b><span class="small">${meta(x.f)}</span>${solo?"":`<div class="ryes">${yes(x.f.id).map(k=>av(k)).join("")}<span class="small">${yes(x.f.id).length===P.length?"chtějí všichni":"chce "+yes(x.f.id).map(nm).join(", ")}</span></div>`}</div>${act?`<button class="rpick" data-go="${x.f.id}">Vybrat</button>`:""}</div>`).join("")}</div>`;
+ let body="";
+ // ---- pořadí (víc shod, víc lidí)
+ const real=P.filter(k=>NAMES[k]||!LV),rankOf=k=>LV?((live.p[k]||{}).rankR===round?(live.p[k]||{}).rank:null):(S.rank||{})[k];
+ if(m.length===1){buzz([30,60,30]);confetti();body=winCard(m[0].f,solo?"Tohle tě láká":"🎉 Máte shodu")}
+ else if(m.length>1&&solo){body=`<div class="rhead"><h2>Tohle tě láká · ${m.length}</h2><p class="sub">Vyber jeden, nebo ať rozhodne kolo.</p></div><button class="btn kgo1" id="spin">🎲 Vyber za mě</button>${rowL(m,1)}`}
+ else if(m.length>1){
+  const ids=m.map(x=>x.f.id),done=real.filter(k=>{const r=rankOf(k);return r&&r.length===ids.length&&r.every(id=>ids.includes(id))});
+  if(done.length===real.length){// spojení: Bordovo počítání (1. místo = nejvíc bodů, poslední = žádný)
+   const pts={};ids.forEach(id=>pts[id]=0);real.forEach(k=>rankOf(k).forEach((id,i)=>pts[id]+=ids.length-1-i));
+   const hash=x=>[...String(x)].reduce((h,c)=>h*31+c.charCodeAt(0)>>>0,7);
+   const lastN=id=>real.filter(k=>rankOf(k)[ids.length-1]===id).length;const order=[...ids].sort((a,b)=>pts[b]-pts[a]||lastN(a)-lastN(b)||real.filter(k=>rankOf(k)[0]===b).length-real.filter(k=>rankOf(k)[0]===a).length||hash(a+S.cand.join())-hash(b+S.cand.join()));
+   const w=BYID.get(order[0]);buzz([30,60,30]);confetti();
+   const pos=k=>rankOf(k).indexOf(w.id)+1;
+   body=winCard(w,"🏆 Oběma vám sedí nejvíc")+`<div class="fexp">${real.map(k=>`<span>${av(k)} ${esc(nm(k))} dal${k==="verca"?"a":""} na <b>${pos(k)}.</b> místo</span>`).join("")}</div>
+    <details class="rrest"><summary>Celý pořadí</summary>${order.map((id,i)=>{const f=BYID.get(id);return`<div class="rrow small2"><b style="width:22px">${i+1}.</b><button class="rp" data-more="${id}">${ps(f,"","width:40px;height:60px;border-radius:8px;flex:none",1)}</button><div class="rt"><b>${esc(f.t)}</b><span class="small">${real.map(k=>nm(k)+" "+(rankOf(k).indexOf(id)+1)+".").join(" · ")}</span></div><button class="rpick" data-go="${id}">Tenhle</button></div>`}).join("")}</details>`}
+  else{const who=LV?ME:real.find(k=>!done.includes(k));
+   if(!LV&&S.rankFor!==who){S.rankFor=who;S.rkDraft=[]}
+   const mineDone=done.includes(who);
+   if(mineDone){body=`<div class="rhead"><div class="rbadge">🎉 ${m.length} ${m.length<5?"shody":"shod"}</div><h2>Hotovo, čekám</h2><p class="sub">${real.filter(k=>!done.includes(k)).map(nm).join(" a ")} ještě řadí. Pak vám oběma ukážu vítěze.</p></div>${rowL(m,0)}`}
+   else{S.rkDraft=(S.rkDraft||[]).filter(id=>ids.includes(id));const d=S.rkDraft;
+    body=`<div class="rhead"><div class="rbadge">🎉 ${m.length} ${m.length<5?"shody":"shod"}</div><h2>${LV||real.length<2?"Co tě láká nejvíc?":esc(nm(who))+", co tě láká nejvíc?"}</h2><p class="sub">Ťukej popořadě: nejdřív to, na co máš největší chuť. ${LV?"Druhej to dělá u sebe, pak vám oběma ukážu vítěze.":"Pak to udělá "+esc(real.filter(k=>k!==who&&!done.includes(k)).map(nm).join(" a "))+"."}</p></div>
+    <div class="rkl">${m.map(x=>{const i=d.indexOf(x.f.id);return`<button class="rkb ${i>=0?"on":""}" data-rk="${x.f.id}"><span class="rkn">${i>=0?i+1:""}</span>${ps(x.f,"","width:52px;height:78px;border-radius:10px;flex:none",1)}<span class="rkt"><b>${esc(x.f.t)}</b><small>${meta(x.f)}</small></span></button>`}).join("")}</div>
+    ${d.length?`<button class="link" id="rkReset" style="display:block;margin:8px auto">↺ Znova</button>`:""}`}}}
+ else if(near.length){body=`<div class="rhead"><h2>${solo?"Nic tě úplně nechytlo":"Těsně vedle"}</h2><p class="sub">${solo?"Tohle bylo nejblíž:":"Celá shoda nebyla, ale tohle chtěl aspoň jeden:"}</p></div><button class="btn kgo1" id="spin">🎲 Vyber za nás${platOn()?" na plátně":""}</button>${rowL(near,1)}`}
+ else body=`<div class="rhead"><h2>Nic se nelíbilo</h2><p class="sub">Nevadí, dáme další kolo s jinejma filmama.</p></div>`;
+ render(`${blind&&(m.length||near.length)?`<div class="reveal">🙈 Odhalení! Tohle jste vybírali naslepo</div>`:""}${tnB}${body}${foot}`,"flow");
+ // akce
+ const pick=id=>chosen(id);
+ on("[data-go]","click",e=>{e.stopPropagation();pick(+e.currentTarget.dataset.go)});
  on("[data-more]","click",e=>{e.stopPropagation();sheet(+e.currentTarget.dataset.more)});
+ const wIds=(m.length>1?m:near).map(x=>x.f.id);
+ if($("#spin"))$("#spin").onclick=()=>wheel(wIds,pick);
+ if(LV&&live.now.wheel&&live.now.wheel.r===round&&S.wheelSeen!==live.now.wheel.ts&&live.now.wheel.by!==ME){S.wheelSeen=live.now.wheel.ts;wheel(live.now.wheel.ids,pick,live.now.wheel)}
+ on("[data-rk]","click",async e=>{const id=+e.currentTarget.dataset.rk;let d=S.rkDraft||[];d=d.includes(id)?d.filter(x=>x!==id):[...d,id];S.rkDraft=d;buzz(8);
+  const ids=m.map(x=>x.f.id);if(d.length===ids.length-1)d.push(ids.find(x=>!d.includes(x)));
+  if(d.length===ids.length){S.rkDraft=d;const who=LV?ME:S.rankFor;
+   if(LV){live.p[ME]={...live.p[ME],rank:d,rankR:round};await writeLive("live/p_"+ME,{rank:d,rankR:round},true)}else{S.rank={...(S.rank||{}),[who]:d};S.rkDraft=[];const nx=real.find(k=>!(S.rank||{})[k]);if(nx){S.pi=S.players.indexOf(nx);return handoff(results)}}
+   toast("Hotovo ✓")}
+  keepScroll(results)});
+ if($("#rkReset"))$("#rkReset").onclick=()=>{S.rkDraft=[];keepScroll(results)};
+ if($("#tnSave"))$("#tnSave").onclick=()=>{{const o=LS.get("tonight",null);LS.set("tonight",{day:today(),ids:[...new Set([...tn.map(f=>f.id),...((o&&o.ids)||[])])].slice(0,9)})}if(db&&S.mode==="live")try{writeLive("live/now",{tonight:tn.map(f=>f.id),tday:today()},true)}catch(e){}buzz([20,40,20]);toast("Uloženo na večer 🌙");S={};home()};
  on("[data-revive]","click",async e=>{const id=+e.currentTarget.dataset.revive;buzz(10);
   if(LV){S.sw[ME]={...(S.sw[ME]||{}),[id]:1};await writeLive("live/p_"+ME,{sw:S.sw[ME],ts:Date.now()},true);live.p[ME]={...(live.p[ME]||{}),sw:S.sw[ME]}}
   else P.forEach(k=>{S.sw[k]={...(S.sw[k]||{}),[id]:1}});toast("Vráceno do výběru");results()});
- on("[data-veto]","click",async e=>{const id=+e.currentTarget.dataset.veto,f=BYID.get(id);
-  const doV=async k=>{closeSheet();toast(`🎟️ ${nm(k)} vetoval${k==="verca"?"a":""} ${f.t}`);buzz(20);
-   if(LV){await writeLive("live/now",{vetoed:[...vetoed,id],vetoBy:{...vetoBy,[k]:id},ts:Date.now()},true)}else{S.vetoed=[...vetoed,id];S.vetoBy={...vetoBy,[k]:id}}results()};
-  if(canVeto.length===1)return doV(canVeto[0]);
-  const sh=popSheet(`<h2>Kdo vetuje?</h2><p class="sub">${esc(f.t)} zmizí z výběru. Každej má jen jedno veto.</p><div class="pick">${canVeto.map(k=>`<button data-vk="${k}"><span class="av" style="background:${PCOL[k]}">${INI[k]}</span>${nm(k)}</button>`).join("")}</div>`);
-  sh.querySelectorAll("[data-vk]").forEach(b=>b.onclick=()=>doV(b.dataset.vk))});
- bindMore();on("[data-id]","click",e=>{e.stopPropagation();chosen(+e.currentTarget.dataset.id)});
- $("#again").onclick=()=>again();$("#home").onclick=home}
+ bindMore();$("#again").onclick=()=>{S.rank={};S.rkDraft=[];again()};$("#home").onclick=home}
 async function again(){
  S.skip=[...(S.skip||[]),...S.cand];
  if(S.mode==="live"){
@@ -1720,7 +1748,7 @@ function maybeJoinPop(){
  sh.querySelector("#jY").onclick=()=>{closeSheet();S.liveSid=n.sid;routeLive()};sh.querySelector("#jN").onclick=closeSheet}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(maybeJoinPop,600)});
 
-function wheel(ids,onPick){
+function wheel(ids,onPick,forced){
  ids=ids.filter(id=>BYID.get(id)).slice(0,12);if(ids.length<2)return ids[0]&&onPick(ids[0]);
  const n=ids.length,cols=["#c4183a","#0e8a8c","#f2b134","#7a3fb0","#e8673a","#2f6fd6"],R=150,seg=360/n;
  const pt=a=>[R+R*Math.cos((a-90)*Math.PI/180),R+R*Math.sin((a-90)*Math.PI/180)];
@@ -1733,12 +1761,13 @@ function wheel(ids,onPick){
   <div id="wres" style="min-height:20px"></div><button class="btn" id="spin">Zatočit</button><button class="btn alt" id="wx">Zavřít</button>`);
  let rot=0,busy=false;
  sh.querySelector("#wx").onclick=closeSheet;
- sh.querySelector("#spin").onclick=()=>{if(busy)return;busy=true;const k=Math.floor(Math.random()*n),off=(Math.random()*.7+.15)*seg;
+ sh.querySelector("#spin").onclick=()=>{if(busy)return;busy=true;const k=forced?forced.k:Math.floor(Math.random()*n),off=forced?forced.off:(Math.random()*.7+.15)*seg;
+  if(!forced&&S.mode==="live"&&live.now&&db)writeLive("live/now",{wheel:{ids,k,off,ts:Date.now(),r:live.now.round||1,by:ME}},true).catch(()=>{});forced=null;
   rot+=360*5+((360-(k*seg+off))-(rot%360)+360)%360;const w=sh.querySelector("#wh");w.style.transform=`rotate(${rot}deg)`;buzz(10);sh.querySelector("#wres").innerHTML="";
-  if(platOn()&&db)writeLive("live/screen",{st:"wheel",ts:Date.now(),end:0,w:{items:ids.map(id=>{const g=BYID.get(id);return{t:g.t,p:g.p||""}}),k,off}},false).catch(()=>{});
+  if(platOn()&&db&&!(S.mode==="live"&&live.now&&live.now.wheel&&live.now.wheel.by!==ME&&Date.now()-live.now.wheel.ts<8e3))writeLive("live/screen",{st:"wheel",ts:Date.now(),end:0,w:{items:ids.map(id=>{const g=BYID.get(id);return{t:g.t,p:g.p||""}}),k,off}},false).catch(()=>{});
   setTimeout(()=>{busy=false;const f=BYID.get(ids[k]);buzz([30,60,30]);confetti();
    sh.querySelector("#wres").innerHTML=`<div class="card" style="margin:10px 0">${bigCard(f,null,0,1)}<div style="padding:0 16px 16px"><button class="btn teal" id="wgo" style="margin:0">Pouštíme ${esc(f.t)}</button></div></div>`;
-   sh.querySelector("#spin").textContent="Točit znova";sh.querySelector("#wgo").onclick=()=>{closeSheet();onPick(ids[k])};sh.querySelector("#wres").scrollIntoView({behavior:"smooth",block:"center"})},4300)}}
+   sh.querySelector("#spin").textContent="Točit znova";sh.querySelector("#wgo").onclick=()=>{closeSheet();onPick(ids[k])};sh.querySelector("#wres").scrollIntoView({behavior:"smooth",block:"center"})},4300)};if(forced)setTimeout(()=>sh.querySelector("#spin").click(),500)}
 
 function wantPick(){
  const st=LS.get("lastSetup",{});
@@ -1801,7 +1830,7 @@ function routeLive(){
   return swipe()}
  if(!op.swipeDone||(op.round||1)!==round)return waitScr(other,"ještě swipuje");
  S.cand=n.cand;S.sw={filip:live.p.filip.sw||{},verca:live.p.verca.sw||{}};S.ans={filip:live.p.filip.ans,verca:live.p.verca.ans};
- if(view==="flow"&&S.resRound===round)return;S.resRound=round;results()}
+ const sig=round+"|"+JSON.stringify([live.p.filip.rank,live.p.verca.rank,n.wheel&&n.wheel.ts]);if(view==="flow"&&S.resSig===sig)return;S.resSig=sig;S.resRound=round;results()}
 function waitScr(other,txt){
  const row=k=>{const p=live.p[k],n=live.now,ok=p&&p.sid===n.sid;const st=!ok?"ještě nezačal"+(k==="verca"?"a":""):p.swipeDone&&(p.round||1)===(n.round||1)?"hotovo":p.quizDone?(n.status==="swipe"?"swipuje":"kvíz hotovej"):"vyplňuje";
   return`<div>${av(k)}${nm(k)}<span class="st ${st==="hotovo"||st==="kvíz hotovej"?"ok":""}">${st}</span></div>`};
